@@ -20,13 +20,14 @@ df-print: kable
 library(dplyr)
 library(ggplot2)
 library(here)
+library(lubridate)
 library(tidyr)
 ```
 
 # Data import
 
 ```{r}
-data <- read.csv2("Phytoplankton_Commu.csv")
+data <- read.csv2(here("Data/St-Anne/Phytoplankton_Commu.csv"))
 ```
 
 Format `Date` column into a date variable type.
@@ -35,5 +36,24 @@ Format `Date` column into a date variable type.
 data <- data |>
   mutate(date = as.Date(Date, format = "%d/%m/%Y"), .before = everything()) |>
   select(-Date)
+```
+
+# Exploratory data analysis
+
+Dataset structure :
+
+```{r}
+str(data, list.len = 6)
+```
+
+So we have 1014 observations, with each time the date and the abundance of each phytoplankton taxa.
+
+Time series start, end and total duration :
+
+```{r}
+(timeseries_start <- data[1, ]$date)
+(timeseries_end <- data[nrow(data), ]$date)
+
+as.period(interval(timeseries_start, timeseries_end))
 ```
 
