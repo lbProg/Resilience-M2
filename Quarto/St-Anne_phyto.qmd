@@ -23,3 +23,17 @@ library(here)
 library(tidyr)
 ```
 
+# Data import
+
+```{r}
+data <- read.csv2("Phytoplankton_Commu.csv")
+```
+
+Format `Date` column into a date variable type.
+
+```{r}
+data <- data |>
+  mutate(date = as.Date(Date, format = "%d/%m/%Y"), .before = everything()) |>
+  select(-Date)
+```
+
