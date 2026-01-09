@@ -1,6 +1,4 @@
-# Apport des séries temporelles planctoniques pour quantifier la
-résilience des écosystèmes côtiers : étude de la dynamique du couplage trophique
-entre phytoplancton et zooplancton
+# Apport des séries temporelles planctoniques pour quantifier la résilience des écosystèmes côtiers : étude de la dynamique du couplage trophique entre phytoplancton et zooplancton
 
 Stage de M2 réalisé par Lucien Bastin au LEMAR (IUEM) entre janvier et juin 2026.
 
