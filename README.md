@@ -8,4 +8,5 @@ Encadrement : Éric Gobberville, Philippe Pondaven, Paul Tréguer, Nicolas Djegh
 
 - Data : Jeux de données regroupés par localisation géographique
 - R : Fonctions utilitaires
-- Quarto : Rapports techniques présentant les analyses et résultats
+- Output/Quarto : Rapports techniques présentant les analyses et résultats
+- Quarto : Codes sources des rapports techniques
