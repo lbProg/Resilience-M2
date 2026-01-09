@@ -19,6 +19,7 @@ df-print: kable
 ```{r}
 library(dplyr)
 library(ggplot2)
+library(ggTimeSeries)
 library(here)
 library(lubridate)
 library(tidyr)
@@ -55,6 +56,32 @@ Time series start, end and total duration :
 (timeseries_end <- data[nrow(data), ]$date)
 
 as.period(interval(timeseries_start, timeseries_end))
+```
+
+## Sampling calendar
+
+```{r}
+calendar <- data.frame(date = seq(timeseries_start, timeseries_end, "days"))
+samplings <- data |>
+  select(date) |>
+  mutate(sampled = TRUE)
+```
+
+```{r}
+calendar <- calendar |>
+  left_join(samplings, by = "date") |>
+  replace_na(list(sampled = FALSE))
+```
+
+```{r}
+#| fig-cap: Calendrier des périodes d'échantillonnage du phytoplancton à St-Anne entre 1998 et 2022
+#| fig-width: 16
+#| fig-height: 10
+
+ggplot_calendar_heatmap(calendar, 'date', 'sampled', monthBorderSize = 0.75) +
+  scale_fill_manual(values = c("grey85", "red")) +
+  labs(x = "Mois", y = "Jour", fill = "Échantillon") +
+  theme_test()
 ```
 
 # Session info
