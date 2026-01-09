@@ -1,0 +1,25 @@
+---
+title: Variations de la communauté phytoplanctonique à St-Anne entre 1998 et 2022
+author: Lucien Bastin
+date: 2026-01-09
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+```
+
