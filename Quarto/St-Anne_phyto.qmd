@@ -57,3 +57,9 @@ Time series start, end and total duration :
 as.period(interval(timeseries_start, timeseries_end))
 ```
 
+# Session info
+
+```{r}
+sessionInfo()
+```
+
