@@ -8,24 +8,22 @@ Contact : lucien.bastin@protonmail.com
 
 ## Repository contents
 
-### Data
+**Data**
 
 Datasets used in this study, grouped by geographic location (might need raw/processed distinction).
 
-### R
+**R**
 
 Custom R functions that are used in the scripts.
 
-### Output
-
-#### Quarto
+**Output/Quarto**
 
 Quarto reports (notebook format).
 
-#### Figures
+**Output/Figures**
 
 Plots generated in the analyses.
 
-### Quarto
+**Quarto**
 
 Source code of the Quarto reports.
