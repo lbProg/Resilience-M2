@@ -1,12 +1,31 @@
-# Apport des séries temporelles planctoniques pour quantifier la résilience des écosystèmes côtiers : étude de la dynamique du couplage trophique entre phytoplancton et zooplancton
+# Quantifying coastal ecosystem resilience using plankton time series : a study of phytoplankton-zooplankton trophic coupling
 
-Stage de M2 réalisé par Lucien Bastin au LEMAR (IUEM) entre janvier et juin 2026.
+Master 2 internship work by Lucien Bastin at the LEMAR (IUEM) between january and june 2026.
 
-Encadrement : Éric Gobberville, Philippe Pondaven, Paul Tréguer, Nicolas Djeghri, Loïc Guilloux, Peggy Rimmelin-Maury.
+Supervisors : Éric Goberville, Philippe Pondaven, Paul Tréguer, Nicolas Djeghri, Loïc Guilloux, Peggy Rimmelin-Maury.
 
-### Contenu du repository
+Contact : lucien.bastin@protonmail.com
 
-- Data : Jeux de données regroupés par localisation géographique
-- R : Fonctions utilitaires
-- Output/Quarto : Rapports techniques présentant les analyses et résultats
-- Quarto : Codes sources des rapports techniques
+## Repository contents
+
+### Data
+
+Datasets used in this study, grouped by geographic location (might need raw/processed distinction).
+
+### R
+
+Custom R functions that are used in the scripts.
+
+### Output
+
+#### Quarto
+
+Quarto reports (notebook format).
+
+#### Figures
+
+Plots generated in the analyses.
+
+### Quarto
+
+Source code of the Quarto reports.
