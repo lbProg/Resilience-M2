@@ -23,7 +23,11 @@ library(here)
 library(tidyr)
 ```
 
+# Data import
 
+```{r}
+gravelines_phyto <- read.csv(here("Data/Gravelines/DOME_PP_IGA_GRAVELINES_Ready_version_2024.csv"))
+```
 
 # Session info
 
