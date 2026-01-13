@@ -26,7 +26,8 @@ library(tidyr)
 # Data import
 
 ```{r}
-gravelines_phyto <- read.csv(here("Data/Gravelines/DOME_PP_IGA_GRAVELINES_Ready_version_2024.csv"))
+gravelines_phyto <- read.csv(here("Data/Raw/Gravelines/DOME_PP_IGA_GRAVELINES_Ready_version_2024.csv"))
+gravelines_zoo <- read.csv(here("Data/Raw/Gravelines/DOME_ZP_IGA_GRAVELINES_Ready_version_2024.csv"))
 ```
 
 # Session info
