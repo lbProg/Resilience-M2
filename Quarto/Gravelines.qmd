@@ -1,0 +1,33 @@
+---
+title: Analyse des séries temporelles zoo/phytoplancon sur le site Gravelines
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+```
+
+
+
+# Session info
+
+```{r}
+sessionInfo()
+```
+
