@@ -1,5 +1,5 @@
 ---
-title: Analyse des séries temporelles zoo/phytoplancon sur le site Gravelines
+title: Exploratory data analysis of phyto/zooplankton time series for Gravelines
 author: Lucien Bastin
 date: today
 format: html
@@ -20,14 +20,70 @@ df-print: kable
 library(dplyr)
 library(ggplot2)
 library(here)
+library(lubridate)
 library(tidyr)
 ```
 
 # Data import
 
 ```{r}
-gravelines_phyto <- read.csv(here("Data/Raw/Gravelines/DOME_PP_IGA_GRAVELINES_Ready_version_2024.csv"))
-gravelines_zoo <- read.csv(here("Data/Raw/Gravelines/DOME_ZP_IGA_GRAVELINES_Ready_version_2024.csv"))
+gravelines_phyto <- read.csv(here("Data/Processed/Gravelines/gravelines_phyto.csv"))
+gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+```
+
+Select columns for taxonomical resolution, convert date to Date format and rename columns.
+
+```{r}
+clean_df <- function(df) {
+  df |>
+    select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
+    mutate(SDATE = as.Date(as.character(SDATE), format = "%Y%m%d")) |>
+    rename(
+      date = SDATE,
+      sample_no = SMPNO,
+      taxo_id = SPECI,
+      unit = MUNIT,
+      quality_flag = VFLAG,
+      value = VALUE
+    )
+}
+```
+
+```{r}
+gravelines_phyto <- clean_df(gravelines_phyto)
+```
+
+```{r}
+gravelines_zoo <- clean_df(gravelines_zoo)
+```
+
+# Exploratory data analysis
+
+## Time series exploration
+
+```{r}
+phyto_start <- gravelines_phyto[1, ]$date
+phyto_end <- gravelines_phyto[nrow(gravelines_phyto), ]$date
+phyto_duration <- as.period(interval(phyto_start, phyto_end))
+```
+
+```{r}
+zoo_start <- gravelines_zoo[1, ]$date
+zoo_end <- gravelines_zoo[nrow(gravelines_zoo), ]$date
+zoo_duration <- as.period(interval(zoo_start, zoo_end))
+```
+
+```{r}
+timeseries <- data.frame(
+  type = c("phyto", "zoo"),
+  start = c(phyto_start, zoo_start),
+  end = c(phyto_end, zoo_end),
+  duration = c(phyto_duration, zoo_duration)
+)
+```
+
+```{r}
+timeseries
 ```
 
 # Session info
