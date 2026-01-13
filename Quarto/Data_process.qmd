@@ -21,6 +21,7 @@ library(dplyr)
 library(ggplot2)
 library(here)
 library(tidyr)
+library(worrms)
 ```
 
 # Data import
@@ -37,12 +38,48 @@ gravelines_zoo_raw <- read.csv(here(
 
 # Data processing
 
+Select columns of interest in the dataframes.
+
 ```{r}
-gravelines_phyto_processed <- gravelines_phyto_raw
+gravelines_phyto_processed <- gravelines_phyto_raw |>
+  select(SDATE, SMPNO, SPECI, MUNIT, VFLAG, VALUE)
 ```
 
 ```{r}
-gravelines_zoo_processed <- gravelines_zoo_raw
+gravelines_zoo_processed <- gravelines_zoo_raw |>
+  select(SDATE, SMPNO, SPECI, MUNIT, VFLAG, VALUE)
+```
+
+Make classification tables from AphiaID values.
+
+```{r}
+id_to_taxo <- data.frame(
+  id = c(
+    unique(gravelines_phyto_processed$SPECI),
+    unique(gravelines_zoo_processed$SPECI)
+  )
+)
+```
+
+Remove rows where id = 1 because WORMS doesn't have info on that (1 means a living organism, with no taxonomical info at all).
+
+```{r}
+id_to_taxo <- id_to_taxo |>
+  filter(id != 1)
+```
+
+Now we can ask WORMS for the classification correspondig to each id.
+
+```{r}
+get_taxo_from_id <- function(id) {
+  wm_classification(id) |>
+    select(-AphiaID) |>
+    pivot_wider(names_from = rank, values_from = scientificname)
+}
+```
+
+```{r}
+id_to_taxo <- cbind(id_to_taxo, rbindlist(apply(id_to_taxo, 1, get_taxo_from_id), fill = TRUE))
 ```
 
 # Data export
