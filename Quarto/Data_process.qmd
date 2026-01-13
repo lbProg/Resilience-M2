@@ -1,0 +1,66 @@
+---
+title: Dataframe processing before analyses
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+```
+
+# Data import
+
+```{r}
+gravelines_phyto_raw <- read.csv(here(
+  "Data/Raw/Gravelines/DOME_PP_IGA_GRAVELINES_Ready_version_2024.csv"
+))
+
+gravelines_zoo_raw <- read.csv(here(
+  "Data/Raw/Gravelines/DOME_ZP_IGA_GRAVELINES_Ready_version_2024.csv"
+))
+```
+
+# Data processing
+
+```{r}
+gravelines_phyto_processed <- gravelines_phyto_raw
+```
+
+```{r}
+gravelines_zoo_processed <- gravelines_zoo_raw
+```
+
+# Data export
+
+```{r}
+write.csv(
+  gravelines_phyto_processed,
+  here("Data/Processed/Gravelines/gravelines_phyto.csv")
+)
+
+write.csv(
+  gravelines_zoo_processed,
+  here("Data/Processed/Gravelines/gravelines_zoo.csv")
+)
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
