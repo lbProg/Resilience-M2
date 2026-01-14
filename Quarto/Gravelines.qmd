@@ -51,7 +51,8 @@ clean_df <- function(df) {
       unit = MUNIT,
       quality_flag = VFLAG,
       value = VALUE
-    )
+    ) |>
+    separate_wider_delim(date, "-", names = c("year", "month", "day"), cols_remove = FALSE)
 }
 ```
 
@@ -243,6 +244,59 @@ ggarrange(
   common.legend = TRUE,
   labels = "auto"
 )
+```
+
+## Community composition
+
+```{r}
+community_by_year <- function(data, taxo_level) {
+  yearly_abund <- data |>
+    group_by(year = year(date)) |>
+    summarize(across(value, sum))
+
+  data |>
+    select(date, value, all_of(taxo_level)) |>
+    na.omit() |>
+    group_by(year = year(date), !! sym(taxo_level)) |>
+    summarize(across(value, sum)) |>
+    ggplot(aes(x = year, y = value)) +
+    geom_bar(
+      aes(fill = !! sym(taxo_level)),
+      stat = "identity",
+      position = position_fill()
+    ) +
+    geom_line(
+      data = yearly_abund,
+      aes(y = value / max(value)),
+      linewidth = 0.75
+    ) +
+    scale_x_continuous(expand = c(0, 0)) +
+    scale_y_continuous(
+      expand = c(0, 0),
+      sec.axis = sec_axis(
+        ~ . * max(yearly_abund$value),
+        name = "Total abundance"
+      )
+    ) +
+    labs(x = "Year", y = "Proportion of the community") +
+    theme_test()
+}
+```
+
+```{r}
+#| fig-cap: Evolution of the yearly-averaged phytoplankton community. The black line represents the total abundance for each year (cells/L).
+#| fig-width: 12
+#| fig-height: 7
+
+community_by_year(gravelines_phyto, "Order")
+```
+
+```{r}
+#| fig-cap: Evolution of the yearly-averaged zooplankton community. The black line represents the total abundance for each year (ind/m³).
+#| fig-width: 12
+#| fig-height: 7
+
+community_by_year(gravelines_zoo, "Order")
 ```
 
 # Session info
