@@ -19,6 +19,7 @@ df-print: kable
 ```{r}
 library(dplyr)
 library(ggplot2)
+library(ggpubr)
 # library(ggTimeSeries)
 library(here)
 library(lubridate)
@@ -124,12 +125,124 @@ calendar <- calendar |>
 #| fig-width: 16
 #| fig-height: 10
 
-calendar_palette <- c("none" = "gray85", "phyto" = "#8FC23D", "zoo" = "#113289", "phyto+zoo" = "#D25A9E")
+calendar_palette <- c(
+  "none" = "gray90",
+  "phyto" = "#8FC23D",
+  "zoo" = "#113289",
+  "phyto+zoo" = "#D25A9E"
+)
 
-ggplot_calendar_heatmap_2(calendar, 'date', 'sampling', monthBorderSize = 0.75, n_cols = 3) +
-  scale_fill_manual(values = calendar_palette, breaks = c("none", "phyto", "zoo", "phyto+zoo")) +
+ggplot_calendar_heatmap(
+  calendar,
+  'date',
+  'sampling',
+  monthBorderSize = 0.75,
+  n_cols = 3
+) +
+  scale_fill_manual(
+    values = calendar_palette,
+    breaks = c("none", "phyto", "zoo", "phyto+zoo")
+  ) +
   labs(x = "Month", y = "Day", fill = "Sampling") +
   theme_test()
+```
+
+## Taxonomic resolution
+
+What is the taxonomic precision of our datasets ? Can we go to the species for every organism ?
+
+```{r}
+plot_taxo_proportions_global <- function(data) {
+  data |>
+    select(Kingdom:Species) |>
+    pivot_longer(
+      cols = c(Kingdom:Species),
+      names_to = "taxo_level",
+      values_to = "taxo"
+    ) |>
+    na.omit() |>
+    count(taxo_level) |>
+    mutate(
+      taxo_level = factor(
+        taxo_level,
+        levels = colnames(data |> select(Kingdom:Species))
+      ),
+      n = n / nrow(data) * 100
+    ) |>
+    ggplot(aes(x = taxo_level, y = n)) +
+    geom_bar(stat = "identity") +
+    geom_text(
+      aes(label = paste(round(n, 1), "%")),
+      position = position_stack(vjust = 0.5),
+      color = "white"
+    ) +
+    scale_y_continuous(expand = c(0, 0)) +
+    labs(x = "Taxonomic level", y = "Proportion") +
+    theme_bw()
+}
+```
+
+```{r}
+phyto_proportion_global <- plot_taxo_proportions_global(gravelines_phyto)
+zoo_proportion_global <- plot_taxo_proportions_global(gravelines_zoo)
+```
+
+```{r}
+#| fig-cap: Taxonomic drop-off for the (a) phytoplankton and (b) zooplankton whole datasets.
+#| fig-width: 12
+#| fig-height: 7
+
+ggarrange(
+  phyto_proportion_global,
+  zoo_proportion_global,
+  labels = "auto"
+)
+```
+
+```{r}
+plot_taxo_proportions_time <- function(data) {
+  data |>
+    select(date, Kingdom:Species) |>
+    pivot_longer(
+      cols = c(Kingdom:Species),
+      names_to = "taxo_level",
+      values_to = "taxo"
+    ) |>
+    group_by(year = year(date)) |>
+    mutate(group_n = n()) |>
+    na.omit() |>
+    count(taxo_level) |>
+    mutate(
+      taxo_level = factor(
+        taxo_level,
+        levels = colnames(data |> select(Kingdom:Species))
+      ),
+      n = n / max(n)
+    ) |>
+    arrange(taxo_level) |>
+    ggplot(aes(x = year, y = n, fill = taxo_level)) +
+    geom_bar(stat = "identity", position = "identity") +
+    scale_x_continuous(expand = c(0, 0)) +
+    scale_y_continuous(expand = c(0, 0)) +
+    labs(x = "Year", y = "Proportion", fill = "Taxonomic level") +
+    theme_test()
+}
+```
+
+```{r}
+phyto_proportion_time <- plot_taxo_proportions_time(gravelines_phyto)
+zoo_proportion_time <- plot_taxo_proportions_time(gravelines_zoo)
+```
+
+```{r}
+#| fig-cap: Taxonomic drop-off for the (a) phytoplankton and (b) zooplankton datasets for each year.
+
+ggarrange(
+  phyto_proportion_time,
+  zoo_proportion_time,
+  common.legend = TRUE,
+  labels = "auto"
+)
 ```
 
 # Session info
