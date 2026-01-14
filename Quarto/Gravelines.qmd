@@ -19,9 +19,14 @@ df-print: kable
 ```{r}
 library(dplyr)
 library(ggplot2)
+# library(ggTimeSeries)
 library(here)
 library(lubridate)
 library(tidyr)
+```
+
+```{r}
+source(here("R/ggplot_calendar_heatmap.r"))
 ```
 
 # Data import
@@ -51,15 +56,14 @@ clean_df <- function(df) {
 
 ```{r}
 gravelines_phyto <- clean_df(gravelines_phyto)
-```
-
-```{r}
 gravelines_zoo <- clean_df(gravelines_zoo)
 ```
 
 # Exploratory data analysis
 
 ## Time series exploration
+
+Start/end dates and duration of each time series :
 
 ```{r}
 phyto_start <- gravelines_phyto[1, ]$date
@@ -84,6 +88,48 @@ timeseries <- data.frame(
 
 ```{r}
 timeseries
+```
+
+Let's look at the calendar of sampling dates.
+
+```{r}
+combined_ts <- unique(c(gravelines_phyto$date, gravelines_zoo$date))
+```
+
+```{r}
+calendar <- data.frame(date = seq(min(combined_ts), max(combined_ts), "days"))
+samplings <- data.frame(
+  date = combined_ts
+) |>
+  left_join(data.frame(date = unique(gravelines_phyto$date), phyto_sampled = TRUE)) |>
+  left_join(data.frame(date = unique(gravelines_zoo$date), zoo_sampled = TRUE))
+```
+
+```{r}
+calendar <- calendar |>
+  left_join(samplings) |>
+  replace_na(list(phyto_sampled = FALSE, zoo_sampled = FALSE)) |>
+  rowwise() |>
+  mutate(
+    sampling = ifelse(
+      phyto_sampled && zoo_sampled,
+      "phyto+zoo",
+      ifelse(phyto_sampled, "phyto", ifelse(zoo_sampled, "zoo", "none"))
+    )
+  )
+```
+
+```{r}
+#| fig-cap: Sampling calendar for phytoplankton and zooplankton at the Gravelines site.
+#| fig-width: 16
+#| fig-height: 10
+
+calendar_palette <- c("none" = "gray85", "phyto" = "#8FC23D", "zoo" = "#113289", "phyto+zoo" = "#D25A9E")
+
+ggplot_calendar_heatmap_2(calendar, 'date', 'sampling', monthBorderSize = 0.75, n_cols = 3) +
+  scale_fill_manual(values = calendar_palette, breaks = c("none", "phyto", "zoo", "phyto+zoo")) +
+  labs(x = "Month", y = "Day", fill = "Sampling") +
+  theme_test()
 ```
 
 # Session info
