@@ -1,4 +1,6 @@
-ggplot_calendar_heatmap_2 <- function(
+library(data.table)
+
+ggplot_calendar_heatmap <- function(
   dtDateValue,
   cDateColumnName = "",
   cValueColumnName = "",
