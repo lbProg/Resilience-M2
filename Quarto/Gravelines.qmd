@@ -25,6 +25,7 @@ library(ggpubr)
 # library(ggTimeSeries)
 library(here)
 library(lubridate)
+library(stringr)
 library(tidyr)
 library(vegan)
 ```
@@ -54,8 +55,7 @@ clean_df <- function(df) {
       unit = MUNIT,
       quality_flag = VFLAG,
       value = VALUE
-    ) |>
-    separate_wider_delim(date, "-", names = c("year", "month", "day"), cols_remove = FALSE)
+    )
 }
 ```
 
@@ -147,6 +147,34 @@ ggplot_calendar_heatmap(
     values = calendar_palette,
     breaks = c("none", "phyto", "zoo", "phyto+zoo")
   ) +
+  labs(x = "Month", y = "Day", fill = "Sampling") +
+  theme_test()
+```
+
+Sampling was done weekly for phytoplankton, and monthly to bimonthly for zooplankton. However, some months have no zooplankton samples (eg. may 2006, april 2020), and some have no phytoplankton samples (eg. december 1999 and 2012). Sampling is not perfectly regular and there are some missing data points, but most of the data is there.
+
+```{r}
+#| fig-cap: Sampling calendar for zooplankton at the Gravelines site, showing the sampling campaign.
+#| fig-width: 16
+#| fig-height: 10
+
+gravelines_zoo |>
+  select(date, sample_no) |>
+  mutate(
+    sample_type = ifelse(str_detect(sample_no, "BOREA"), "BOREA", "non-BOREA"),
+    sample = ifelse(sample_type == "BOREA", 1, 2)
+  ) |>
+  group_by(date, sample_type) |>
+  summarize(across(sample, mean)) |>
+  group_by(date) |>
+  summarize(across(sample, sum)) |>
+  right_join(calendar) |>
+  replace_na(list(sample = 0)) |>
+  mutate(
+    sample = factor(sample, levels = c("0", "1", "2", "3"), labels = c("none", "BOREA", "non-BOREA", "both"))
+  ) |>
+  ggplot_calendar_heatmap('date', 'sample', monthBorderSize = 0.75, n_cols = 3) +
+  scale_fill_manual(values = c("none" = "gray90", "BOREA" = "blue", "non-BOREA" = "red", "both" = "green")) +
   labs(x = "Month", y = "Day", fill = "Sampling") +
   theme_test()
 ```
@@ -284,18 +312,18 @@ community_by_year <- function(data, taxo_level) {
 }
 ```
 
-By aggregating to the Order level, we keep 91.5% of the observations.
+By aggregating to the Class level, we keep 97% of the observations for the phytoplankton, and 95% for the zooplankton.
 
 ```{r}
 #| fig-cap: Evolution of the yearly-averaged phytoplankton community. The black line represents the total abundance for each year (cells/L).
 
-community_by_year(gravelines_phyto, "Order")
+community_by_year(gravelines_phyto, "Class")
 ```
 
 ```{r}
 #| fig-cap: Evolution of the yearly-averaged zooplankton community. The black line represents the total abundance for each year (ind/m³).
 
-community_by_year(gravelines_zoo, "Order")
+community_by_year(gravelines_zoo, "Class")
 ```
 
 ## Diversity
