@@ -7,6 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
+fig-width: 12
+fig-height: 7
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -24,6 +26,7 @@ library(ggpubr)
 library(here)
 library(lubridate)
 library(tidyr)
+library(vegan)
 ```
 
 ```{r}
@@ -190,8 +193,6 @@ zoo_proportion_global <- plot_taxo_proportions_global(gravelines_zoo)
 
 ```{r}
 #| fig-cap: Taxonomic drop-off for the (a) phytoplankton and (b) zooplankton whole datasets.
-#| fig-width: 12
-#| fig-height: 7
 
 ggarrange(
   phyto_proportion_global,
@@ -283,20 +284,86 @@ community_by_year <- function(data, taxo_level) {
 }
 ```
 
+By aggregating to the Order level, we keep 91.5% of the observations.
+
 ```{r}
 #| fig-cap: Evolution of the yearly-averaged phytoplankton community. The black line represents the total abundance for each year (cells/L).
-#| fig-width: 12
-#| fig-height: 7
 
 community_by_year(gravelines_phyto, "Order")
 ```
 
 ```{r}
 #| fig-cap: Evolution of the yearly-averaged zooplankton community. The black line represents the total abundance for each year (ind/m³).
-#| fig-width: 12
-#| fig-height: 7
 
 community_by_year(gravelines_zoo, "Order")
+```
+
+## Diversity
+
+```{r}
+moving_average <- function(x, n){stats::filter(x, rep(1 / n, n), sides = 2)}
+```
+
+```{r}
+compute_diversity_metrics <- function(data, taxo_level) {
+  community <- data |>
+    select(date, !!sym(taxo_level), value) |>
+    na.omit() |>
+    group_by(date, !!sym(taxo_level)) |>
+    summarize(across(value, sum)) |>
+    pivot_wider(
+      names_from = !!sym(taxo_level),
+      values_from = value,
+      values_fill = 0
+    ) |>
+    ungroup()
+
+  community$H <- diversity(community |> select(-date))
+  community$S <- specnumber(community |> select(-date))
+  community$J <- community$H / log(community$S)
+
+  community
+}
+```
+
+```{r}
+plot_diversity_metrics <- function(data, window_length) {
+  data |>
+    select(date, S, J) |>
+    mutate(
+      S_avg = moving_average(S, window_length),
+      J_avg = moving_average(J, window_length)
+    ) |>
+    pivot_longer(c(S, J), names_to = "index", values_to = "value") |>
+    ggplot(aes(x = date, y = value, color = index)) +
+    geom_line() +
+    geom_line(aes(y = J_avg), color = "black") +
+    geom_line(aes(y = S_avg), color = "black") +
+    scale_x_date(date_breaks = "years", date_labels = "%Y") +
+    scale_color_discrete(labels = c("J" = "Evenness", "S" = "Richness")) +
+    labs(x = "Year", y = "Index value", color = "Index") +
+    theme_bw() +
+    theme(panel.grid.minor = element_blank())
+}
+```
+
+```{r}
+phyto_commu <- compute_diversity_metrics(gravelines_phyto, "Order")
+zoo_commu <- compute_diversity_metrics(gravelines_zoo, "Order")
+```
+
+```{r}
+#| fig-cap: Monthly mean Pielou's evenness (J) and taxonomic richness of the phytoplankton community. Observations were aggregated at the Order level. Black lines represent the moving averages computed over 12 months.
+
+plot_diversity_metrics(phyto_commu, 12)
+```
+
+We can see a yearly pattern of low evenness every spring.
+
+```{r}
+#| fig-cap: Monthly mean Pielou's evenness (J) and taxonomic richness of the zooplankton community. Observations were aggregated at the Order level. Black lines represent the moving averages computed over 5 months.
+
+plot_diversity_metrics(zoo_commu, 5)
 ```
 
 # Session info
