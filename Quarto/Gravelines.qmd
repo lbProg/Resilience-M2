@@ -32,6 +32,7 @@ library(vegan)
 
 ```{r}
 source(here("R/ggplot_calendar_heatmap.r"))
+source(here("R/extract_pca_data.r"))
 ```
 
 # Data import
@@ -392,6 +393,56 @@ We can see a yearly pattern of low evenness every spring.
 #| fig-cap: Monthly mean Pielou's evenness (J) and taxonomic richness of the zooplankton community. Observations were aggregated at the Order level. Black lines represent the moving averages computed over 5 months.
 
 plot_diversity_metrics(zoo_commu, 5)
+```
+
+## Evolution of the communities
+
+```{r}
+phyto_commu <- gravelines_phyto |>
+  select(date, Family, value) |>
+  na.omit() |>
+  group_by(date, Family) |>
+  summarize(across(value, sum)) |>
+  pivot_wider(
+    names_from = Family,
+    values_from = value,
+    values_fill = 0
+  ) |>
+  ungroup()
+```
+
+```{r}
+phyto_hell <- decostand(phyto_commu[-1], "hellinger")
+```
+
+```{r}
+phyto_pca <- rda(phyto_hell)
+phyto_pca_data <- extract_pca_data(phyto_pca, scaling = 1)
+phyto_pca_sites <- phyto_pca_data$sites |>
+  mutate(date = phyto_commu$date)
+
+phyto_pca_var <- phyto_pca_data$percent_var
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed phytoplankton community aggregated at the Family level. Each point corresponds to a sample and is colored according to the month.
+
+ggplot() +
+  geom_point(
+    data = phyto_pca_sites,
+    aes(
+      x = PC1,
+      y = PC2,
+      color = lubridate::month(date, label = TRUE, locale = "en_GB")
+    ),
+    size = 2
+  ) +
+  labs(
+    x = paste0("PC1 (", phyto_pca_var[1], " %)"),
+    y = paste0("PC1 (", phyto_pca_var[2], " %)"),
+    color = "Month"
+  ) +
+  theme_classic()
 ```
 
 # Session info
