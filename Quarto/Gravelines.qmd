@@ -279,52 +279,111 @@ ggarrange(
 ## Community composition
 
 ```{r}
-community_by_year <- function(data, taxo_level) {
-  yearly_abund <- data |>
-    group_by(year = year(date)) |>
-    summarize(across(value, sum))
-
+select_taxo_level <- function(data, taxo_level) {
   data |>
-    select(date, value, all_of(taxo_level)) |>
+    select(date, sample_no, value, !!sym(taxo_level)) |>
     na.omit() |>
-    group_by(year = year(date), !! sym(taxo_level)) |>
-    summarize(across(value, sum)) |>
-    ggplot(aes(x = year, y = value)) +
-    geom_bar(
-      aes(fill = !! sym(taxo_level)),
-      stat = "identity",
-      position = position_fill()
-    ) +
+    rename(organism := !!sym(taxo_level))
+}
+```
+
+```{r}
+remove_taxo_level <- function(data, taxo_levels) {
+  data |>
+    filter(!organism %in% taxo_levels)
+}
+```
+
+```{r}
+sum_abundances_by_time_unit <- function(data, time_unit, time_grouping, ...) {
+  data |>
+    group_by(organism, sample_no, date) |>
+    reframe(across(value, sum)) |>
+    group_by(organism, time_unit = time_grouping(date, ...)) |>
+    summarize(across(value, sum))
+}
+```
+
+```{r}
+plot_relative_abundance <- function(data, time_unit_str, taxo_level_str) {
+  ggplot(data, aes(x = time_unit, y = value)) +
+    geom_bar(aes(fill = organism), stat = "identity", position = position_fill()) +
+    scale_x_continuous(expand = c(0, 0)) +
+    scale_y_continuous(expand = c(0, 0)) +
+    labs(x = time_unit_str, y = "Proportion of the community", fill = taxo_level_str) +
+    theme_test()
+}
+```
+
+```{r}
+add_mean_abundance_line <- function(plot) {
+  # Compute the mean total abundance between all the samples in the same time unit
+
+  data <- plot$data |>
+    group_by(time_unit) |>
+    summarize(across(value, mean))
+
+  plot +
     geom_line(
-      data = yearly_abund,
-      aes(y = value / max(value)),
+      data = data,
+      aes(x = time_unit, y = value / max(value)),
       linewidth = 0.75
     ) +
-    scale_x_continuous(expand = c(0, 0)) +
     scale_y_continuous(
       expand = c(0, 0),
       sec.axis = sec_axis(
-        ~ . * max(yearly_abund$value),
-        name = "Total abundance"
+        ~ . * max(data$value),
+        name = "Mean abundance"
       )
-    ) +
-    labs(x = "Year", y = "Proportion of the community") +
-    theme_test()
+    )
 }
 ```
 
 By aggregating to the Class level, we keep 97% of the observations for the phytoplankton, and 95% for the zooplankton.
 
+Abundances per year :
+
 ```{r}
 #| fig-cap: Evolution of the yearly-averaged phytoplankton community. The black line represents the total abundance for each year (cells/L).
 
-community_by_year(gravelines_phyto, "Class")
+gravelines_phyto |>
+  select_taxo_level("Class") |>
+  #remove_taxo_level(c("Coccolithophyceae", "Bacillariophyceae")) |>
+  sum_abundances_by_time_unit("Year", lubridate::year) |>
+  plot_relative_abundance("Year", "Class") |>
+  add_mean_abundance_line()
 ```
 
 ```{r}
 #| fig-cap: Evolution of the yearly-averaged zooplankton community. The black line represents the total abundance for each year (ind/m³).
 
-community_by_year(gravelines_zoo, "Class")
+gravelines_zoo |>
+  select_taxo_level("Class") |>
+  sum_abundances_by_time_unit("Year", lubridate::year) |>
+  plot_relative_abundance("Year", "Class") |>
+  add_mean_abundance_line()
+```
+
+Abundances per week of the year :
+
+```{r}
+#| fig-cap: Evolution of the weekly-averaged phytoplankton community over the whole time-series. The black line represents the total abundance for each year (cells/L).
+
+gravelines_phyto |>
+  select_taxo_level("Class") |>
+  sum_abundances_by_time_unit("Week", lubridate::week) |>
+  plot_relative_abundance("Week", "Class") |>
+  add_mean_abundance_line()
+```
+
+```{r}
+#| fig-cap: Evolution of the weekly-averaged zooplankton community over the wole time-series. The black line represents the total abundance for each year (ind/m³).
+
+gravelines_zoo |>
+  select_taxo_level("Class") |>
+  sum_abundances_by_time_unit("Week", lubridate::week) |>
+  plot_relative_abundance("Week", "Class") |>
+  add_mean_abundance_line()
 ```
 
 ## Diversity
