@@ -457,51 +457,70 @@ plot_diversity_metrics(zoo_commu, 5)
 ## Evolution of the communities
 
 ```{r}
-phyto_commu <- gravelines_phyto |>
-  select(date, Family, value) |>
-  na.omit() |>
-  group_by(date, Family) |>
-  summarize(across(value, sum)) |>
-  pivot_wider(
-    names_from = Family,
-    values_from = value,
-    values_fill = 0
-  ) |>
-  ungroup()
+make_community_table <- function(data, taxo_column) {
+  data |>
+    select(date, !!sym(taxo_column), value) |>
+    mutate(taxo = as.character(!!sym(taxo_column))) |>
+    group_by(date, taxo) |>
+    summarize(across(value, sum)) |>
+    pivot_wider(names_from = taxo, values_from = value, values_fill = 0) |>
+    ungroup()
+}
 ```
 
 ```{r}
-phyto_hell <- decostand(phyto_commu[-1], "hellinger")
+plot_pca <- function(pca, community_table) {
+  pca_data <- extract_pca_data(pca, scaling = 1)
+  pca_sites <- pca_data$sites |>
+    mutate(date = community_table$date)
+
+  pca_var <- pca_data$percent_var
+
+  ggplot() +
+    geom_point(
+      data = pca_sites,
+      aes(
+        x = PC1,
+        y = PC2,
+        color = lubridate::month(date, label = TRUE, locale = "en_GB")
+      ),
+      size = 2
+    ) +
+    labs(
+      x = paste0("PC1 (", pca_var[1], " %)"),
+      y = paste0("PC1 (", pca_var[2], " %)"),
+      color = "Month"
+    ) +
+    theme_classic()
+}
 ```
 
 ```{r}
-phyto_pca <- rda(phyto_hell)
-phyto_pca_data <- extract_pca_data(phyto_pca, scaling = 1)
-phyto_pca_sites <- phyto_pca_data$sites |>
-  mutate(date = phyto_commu$date)
-
-phyto_pca_var <- phyto_pca_data$percent_var
+phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
 ```
 
 ```{r}
-#| fig-cap: PCA of the Hellinger-transformed phytoplankton community aggregated at the Family level. Each point corresponds to a sample and is colored according to the month.
+zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
+```
 
-ggplot() +
-  geom_point(
-    data = phyto_pca_sites,
-    aes(
-      x = PC1,
-      y = PC2,
-      color = lubridate::month(date, label = TRUE, locale = "en_GB")
-    ),
-    size = 2
-  ) +
-  labs(
-    x = paste0("PC1 (", phyto_pca_var[1], " %)"),
-    y = paste0("PC1 (", phyto_pca_var[2], " %)"),
-    color = "Month"
-  ) +
-  theme_classic()
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed phytoplankton community. Each point corresponds to a sample and is colored according to the month.
+
+phyto_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda() |>
+  plot_pca(phyto_commu)
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community. Each point corresponds to a sample and is colored according to the month.
+
+zoo_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda() |>
+  plot_pca(zoo_commu)
 ```
 
 # Session info
