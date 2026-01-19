@@ -62,7 +62,8 @@ clean_df <- function(df) {
 
 ```{r}
 gravelines_phyto <- clean_df(gravelines_phyto)
-gravelines_zoo <- clean_df(gravelines_zoo)
+gravelines_zoo <- clean_df(gravelines_zoo) |>
+  filter(str_detect(sample_no, "BOREA"))
 ```
 
 # Exploratory data analysis
