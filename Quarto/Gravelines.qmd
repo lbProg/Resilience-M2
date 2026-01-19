@@ -37,6 +37,8 @@ source(here("R/extract_pca_data.r"))
 
 # Data import
 
+## Phyto and zoo time-series
+
 ```{r}
 gravelines_phyto <- read.csv(here("Data/Processed/Gravelines/gravelines_phyto.csv"))
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
@@ -64,6 +66,29 @@ clean_df <- function(df) {
 gravelines_phyto <- clean_df(gravelines_phyto)
 gravelines_zoo <- clean_df(gravelines_zoo) |>
   filter(str_detect(sample_no, "BOREA"))
+```
+
+## Functional traits
+
+```{r}
+functional_traits_phyto <- read.csv(here(
+  "Data/Processed/Functional-traits/traits_phyto.csv"
+)) |>
+  select(Kingdom, Phylum, Class, Order, Family, Genus, Species, ESD)
+```
+
+Aggregate by genus.
+
+```{r}
+functional_traits_phyto <- functional_traits_phyto |>
+  group_by(Genus) |>
+  summarize(mean = mean(ESD), sd = sd(ESD)) |>
+  replace_na(list(sd = 0))
+```
+
+```{r}
+x <- gravelines_phyto |>
+  left_join(functional_traits_phyto, by = join_by(taxo_id == aphia_id), relationship = "many-to-many")
 ```
 
 # Exploratory data analysis
