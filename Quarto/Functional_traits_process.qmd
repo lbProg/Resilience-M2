@@ -1,0 +1,81 @@
+---
+title: Functional traits database construction
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries
+
+```{r}
+library(data.table)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+library(worrms)
+```
+
+# Data import
+
+```{r}
+traits <- read.csv(here("Data/Raw/Functional-traits/phyto_size.csv"))
+```
+
+```{r}
+traits <- traits |>
+  na.omit() |>
+  mutate(taxo_id = as.integer(aphia_id)) |>
+  select(taxo_id, ESD)
+```
+
+# Add taxonomy
+
+```{r}
+get_taxo_from_id <- function(id) {
+  wm_classification(id) |>
+    select(-AphiaID) |>
+    pivot_wider(names_from = rank, values_from = scientificname)
+}
+```
+
+```{r}
+id_to_taxo <- data.frame(id = traits$taxo_id)
+```
+
+```{r}
+id_to_taxo <- cbind(
+  id_to_taxo,
+  rbindlist(apply(id_to_taxo, 1, get_taxo_from_id), fill = TRUE)
+)
+```
+
+```{r}
+traits <- traits |>
+  left_join(id_to_taxo, by = join_by(taxo_id == id), multiple = "first")
+```
+
+# Data export
+
+```{r}
+write.csv(
+  traits,
+  here("Data/Processed/Functional-traits/traits_phyto.csv"),
+  row.names = FALSE
+)
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
