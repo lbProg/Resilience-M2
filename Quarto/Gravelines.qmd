@@ -86,11 +86,6 @@ functional_traits_phyto <- functional_traits_phyto |>
   replace_na(list(sd = 0))
 ```
 
-```{r}
-x <- gravelines_phyto |>
-  left_join(functional_traits_phyto, by = join_by(taxo_id == aphia_id), relationship = "many-to-many")
-```
-
 # Exploratory data analysis
 
 ## Time series exploration
@@ -365,6 +360,50 @@ add_mean_abundance_line <- function(plot) {
 }
 ```
 
+```{r}
+add_ESD_ribbon <- function(
+  plot,
+  data,
+  functional_traits,
+  time_unit,
+  time_grouping,
+  ...
+) {
+  data <- data |>
+    left_join(functional_traits, by = join_by(Genus)) |>
+    select(date, value, Genus, mean, sd) |>
+    group_by(time_unit = time_grouping(date, ...)) |>
+    na.omit() |>
+    mutate(
+      ESD_min = value * (mean - sd),
+      ESD_max = value * (mean + sd)
+    ) |>
+    summarize(
+      total_abund = sum(value),
+      ESD_min = sum(ESD_min) / total_abund,
+      ESD_max = sum(ESD_max) / total_abund
+    )
+
+  plot +
+    geom_ribbon(
+      data = data,
+      aes(
+        x = time_unit,
+        y = NULL,
+        ymin = ESD_min / max(ESD_max),
+        ymax = ESD_max / max(ESD_max)
+      ),
+      fill = "blue",
+      alpha = 0.3
+    ) +
+    geom_line(
+      data = data,
+      aes(x = time_unit, y = ((ESD_min + ESD_max) / 2) / max(ESD_max)),
+      color = "blue"
+    )
+}
+```
+
 By aggregating to the Class level, we keep 97% of the observations for the phytoplankton, and 95% for the zooplankton.
 
 Abundances per year :
@@ -374,7 +413,7 @@ Abundances per year :
 
 gravelines_phyto |>
   select_taxo_level("Class") |>
-  #remove_taxo_level(c("Coccolithophyceae", "Bacillariophyceae")) |>
+  # remove_taxo_level(c("Coccolithophyceae")) |>
   sum_abundances_by_time_unit("Year", lubridate::year) |>
   plot_relative_abundance("Year", "Class") |>
   add_mean_abundance_line()
@@ -393,13 +432,14 @@ gravelines_zoo |>
 Abundances per week of the year :
 
 ```{r}
-#| fig-cap: Evolution of the weekly-averaged phytoplankton community over the whole time-series. The black line represents the total abundance for each year (cells/L).
+#| fig-cap: Evolution of the weekly-averaged phytoplankton community over the whole time-series. The black line represents the total abundance for each year (cells/L). The blue area represents the estimated spherical diameter (ESD) whith its incertitude.
 
 gravelines_phyto |>
   select_taxo_level("Class") |>
   sum_abundances_by_time_unit("Week", lubridate::week) |>
   plot_relative_abundance("Week", "Class") |>
-  add_mean_abundance_line()
+  add_mean_abundance_line() |>
+  add_ESD_ribbon(gravelines_phyto, functional_traits_phyto, "Week", lubridate::week)
 ```
 
 ```{r}
