@@ -86,6 +86,28 @@ functional_traits_phyto <- functional_traits_phyto |>
   replace_na(list(sd = 0))
 ```
 
+## Environmental data
+
+```{r}
+gravelines_env <- read.csv(here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv"), sep = ";")
+```
+
+```{r}
+gravelies_env <- gravelines_env |>
+  select(
+    Passage...Date,
+    Resultat...Code.parametre,
+    Resultat...Valeur.de.la.mesure,
+    Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
+  ) |>
+  rename(
+    date = Passage...Date,
+    measure = Resultat...Code.parametre,
+    value = Resultat...Valeur.de.la.mesure,
+    unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
+  )
+```
+
 # Exploratory data analysis
 
 ## Time series exploration
