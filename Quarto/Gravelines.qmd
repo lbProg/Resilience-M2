@@ -637,8 +637,9 @@ zoo_pca$sites |>
   select(date, PC1:PC26) |>
   pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
   ggplot(aes(x = date, y = value)) +
+  geom_vline(xintercept = as.Date("2007-01-01"), color = "red") +
   geom_line() +
-  scale_x_date(date_breaks = "1 year", date_labels = "%y") +
+  scale_x_date(date_breaks = "2 years", date_labels = "%y") +
   facet_wrap(vars(PC)) +
   theme_bw()
 ```
