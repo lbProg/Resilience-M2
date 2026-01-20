@@ -20,6 +20,7 @@ df-print: kable
 
 ```{r}
 library(dplyr)
+library(GGally)
 library(ggplot2)
 library(ggpubr)
 # library(ggTimeSeries)
@@ -93,7 +94,7 @@ gravelines_env <- read.csv(here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv
 ```
 
 ```{r}
-gravelies_env <- gravelines_env |>
+gravelines_env <- gravelines_env |>
   select(
     Passage...Date,
     Resultat...Code.parametre,
@@ -105,7 +106,9 @@ gravelies_env <- gravelines_env |>
     measure = Resultat...Code.parametre,
     value = Resultat...Valeur.de.la.mesure,
     unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
-  )
+  ) |>
+  mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
+  filter(date >= "1998-01-01")
 ```
 
 # Exploratory data analysis
@@ -464,7 +467,7 @@ gravelines_zoo |>
 Abundances per week of the year :
 
 ```{r}
-#| fig-cap: Evolution of the weekly-averaged phytoplankton community over the whole time-series. The black line represents the total abundance for each week (cells/L). The blue area represents the estimated spherical diameter (ESD) whith its incertitude.
+#| fig-cap: Evolution of the weekly-averaged phytoplankton community over the whole time-series. The black line represents the total abundance for each week (cells/L). The blue area represents the mean estimated spherical diameter (ESD) whith its incertitude.
 
 gravelines_phyto |>
   select_taxo_level("Class") |>
@@ -704,6 +707,52 @@ gravelines_zoo |>
   filter(Order == "Calanoida") |>
   select_taxo_level("taxo_id") |>
   compare_2007_proportions("Calanoid taxa")
+```
+
+## Environmental data
+
+```{r}
+#| fig-cap: Relationships between the different environmental variables.
+#| fig-width: 14
+#| fig-height: 8
+
+gravelines_env |>
+  select(-unit) |>
+  pivot_wider(names_from = measure, values_from = value) |>
+  ggpairs()
+```
+
+```{r}
+#| fig-cap: Evolution of the environmental variables during the span of the time series.
+#| fig-width: 14
+#| fig-height: 8
+
+gravelines_env |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  geom_point(size = 0.5) +
+  facet_wrap(vars(measure), scales = "free_y") +
+  theme_bw()
+```
+
+```{r}
+#| fig-cap: Mean monthly values of the environmental variables. Different colors represent different years.
+#| fig-width: 14
+#| fig-height: 8
+
+gravelines_env |>
+  group_by(
+    year = year(date),
+    month = lubridate::month(date, label = TRUE, locale = "en_US"),
+    measure
+  ) |>
+  reframe(mean = mean(value), sd = sd(value)) |>
+  ggplot(aes(x = month)) +
+  geom_line(aes(y = mean, color = as.factor(year), group = as.factor(year))) +
+  scale_color_viridis_d() +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(x = "Month", y = "Mean value", color = "Year") +
+  theme_bw()
 ```
 
 # Session info
