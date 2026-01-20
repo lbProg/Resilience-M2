@@ -316,11 +316,21 @@ remove_taxo_level <- function(data, taxo_levels) {
 ```
 
 ```{r}
-sum_abundances_by_time_unit <- function(data, time_unit, time_grouping, ...) {
+sum_abundances_by_time_unit <- function(
+  data,
+  time_unit,
+  time_grouping,
+  additional_groups = "",
+  ...
+) {
   data |>
-    group_by(organism, sample_no, date) |>
+    group_by(organism, sample_no, date, !!sym(additional_groups)) |>
     reframe(across(value, sum)) |>
-    group_by(organism, time_unit = time_grouping(date, ...)) |>
+    group_by(
+      organism,
+      time_unit = time_grouping(date, ...),
+      !!sym(additional_groups)
+    ) |>
     summarize(across(value, sum))
 }
 ```
@@ -328,7 +338,7 @@ sum_abundances_by_time_unit <- function(data, time_unit, time_grouping, ...) {
 ```{r}
 plot_relative_abundance <- function(data, time_unit_str, taxo_level_str) {
   ggplot(data, aes(x = time_unit, y = value)) +
-    geom_bar(aes(fill = organism), stat = "identity", position = position_fill()) +
+    geom_bar(aes(fill = as.character(organism)), stat = "identity", position = position_fill()) +
     scale_x_continuous(expand = c(0, 0)) +
     scale_y_continuous(expand = c(0, 0)) +
     labs(x = time_unit_str, y = "Proportion of the community", fill = taxo_level_str) +
@@ -337,11 +347,11 @@ plot_relative_abundance <- function(data, time_unit_str, taxo_level_str) {
 ```
 
 ```{r}
-add_mean_abundance_line <- function(plot) {
+add_mean_abundance_line <- function(plot, additional_groups = "") {
   # Compute the mean total abundance between all the samples in the same time unit
 
   data <- plot$data |>
-    group_by(time_unit) |>
+    group_by(time_unit, !!sym(additional_groups)) |>
     summarize(across(value, mean))
 
   plot +
@@ -432,7 +442,7 @@ gravelines_zoo |>
 Abundances per week of the year :
 
 ```{r}
-#| fig-cap: Evolution of the weekly-averaged phytoplankton community over the whole time-series. The black line represents the total abundance for each year (cells/L). The blue area represents the estimated spherical diameter (ESD) whith its incertitude.
+#| fig-cap: Evolution of the weekly-averaged phytoplankton community over the whole time-series. The black line represents the total abundance for each week (cells/L). The blue area represents the estimated spherical diameter (ESD) whith its incertitude.
 
 gravelines_phyto |>
   select_taxo_level("Class") |>
@@ -443,7 +453,7 @@ gravelines_phyto |>
 ```
 
 ```{r}
-#| fig-cap: Evolution of the weekly-averaged zooplankton community over the wole time-series. The black line represents the total abundance for each year (ind/m³).
+#| fig-cap: Evolution of the weekly-averaged zooplankton community over the wole time-series. The black line represents the total abundance for each week (ind/m³).
 
 gravelines_zoo |>
   select_taxo_level("Class") |>
@@ -535,8 +545,15 @@ make_community_table <- function(data, taxo_column) {
 ```
 
 ```{r}
-plot_pca <- function(pca, community_table) {
-  pca_data <- extract_pca_data(pca, scaling = 1)
+plot_pca <- function(
+  pca_data,
+  community_table,
+  time,
+  time_grouping,
+  ax_1 = "PC1",
+  ax_2 = "PC2",
+  ...
+) {
   pca_sites <- pca_data$sites |>
     mutate(date = community_table$date)
 
@@ -546,16 +563,17 @@ plot_pca <- function(pca, community_table) {
     geom_point(
       data = pca_sites,
       aes(
-        x = PC1,
-        y = PC2,
-        color = lubridate::month(date, label = TRUE, locale = "en_GB")
+        x = !!sym(ax_1),
+        y = !!sym(ax_2),
+        color = as.factor(time_grouping(date, ...))
       ),
       size = 2
     ) +
+    scale_color_viridis_d() +
     labs(
-      x = paste0("PC1 (", pca_var[1], " %)"),
-      y = paste0("PC1 (", pca_var[2], " %)"),
-      color = "Month"
+      x = paste0(ax_1, " (", pca_var[as.integer(substr(ax_1, 3, 3))], " %)"),
+      y = paste0(ax_2, " (", pca_var[as.integer(substr(ax_2, 3, 3))], " %)"),
+      color = time
     ) +
     theme_classic()
 }
@@ -563,30 +581,106 @@ plot_pca <- function(pca, community_table) {
 
 ```{r}
 phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
+zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
 ```
 
 ```{r}
-zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
+phyto_pca <- phyto_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data(scaling = 1)
+```
+
+```{r}
+zoo_pca <- zoo_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data(scaling = 1)
 ```
 
 ```{r}
 #| fig-cap: PCA of the Hellinger-transformed phytoplankton community. Each point corresponds to a sample and is colored according to the month.
 
-phyto_commu |>
-  select(-date) |>
-  decostand("hellinger") |>
-  rda() |>
-  plot_pca(phyto_commu)
+plot_pca(phyto_pca, phyto_commu, "Month", lubridate::month)
+```
+
+```{r}
+plot_pca(phyto_pca, phyto_commu, "Year", lubridate::year, ax_1 = "PC2", ax_2 = "PC3")
+```
+
+```{r}
+phyto_pca$sites |>
+  mutate(date = phyto_commu$date) |>
+  select(date, PC1:PC26) |>
+  pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(PC)) +
+  theme_bw()
 ```
 
 ```{r}
 #| fig-cap: PCA of the Hellinger-transformed zooplankton community. Each point corresponds to a sample and is colored according to the month.
 
-zoo_commu |>
-  select(-date) |>
-  decostand("hellinger") |>
-  rda() |>
-  plot_pca(zoo_commu)
+plot_pca(zoo_pca, zoo_commu, "Month", lubridate::month)
+```
+
+```{r}
+plot_pca(zoo_pca, zoo_commu, "Year", lubridate::year, ax_1 = "PC2", ax_2 = "PC3")
+```
+
+```{r}
+zoo_pca$sites |>
+  mutate(date = zoo_commu$date) |>
+  select(date, PC1:PC26) |>
+  pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  scale_x_date(date_breaks = "1 year", date_labels = "%y") +
+  facet_wrap(vars(PC)) +
+  theme_bw()
+```
+
+It looks like something happend in 2007...
+
+```{r}
+compare_2007_proportions <- function(data, taxo_str) {
+  data |>
+    mutate(
+      before_2007 = factor(
+        ifelse(year(date) < 2007, "Before 2007", "After 2007"),
+        levels = c("Before 2007", "After 2007")
+      )
+    ) |>
+    sum_abundances_by_time_unit(
+      "Week",
+      lubridate::week,
+      additional_groups = "before_2007"
+    ) |>
+    plot_relative_abundance("Week", taxo_str) |>
+    add_mean_abundance_line(additional_groups = "before_2007") +
+    facet_wrap(vars(before_2007))
+}
+```
+
+```{r}
+#| fig-cap: Weekly composition of the Copepod community before and after 2007. The black line represents the total abundance for each week (ind/m³).
+
+gravelines_zoo |>
+  filter(Class == "Copepoda") |>
+  select_taxo_level("Order") |>
+  compare_2007_proportions("Copepod Orders")
+```
+
+```{r}
+#| fig-cap: Weekly composition of the Calanoid community before and after 2007. The black line represents the total abundance for each week (ind/m³).
+
+gravelines_zoo |>
+  filter(Order == "Calanoida") |>
+  select_taxo_level("taxo_id") |>
+  compare_2007_proportions("Calanoid taxa")
 ```
 
 # Session info
