@@ -23,6 +23,7 @@ library(dplyr)
 library(GGally)
 library(ggplot2)
 library(ggpubr)
+library(ggrepel)
 # library(ggTimeSeries)
 library(here)
 library(lubridate)
@@ -34,6 +35,7 @@ library(vegan)
 ```{r}
 source(here("R/ggplot_calendar_heatmap.r"))
 source(here("R/extract_pca_data.r"))
+source(here("R/extract_rda_data.r"))
 ```
 
 # Data import
@@ -753,6 +755,93 @@ gravelines_env |>
   facet_wrap(vars(measure), scales = "free_y") +
   labs(x = "Month", y = "Mean value", color = "Year") +
   theme_bw()
+```
+
+RDA on communities and environmental data :
+
+```{r}
+rda_by_time <- function(data, time_unit, time_grouping) {
+  env <- gravelines_env |>
+    select(-unit) |>
+    pivot_wider(names_from = measure, values_from = value) |>
+    group_by(time_unit = time_grouping(date)) |>
+    select(-date) |>
+    summarize_all(list(~mean(., na.rm = TRUE))) |>
+    select_if(~ !any(is.na(.)))
+
+  rda_data <- data |>
+    group_by(time_unit = time_grouping(date)) |>
+    select(-date) |>
+    summarize_all(mean) |>
+    select(-time_unit) |>
+    decostand("hellinger")
+
+  rda(rda_data ~ ., env[-1])
+}
+```
+
+```{r}
+plot_rda_by_time <- function(rda, time, time_vector) {
+  rda_data <- extract_rda_data(rda, scaling = 1)
+  rda_data$site_scores <- as.data.frame(rda_data$site_scores) |>
+    mutate(time_unit = time_vector)
+
+  ggplot() +
+    geom_point(data = rda_data$site_scores, aes(x = RDA1, y = RDA2, color = time_unit)) +
+    geom_segment(
+      data = rda_data$env_scores,
+      aes(
+        x = 0,
+        y = 0,
+        xend = RDA1,
+        yend = RDA2
+      ),
+      arrow = arrow(length = unit(.15, 'cm')),
+      color = "blue",
+      lwd = 0.3,
+    ) +
+    geom_text_repel(
+      data = rda_data$env_scores,
+      aes(x = RDA1, y = RDA2, label = rownames(rda_data$env_scores)),
+      color = "blue"
+    ) +
+    labs(
+      x = paste0("RDA1 (", rda_data$var_perc[1], "%)"),
+      y = paste0("RDA2 (", rda_data$var_perc[2], "%)")
+    ) +
+    annotate(
+      "text",
+      x = -0.35,
+      y = -0.35,
+      label = paste0(
+        "F = ",
+        rda_data$F,
+        "\np-value = ",
+        rda_data$p_value,
+        "\nadjusted R² = ",
+        rda_data$r_sq_adj
+      )
+    ) +
+    scale_color_viridis_c() +
+    labs(color = time) +
+    theme_test()
+}
+```
+
+Phyto community by year :
+
+```{r}
+phyto_commu |>
+  rda_by_time("Year", lubridate::year) |>
+  plot_rda_by_time("Year", unique(year(gravelines_env$date)))
+```
+
+Zoo community by year :
+
+```{r}
+zoo_commu |>
+  rda_by_time("Year", lubridate::year) |>
+  plot_rda_by_time("Year", unique(year(gravelines_env$date)))
 ```
 
 # Session info
