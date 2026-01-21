@@ -19,6 +19,7 @@ df-print: kable
 # Libraries
 
 ```{r}
+library(adespatial)
 library(dplyr)
 library(GGally)
 library(ggplot2)
@@ -53,7 +54,6 @@ Select columns for taxonomical resolution, convert date to Date format and renam
 clean_df <- function(df) {
   df |>
     select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
-    mutate(SDATE = as.Date(as.character(SDATE), format = "%Y%m%d")) |>
     rename(
       date = SDATE,
       sample_no = SMPNO,
@@ -61,6 +61,10 @@ clean_df <- function(df) {
       unit = MUNIT,
       quality_flag = VFLAG,
       value = VALUE
+    ) |>
+    mutate(
+      date = as.Date(as.character(date), format = "%Y%m%d"),
+      taxo_id = as.character(taxo_id)
     )
 }
 ```
@@ -69,6 +73,31 @@ clean_df <- function(df) {
 gravelines_phyto <- clean_df(gravelines_phyto)
 gravelines_zoo <- clean_df(gravelines_zoo) |>
   filter(str_detect(sample_no, "BOREA"))
+```
+
+Find most precise taxonomic info for each taxo_id :
+
+```{r}
+best_taxo <- data.frame(
+  id = unique(c(gravelines_phyto$taxo_id, gravelines_zoo$taxo_id))
+) |>
+  left_join(
+    rbind(gravelines_phyto, gravelines_zoo) |> select(taxo_id, Kingdom:Species),
+    by = join_by(id == taxo_id),
+    multiple = "first"
+  )
+```
+
+```{r}
+best_taxo <- best_taxo |>
+  rowwise() |>
+  mutate(best_taxo = {
+    vals <- c_across(Kingdom:Species)
+    non_na_vals <- vals[!is.na(vals)]
+    if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
+  }) |>
+  ungroup() |>
+  select(id, best_taxo)
 ```
 
 ## Functional traits
@@ -634,10 +663,14 @@ plot_pca(phyto_pca, phyto_commu, "Month", lubridate::month)
 ```
 
 ```{r}
+#| fig-cap: PCA of the Hellinger-transformed phytoplankton community. Each point corresponds to a sample and is colored according to the year.
+
 plot_pca(phyto_pca, phyto_commu, "Year", lubridate::year, ax_1 = "PC2", ax_2 = "PC3")
 ```
 
 ```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed phytoplankton community.
+
 phyto_pca$sites |>
   mutate(date = phyto_commu$date) |>
   select(date, PC1:PC26) |>
@@ -655,10 +688,14 @@ plot_pca(zoo_pca, zoo_commu, "Month", lubridate::month)
 ```
 
 ```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community. Each point corresponds to a sample and is colored according to the year.
+
 plot_pca(zoo_pca, zoo_commu, "Year", lubridate::year, ax_1 = "PC2", ax_2 = "PC3")
 ```
 
 ```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed zooplankton community.
+
 zoo_pca$sites |>
   mutate(date = zoo_commu$date) |>
   select(date, PC1:PC26) |>
@@ -706,22 +743,32 @@ gravelines_zoo |>
 #| fig-cap: Weekly composition of the Calanoid community before and after 2007. The black line represents the total abundance for each week (ind/m³).
 
 gravelines_zoo |>
+  left_join(best_taxo, by = join_by(taxo_id == id)) |>
   filter(Order == "Calanoida") |>
   select_taxo_level("taxo_id") |>
-  compare_2007_proportions("Calanoid taxa")
+  compare_2007_proportions("Calanoid taxa") +
+  scale_fill_discrete(labels = setNames(best_taxo$best_taxo, best_taxo$id))
 ```
 
 ## Environmental data
 
 ```{r}
-#| fig-cap: Relationships between the different environmental variables.
-#| fig-width: 14
-#| fig-height: 8
+#| fig-cap: Relationships between the different environmental variables. For each variable, observations more than 5 standard deviations away from the mean were removed
+#| fig-width: 16
+#| fig-height: 10
 
-gravelines_env |>
-  select(-unit) |>
+gravelines_env_z_scores <- gravelines_env |>
+  group_by(measure) |>
+  mutate(mean = mean(value), sd = sd(value)) |>
+  rowwise() |>
+  mutate(z_score = (value - mean) / sd) |>
+  filter(abs(z_score) < 5)
+
+gravelines_env_z_scores |>
+  select(-c(unit, mean, sd, z_score)) |>
   pivot_wider(names_from = measure, values_from = value) |>
-  ggpairs()
+  ggpairs(lower = list(continuous = wrap("points", size = 0.2))) +
+  theme_test()
 ```
 
 ```{r}
@@ -760,34 +807,59 @@ gravelines_env |>
 RDA on communities and environmental data :
 
 ```{r}
-rda_by_time <- function(data, time_unit, time_grouping) {
-  env <- gravelines_env |>
+mean_env_by_time <- function(env, time_grouping) {
+  env |>
     select(-unit) |>
     pivot_wider(names_from = measure, values_from = value) |>
-    group_by(time_unit = time_grouping(date)) |>
+    group_by(time = time_grouping(date)) |>
     select(-date) |>
-    summarize_all(list(~mean(., na.rm = TRUE))) |>
+    summarize_all(list(~ mean(., na.rm = TRUE))) |>
     select_if(~ !any(is.na(.)))
-
-  rda_data <- data |>
-    group_by(time_unit = time_grouping(date)) |>
-    select(-date) |>
-    summarize_all(mean) |>
-    select(-time_unit) |>
-    decostand("hellinger")
-
-  rda(rda_data ~ ., env[-1])
 }
 ```
 
 ```{r}
-plot_rda_by_time <- function(rda, time, time_vector) {
-  rda_data <- extract_rda_data(rda, scaling = 1)
+mean_hell_dist_by_time <- function(data, time_grouping) {
+  data |>
+    group_by(time = time_grouping(date)) |>
+    summarize_all(mean) |>
+    select(-c(time, date)) |>
+    decostand("hellinger")
+}
+```
+
+```{r}
+plot_rda_by_time <- function(rda, time, time_vector, min_goodness = 0) {
+  rda_data <- extract_rda_data(
+    rda,
+    scaling = 1,
+    select_spe = which(goodness(rda)[, 2] >= min_goodness)
+  )
+
   rda_data$site_scores <- as.data.frame(rda_data$site_scores) |>
     mutate(time_unit = time_vector)
 
+  rda_data$species_scores <- as.data.frame(rda_data$species_scores) |>
+    mutate(id = rownames(rda_data$species_scores)) |>
+    left_join(best_taxo |> select(id, best_taxo), by = join_by(id))
+
   ggplot() +
-    geom_point(data = rda_data$site_scores, aes(x = RDA1, y = RDA2, color = time_unit)) +
+    geom_point(
+      data = rda_data$site_scores,
+      aes(x = RDA1, y = RDA2, color = time_unit)
+    ) +
+    geom_segment(
+      data = rda_data$species_scores,
+      aes(
+        x = 0,
+        y = 0,
+        xend = RDA1,
+        yend = RDA2
+      ),
+      arrow = arrow(length = unit(.15, 'cm')),
+      color = "red",
+      lwd = 0.3,
+    ) +
     geom_segment(
       data = rda_data$env_scores,
       aes(
@@ -799,6 +871,12 @@ plot_rda_by_time <- function(rda, time, time_vector) {
       arrow = arrow(length = unit(.15, 'cm')),
       color = "blue",
       lwd = 0.3,
+    ) +
+    geom_text_repel(
+      data = rda_data$species_scores,
+      aes(x = RDA1, y = RDA2, label = best_taxo),
+      color = "red",
+      size = 3
     ) +
     geom_text_repel(
       data = rda_data$env_scores,
@@ -828,20 +906,38 @@ plot_rda_by_time <- function(rda, time, time_vector) {
 }
 ```
 
+```{r}
+yearly_env <- mean_env_by_time(gravelines_env, lubridate::year)
+```
+
 Phyto community by year :
 
 ```{r}
-phyto_commu |>
-  rda_by_time("Year", lubridate::year) |>
-  plot_rda_by_time("Year", unique(year(gravelines_env$date)))
+yearly_phyto_hell <- mean_hell_dist_by_time(phyto_commu, lubridate::year)
+
+forward.sel(yearly_phyto_hell, yearly_env)
+```
+
+```{r}
+#| fig-cap: RDA of the Hellinger-transformed yearly-averaged phytoplankton community, constrained by year and salinity.
+
+rda <- rda(yearly_phyto_hell ~ time + SALI, yearly_env)
+plot_rda_by_time(rda, "Year", yearly_env$time, 0.5)
 ```
 
 Zoo community by year :
 
 ```{r}
-zoo_commu |>
-  rda_by_time("Year", lubridate::year) |>
-  plot_rda_by_time("Year", unique(year(gravelines_env$date)))
+yearly_zoo_hell <- mean_hell_dist_by_time(zoo_commu, lubridate::year)
+
+forward.sel(yearly_zoo_hell, yearly_env)
+```
+
+```{r}
+#| fig-cap: RDA of the Hellinger-transformed yearly-averaged phytoplankton community, constrained by year and salinity.
+
+rda <- rda(yearly_zoo_hell ~ time + CHLOROA, yearly_env)
+plot_rda_by_time(rda, "Year", yearly_env$time, 0.5)
 ```
 
 # Session info
