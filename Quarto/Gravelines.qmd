@@ -30,6 +30,7 @@ library(here)
 library(lubridate)
 library(stringr)
 library(tidyr)
+library(tseries)
 library(vegan)
 ```
 
@@ -938,6 +939,45 @@ forward.sel(yearly_zoo_hell, yearly_env)
 
 rda <- rda(yearly_zoo_hell ~ time + CHLOROA, yearly_env)
 plot_rda_by_time(rda, "Year", yearly_env$time, 0.5)
+```
+
+Correlation between chlorophyll a and phytoplankton abundance ?
+
+```{r}
+weekly_phyto <- gravelines_phyto |>
+  group_by(date) |>
+  summarize(across(value, sum)) |>
+  group_by(month = lubridate::month(date), year = lubridate::year(date)) |>
+  summarize(across(value, mean)) |>
+  ungroup() |>
+  mutate(date = ymd(paste(year, month, "01", sep = "-"))) |>
+  select(date, abundance = value)
+
+weekly_env <- gravelines_env |>
+  filter(measure == "CHLOROA") |>
+  group_by(month = lubridate::month(date), year = lubridate::year(date)) |>
+  summarize(across(value, mean)) |>
+  ungroup() |>
+  mutate(date = ymd(paste(year, month, "01", sep = "-"))) |>
+  select(date, chla = value)
+
+chla_abund <- left_join(weekly_phyto, weekly_env, by = join_by(date))
+```
+
+```{r}
+cor(chla_abund$chla, chla_abund$abundance)
+```
+
+```{r}
+#| fig-cap: Monthly-averaged total phytoplankton abundance and chlorophyll a concentration.
+
+chla_abund |>
+  ggplot(aes(x = date)) +
+  geom_line(aes(y = abundance), color = "black") +
+  geom_line(aes(y = chla * 1E6), color = "darkgreen") +
+  scale_y_continuous(sec.axis = sec_axis(~ . / 1E6, name = "chla (µg/L)")) +
+  labs(x = "Date", y = "Abundance (cells/L)") +
+  theme_bw()
 ```
 
 # Session info
