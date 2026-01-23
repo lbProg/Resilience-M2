@@ -25,12 +25,10 @@ library(GGally)
 library(ggplot2)
 library(ggpubr)
 library(ggrepel)
-# library(ggTimeSeries)
 library(here)
 library(lubridate)
 library(stringr)
 library(tidyr)
-library(tseries)
 library(vegan)
 ```
 
@@ -72,8 +70,16 @@ clean_df <- function(df) {
 
 ```{r}
 gravelines_phyto <- clean_df(gravelines_phyto)
-gravelines_zoo <- clean_df(gravelines_zoo) |>
-  filter(str_detect(sample_no, "BOREA"))
+gravelines_zoo <- clean_df(gravelines_zoo)
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  group_by(date) |>
+  mutate(commercial = all(Genus %in% c("Crangon", "Solea", "Sprattus"))) |>
+  filter(commercial == FALSE) |>
+  select(-commercial) |>
+  ungroup()
 ```
 
 Find most precise taxonomic info for each taxo_id :
@@ -141,6 +147,29 @@ gravelines_env <- gravelines_env |>
   ) |>
   mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
   filter(date >= "1998-01-01")
+```
+
+# Useful functions
+
+```{r}
+moving_average <- function(x, n){stats::filter(x, rep(1 / n, n), sides = 2)}
+```
+
+```{r}
+make_community_table <- function(data, taxo_column) {
+  data |>
+    select(date, !!sym(taxo_column), value) |>
+    mutate(taxo = as.character(!!sym(taxo_column))) |>
+    group_by(date, taxo) |>
+    summarize(across(value, sum)) |>
+    pivot_wider(names_from = taxo, values_from = value, values_fill = 0) |>
+    ungroup()
+}
+```
+
+```{r}
+phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
+zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
 ```
 
 # Exploratory data analysis
@@ -250,10 +279,26 @@ gravelines_zoo |>
   right_join(calendar) |>
   replace_na(list(sample = 0)) |>
   mutate(
-    sample = factor(sample, levels = c("0", "1", "2", "3"), labels = c("none", "BOREA", "non-BOREA", "both"))
+    sample = factor(
+      sample,
+      levels = c("0", "1", "2", "3"),
+      labels = c("none", "BOREA", "non-BOREA", "both")
+    )
   ) |>
-  ggplot_calendar_heatmap('date', 'sample', monthBorderSize = 0.75, n_cols = 3) +
-  scale_fill_manual(values = c("none" = "gray90", "BOREA" = "blue", "non-BOREA" = "red", "both" = "green")) +
+  ggplot_calendar_heatmap(
+    'date',
+    'sample',
+    monthBorderSize = 0.75,
+    n_cols = 3
+  ) +
+  scale_fill_manual(
+    values = c(
+      "none" = "gray90",
+      "BOREA" = "blue",
+      "non-BOREA" = "red",
+      "both" = "green"
+    )
+  ) +
   labs(x = "Month", y = "Day", fill = "Sampling") +
   theme_test()
 ```
@@ -381,7 +426,7 @@ sum_abundances_by_time_unit <- function(
   ...
 ) {
   data |>
-    group_by(organism, sample_no, date, !!sym(additional_groups)) |>
+    group_by(organism, date, !!sym(additional_groups)) |>
     reframe(across(value, sum)) |>
     group_by(
       organism,
@@ -522,88 +567,77 @@ gravelines_zoo |>
 ## Diversity
 
 ```{r}
-moving_average <- function(x, n){stats::filter(x, rep(1 / n, n), sides = 2)}
-```
-
-```{r}
-compute_diversity_metrics <- function(data, taxo_level) {
-  community <- data |>
-    select(date, !!sym(taxo_level), value) |>
-    na.omit() |>
-    group_by(date, !!sym(taxo_level)) |>
-    summarize(across(value, sum)) |>
-    pivot_wider(
-      names_from = !!sym(taxo_level),
-      values_from = value,
-      values_fill = 0
-    ) |>
+compute_diversity_metrics <- function(data) {
+  data <- data |>
+    select(-date) |>
+    summarize_all(mean) |>
     ungroup()
 
-  community$H <- diversity(community |> select(-date))
-  community$S <- specnumber(community |> select(-date))
-  community$J <- community$H / log(community$S)
-
-  community
+  data |>
+    mutate(
+      H = diversity(data |> select(-c(year, month))),
+      S = specnumber(data |> select(-c(year, month))),
+      J = H / log(S)
+    )
 }
 ```
 
 ```{r}
 plot_diversity_metrics <- function(data, window_length) {
   data |>
-    select(date, S, J) |>
     mutate(
+      date = as.Date(paste(year, month, "01", sep = "-")),
       S_avg = moving_average(S, window_length),
       J_avg = moving_average(J, window_length)
     ) |>
-    pivot_longer(c(S, J), names_to = "index", values_to = "value") |>
-    ggplot(aes(x = date, y = value, color = index)) +
-    geom_line() +
-    geom_line(aes(y = J_avg), color = "black") +
+    ggplot(aes(x = date)) +
+    geom_line(aes(y = S, color = "Richness")) +
+    geom_line(aes(y = J * 10, color = "Evenness")) +
+    geom_line(aes(y = J_avg * 10), color = "black") +
     geom_line(aes(y = S_avg), color = "black") +
     scale_x_date(date_breaks = "years", date_labels = "%Y") +
-    scale_color_discrete(labels = c("J" = "Evenness", "S" = "Richness")) +
-    labs(x = "Year", y = "Index value", color = "Index") +
+    scale_y_continuous(sec.axis = sec_axis(~ . / 10, name = "Evenness")) +
+    scale_color_manual(
+      breaks = c("Richness", "Evenness"),
+      values = c("Richness" = "blue", "Evenness" = "red")
+    ) +
+    labs(x = "Year", y = "Taxonomic richness", color = "Index") +
     theme_bw() +
     theme(panel.grid.minor = element_blank())
 }
 ```
 
 ```{r}
-phyto_commu <- compute_diversity_metrics(gravelines_phyto, "Order")
-zoo_commu <- compute_diversity_metrics(gravelines_zoo, "Order")
+phyto_div <- gravelines_phyto |>
+  make_community_table("Order") |>
+  group_by(year = year(date), month = month(date)) |>
+  compute_diversity_metrics()
+
+zoo_div <- gravelines_zoo |>
+  make_community_table("Order") |>
+  group_by(year = year(date), month = month(date)) |>
+  compute_diversity_metrics()
 ```
 
 ```{r}
 #| fig-cap: Monthly mean Pielou's evenness (J) and taxonomic richness of the phytoplankton community. Observations were aggregated at the Order level. Black lines represent the moving averages computed over 12 months.
 
-plot_diversity_metrics(phyto_commu, 12)
+plot_diversity_metrics(phyto_div, 12)
 ```
 
 We can see a yearly pattern of low evenness every spring.
 
 ```{r}
-#| fig-cap: Monthly mean Pielou's evenness (J) and taxonomic richness of the zooplankton community. Observations were aggregated at the Order level. Black lines represent the moving averages computed over 5 months.
+#| fig-cap: Monthly mean Pielou's evenness (J) and taxonomic richness of the zooplankton community. Observations were aggregated at the Order level. Black lines represent the moving averages computed over 12 months.
 
-plot_diversity_metrics(zoo_commu, 5)
+plot_diversity_metrics(zoo_div, 12)
 ```
 
 ## Evolution of the communities
 
 ```{r}
-make_community_table <- function(data, taxo_column) {
-  data |>
-    select(date, !!sym(taxo_column), value) |>
-    mutate(taxo = as.character(!!sym(taxo_column))) |>
-    group_by(date, taxo) |>
-    summarize(across(value, sum)) |>
-    pivot_wider(names_from = taxo, values_from = value, values_fill = 0) |>
-    ungroup()
-}
-```
-
-```{r}
 plot_pca <- function(
-  pca_data,
+  pca,
   community_table,
   time,
   time_grouping,
@@ -611,20 +645,46 @@ plot_pca <- function(
   ax_2 = "PC2",
   ...
 ) {
-  pca_sites <- pca_data$sites |>
+  pca_data <- extract_pca_data(
+    pca,
+    scaling = 1
+  )
+
+  pca_data$sites_scores <- pca_data$sites_scores |>
     mutate(date = community_table$date)
+
+  pca_data$species_scores <- as.data.frame(pca_data$species_scores) |>
+    left_join(best_taxo |> select(id, best_taxo), by = join_by(species == id))
 
   pca_var <- pca_data$percent_var
 
   ggplot() +
     geom_point(
-      data = pca_sites,
+      data = pca_data$sites_scores,
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
         color = as.factor(time_grouping(date, ...))
       ),
       size = 2
+    ) +
+    geom_segment(
+      data = pca_data$species_scores,
+      aes(
+        x = 0,
+        y = 0,
+        xend = !!sym(ax_1),
+        yend = !!sym(ax_2)
+      ),
+      arrow = arrow(length = unit(.15, 'cm')),
+      color = "red",
+      lwd = 0.3,
+    ) +
+    geom_label_repel(
+      data = pca_data$species_scores,
+      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = best_taxo),
+      color = "red",
+      size = 3
     ) +
     scale_color_viridis_d() +
     labs(
@@ -637,24 +697,17 @@ plot_pca <- function(
 ```
 
 ```{r}
-phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
-zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
-```
-
-```{r}
 phyto_pca <- phyto_commu |>
   select(-date) |>
   decostand("hellinger") |>
-  rda() |>
-  extract_pca_data(scaling = 1)
+  rda()
 ```
 
 ```{r}
 zoo_pca <- zoo_commu |>
   select(-date) |>
   decostand("hellinger") |>
-  rda() |>
-  extract_pca_data(scaling = 1)
+  rda()
 ```
 
 ```{r}
@@ -672,7 +725,7 @@ plot_pca(phyto_pca, phyto_commu, "Year", lubridate::year, ax_1 = "PC2", ax_2 = "
 ```{r}
 #| fig-cap: First six PCA axes of the Hellinger-transformed phytoplankton community.
 
-phyto_pca$sites |>
+extract_pca_data(phyto_pca)$sites_scores |>
   mutate(date = phyto_commu$date) |>
   select(date, PC1:PC26) |>
   pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
@@ -697,7 +750,7 @@ plot_pca(zoo_pca, zoo_commu, "Year", lubridate::year, ax_1 = "PC2", ax_2 = "PC3"
 ```{r}
 #| fig-cap: First six PCA axes of the Hellinger-transformed zooplankton community.
 
-zoo_pca$sites |>
+extract_pca_data(zoo_pca)$sites_scores |>
   mutate(date = zoo_commu$date) |>
   select(date, PC1:PC26) |>
   pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
@@ -732,23 +785,11 @@ compare_2007_proportions <- function(data, taxo_str) {
 ```
 
 ```{r}
-#| fig-cap: Weekly composition of the Copepod community before and after 2007. The black line represents the total abundance for each week (ind/m³).
+#| fig-cap: Weekly composition of the zooplankton community before and after 2007. The black line represents the total abundance for each week (ind/m³).
 
 gravelines_zoo |>
-  filter(Class == "Copepoda") |>
-  select_taxo_level("Order") |>
-  compare_2007_proportions("Copepod Orders")
-```
-
-```{r}
-#| fig-cap: Weekly composition of the Calanoid community before and after 2007. The black line represents the total abundance for each week (ind/m³).
-
-gravelines_zoo |>
-  left_join(best_taxo, by = join_by(taxo_id == id)) |>
-  filter(Order == "Calanoida") |>
-  select_taxo_level("taxo_id") |>
-  compare_2007_proportions("Calanoid taxa") +
-  scale_fill_discrete(labels = setNames(best_taxo$best_taxo, best_taxo$id))
+  select_taxo_level("Class") |>
+  compare_2007_proportions("Zooplankton Classes")
 ```
 
 ## Environmental data
@@ -971,7 +1012,7 @@ cor(chla_abund$chla, chla_abund$abundance)
 ```{r}
 #| fig-cap: Monthly-averaged total phytoplankton abundance and chlorophyll a concentration.
 
-chla_abund |>
+chla_abundance_plot <- chla_abund |>
   ggplot(aes(x = date)) +
   geom_line(aes(y = abundance), color = "black") +
   geom_line(aes(y = chla * 1E6), color = "darkgreen") +
