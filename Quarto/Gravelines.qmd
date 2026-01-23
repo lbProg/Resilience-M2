@@ -146,7 +146,7 @@ gravelines_env <- gravelines_env |>
     unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
   ) |>
   mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
-  filter(date >= "1998-01-01")
+  filter(date >= "1998-01-01" & !(measure %in% c("NO2", "NO3+NO2")))
 ```
 
 # Useful functions
@@ -814,15 +814,20 @@ gravelines_env_z_scores |>
 ```
 
 ```{r}
-#| fig-cap: Evolution of the environmental variables during the span of the time series.
+#| fig-cap: Mean monthly values of the environmental variables (points). The lines represent moving averages computed over three months.
 #| fig-width: 14
 #| fig-height: 8
 
 gravelines_env |>
-  ggplot(aes(x = date, y = value)) +
-  geom_line() +
+  group_by(measure, year = year(date), month = month(date)) |>
+  summarize(across(value, mean)) |>
+  group_by(measure) |>
+  mutate(ma = moving_average(value, 3)) |>
+  ggplot(aes(x = as.Date(paste(year, month, "01", sep = "-")), y = value)) +
   geom_point(size = 0.5) +
+  geom_line(aes(y = ma)) +
   facet_wrap(vars(measure), scales = "free_y") +
+  labs(x = "Date", y = NULL) +
   theme_bw()
 ```
 
