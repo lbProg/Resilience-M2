@@ -25,8 +25,72 @@ library(tidyr)
 
 # Load data
 
+## Zooplankton dataset
+
 ```{r}
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+```
+
+```{r}
+clean_df <- function(df) {
+  df |>
+    select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
+    rename(
+      date = SDATE,
+      sample_no = SMPNO,
+      taxo_id = SPECI,
+      unit = MUNIT,
+      quality_flag = VFLAG,
+      value = VALUE
+    ) |>
+    mutate(
+      date = as.Date(as.character(date), format = "%Y%m%d"),
+      taxo_id = as.character(taxo_id)
+    )
+}
+```
+
+```{r}
+gravelines_zoo <- clean_df(gravelines_zoo)
+```
+
+## Most precise taxonomic information
+
+```{r}
+best_taxo <- data.frame(
+  id = unique(c(gravelines_phyto$taxo_id, gravelines_zoo$taxo_id))
+) |>
+  left_join(
+    rbind(gravelines_phyto, gravelines_zoo) |> select(taxo_id, Kingdom:Species),
+    by = join_by(id == taxo_id),
+    multiple = "first"
+  )
+```
+
+```{r}
+best_taxo <- best_taxo |>
+  rowwise() |>
+  mutate(best_taxo = {
+    vals <- c_across(Kingdom:Species)
+    non_na_vals <- vals[!is.na(vals)]
+    if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
+  }) |>
+  ungroup() |>
+  select(id, best_taxo)
+```
+
+# Useful functions
+
+```{r}
+make_community_table <- function(data, taxo_column) {
+  data |>
+    select(date, !!sym(taxo_column), value) |>
+    mutate(taxo = as.character(!!sym(taxo_column))) |>
+    group_by(date, taxo) |>
+    summarize(across(value, sum)) |>
+    pivot_wider(names_from = taxo, values_from = value, values_fill = 0) |>
+    ungroup()
+}
 ```
 
 # Session info
