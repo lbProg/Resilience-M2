@@ -74,12 +74,12 @@ gravelines_zoo <- clean_df(gravelines_zoo)
 ```
 
 ```{r}
-gravelines_zoo <- gravelines_zoo |>
-  group_by(date) |>
-  mutate(commercial = all(Genus %in% c("Crangon", "Solea", "Sprattus"))) |>
-  filter(commercial == FALSE) |>
-  select(-commercial) |>
-  ungroup()
+# gravelines_zoo <- gravelines_zoo |>
+#   group_by(date) |>
+#   mutate(commercial = all(Genus %in% c("Crangon", "Solea", "Sprattus"))) |>
+#   filter(commercial == FALSE) |>
+#   select(-commercial) |>
+#   ungroup()
 ```
 
 Find most precise taxonomic info for each taxo_id :
@@ -1023,6 +1023,46 @@ chla_abundance_plot <- chla_abund |>
   geom_line(aes(y = chla * 1E6), color = "darkgreen") +
   scale_y_continuous(sec.axis = sec_axis(~ . / 1E6, name = "chla (µg/L)")) +
   labs(x = "Date", y = "Abundance (cells/L)") +
+  theme_bw()
+```
+
+# Reconstruct community matrix from PCA axes
+
+To find the original matrix from a vegan pca result, we need to multiply the matrix of sites scores by the transpose of the matrix of species scores. Additionaly, the matrix of site scores need to be multiplied (column-wise) by the square root of the number of observations minus one, times the square root of the corresponding eigenvalue (CA$eig).
+
+```{r}
+invert_pca <- function(pca, community, comps = 1:(ncol(community) - 1)) {
+  scale <- sqrt(nrow(community) - 1) * sqrt(pca$CA$eig)
+  sites <- pca$CA$u %*% diag(scale)
+  species <- pca$CA$v
+
+  reconstruction <- sites[, comps] %*% t(species[, comps]) |>
+    scale(center = -colMeans(community), scale = FALSE)
+
+  reconstruction[reconstruction < 1E-4] <- 0
+
+  reconstruction # This is the Hellinger-transformed matrix, not the original community table
+}
+```
+
+```{r}
+phyto_without_pc1_pc2 <- invert_pca(phyto_pca, phyto_commu[-1], comps = 3:(ncol(phyto_commu[-1]) - 1))
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed phytoplankton community reconstructed without the first two PC axes. Each point corresponds to a sample and is colored according to the year.
+
+plot_pca(phyto_without_pc1_pc2 |> rda(), phyto_commu, "Year", lubridate::year)
+```
+
+```{r}
+extract_pca_data(phyto_without_pc1_pc2 |> rda())$sites_scores |>
+  mutate(date = phyto_commu$date) |>
+  select(date, PC1:PC26) |>
+  pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(PC)) +
   theme_bw()
 ```
 
