@@ -7,6 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
+fig-width: 16
+fig-height: 10
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -19,8 +21,15 @@ df-print: kable
 ```{r}
 library(dplyr)
 library(ggplot2)
+library(ggrepel)
 library(here)
+library(lubridate)
 library(tidyr)
+library(vegan)
+```
+
+```{r}
+source(here("R/extract_pca_data.r"))
 ```
 
 # Load data
@@ -28,13 +37,24 @@ library(tidyr)
 ## Zooplankton dataset
 
 ```{r}
-gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+gravelines_zoo <- read.csv(
+  here("Data/Processed/Gravelines/gravelines_zoo.csv")
+)
 ```
 
 ```{r}
 clean_df <- function(df) {
   df |>
-    select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
+    select(
+      SDATE:VALUE,
+      Kingdom,
+      Phylum,
+      Class,
+      Order,
+      Family,
+      Genus,
+      Species
+    ) |>
     rename(
       date = SDATE,
       sample_no = SMPNO,
@@ -58,10 +78,10 @@ gravelines_zoo <- clean_df(gravelines_zoo)
 
 ```{r}
 best_taxo <- data.frame(
-  id = unique(c(gravelines_phyto$taxo_id, gravelines_zoo$taxo_id))
+  id = unique(gravelines_zoo$taxo_id)
 ) |>
   left_join(
-    rbind(gravelines_phyto, gravelines_zoo) |> select(taxo_id, Kingdom:Species),
+    gravelines_zoo |> select(taxo_id, Kingdom:Species),
     by = join_by(id == taxo_id),
     multiple = "first"
   )
@@ -92,6 +112,320 @@ make_community_table <- function(data, taxo_column) {
     ungroup()
 }
 ```
+
+```{r}
+plot_pca <- function(
+  pca,
+  community_table,
+  time,
+  time_grouping,
+  ax_1 = "PC1",
+  ax_2 = "PC2",
+  ...
+) {
+  pca_data <- extract_pca_data(
+    pca,
+    scaling = 1
+  )
+
+  pca_data$sites_scores <- pca_data$sites_scores |>
+    mutate(date = community_table$date)
+
+  pca_data$species_scores <- as.data.frame(pca_data$species_scores) |>
+    left_join(best_taxo |> select(id, best_taxo), by = join_by(species == id))
+
+  pca_var <- pca_data$percent_var
+
+  ggplot() +
+    geom_point(
+      data = pca_data$sites_scores,
+      aes(
+        x = !!sym(ax_1),
+        y = !!sym(ax_2),
+        color = as.factor(time_grouping(date, ...))
+      ),
+      size = 2
+    ) +
+    geom_segment(
+      data = pca_data$species_scores,
+      aes(
+        x = 0,
+        y = 0,
+        xend = !!sym(ax_1),
+        yend = !!sym(ax_2)
+      ),
+      arrow = arrow(length = unit(.15, 'cm')),
+      color = "red",
+      lwd = 0.3,
+    ) +
+    geom_label_repel(
+      data = pca_data$species_scores,
+      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = best_taxo),
+      color = "red",
+      size = 3
+    ) +
+    scale_color_viridis_d() +
+    labs(
+      x = paste0(ax_1, " (", pca_var[as.integer(substr(ax_1, 3, 3))], " %)"),
+      y = paste0(ax_2, " (", pca_var[as.integer(substr(ax_2, 3, 3))], " %)"),
+      color = time
+    ) +
+    theme_classic()
+}
+```
+
+```{r}
+plot_pca_axes <- function(pca, community_table) {
+  extract_pca_data(pca)$sites_scores |>
+    mutate(date = community_table$date) |>
+    select(date, PC1:PC26) |>
+    pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
+    ggplot(aes(x = date, y = value)) +
+    geom_vline(xintercept = as.Date("2007-01-01"), color = "red") +
+    geom_line() +
+    scale_x_date(date_breaks = "2 years", date_labels = "%y") +
+    facet_wrap(vars(PC)) +
+    theme_bw()
+}
+```
+
+# Original dataset
+
+```{r}
+zoo_commu_original <- make_community_table(gravelines_zoo, "taxo_id")
+```
+
+```{r}
+zoo_pca <- zoo_commu_original |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed original zooplankton community. Each point corresponds to a sample and is colored according to the month.
+
+plot_pca(zoo_pca, zoo_commu_original, "Month", lubridate::month)
+```
+
+Here we can see the presence of a "bloom" in the zooplankton community (more or less corresponding to the spring months). This event is driven by three species : *Crangon crangon*, *Solea solea* and *Sprattus sprattus*.
+
+```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed original zooplankton community.
+
+plot_pca_axes(zoo_pca, zoo_commu_original)
+```
+
+These blooms only appear after 2007, as we can clearly see on PC1. It also looks like there is a shift after 2007 on PC2 and PC3. Interestingly, PC6 also appears to highlight spring events, but those are different each year (unlike PC1).
+
+```{r}
+#| fig-cap: Abundance of the Crangon, Solea and Sprattus Genus throughout the time series.
+
+gravelines_zoo |>
+  filter(Genus %in% c("Crangon", "Solea", "Sprattus")) |>
+  ggplot(aes(x = date, y = value, color = Genus)) +
+  geom_point() +
+  scale_x_date(
+    limits = as.Date(c("1998-01-07", "2024-09-02")),
+    breaks = "1 year",
+    date_labels = "%Y"
+  ) +
+  labs(y = "Abundance (ind/m³)") +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 80, vjust = 0.5))
+```
+
+*Crangon crangon*, *Solea solea* and *Sprattus sprattus* do not occur before 2007. After 2007, they are sampled mostly in spring (eg 2007, 2008) but sometimes occur throughout the whole year (eg 2012, 2013).
+
+After 2007, the samples corresponding to weeks 16 and 20 are systematically only composed of these taxa, with no other taxa present. This results in a community that is highly different to those at other dates, which causes the artifacts on the PCA.
+
+For instance, let's look at the observations for week 16 after 2007 (mean abundance values) :
+
+```{r}
+gravelines_zoo |>
+  filter(week(date) == 16 & year(date) >= 2007) |>
+  group_by(date, quality_flag, Order, Species) |>
+  summarize(across(value, mean))
+```
+
+Week 16 was not sampled every year, but each time it was, only the three taxa were identified. We can also see that those identifications always correspond to an "S" flag.
+
+How can we fix this issue ?
+
+-   Remove observations with a quality flag "S"
+-   Remove *Crangon crangon*, *Solea solea* and *Sprattus sprattus* from the dataframe
+-   Remove samples with only *Crangon crangon*, *Solea solea* and *Sprattus sprattus*
+
+# Remove observations with a quality flag "S"
+
+```{r}
+zoo_flag <- gravelines_zoo |> filter(quality_flag == "A")
+```
+
+```{r}
+nrow(gravelines_zoo)
+nrow(zoo_flag)
+```
+
+We removed around 20% of the observations (across all species).
+
+```{r}
+# Number of observations of Crangon, Solea and Sprattus in the original dataset
+gravelines_zoo |>
+  filter(Genus %in% c("Crangon", "Solea", "Sprattus")) |>
+  nrow()
+```
+
+```{r}
+# Number of observations of Crangon, Solea and Sprattus in the quality-filtered dataset
+zoo_flag |>
+  filter(Genus %in% c("Crangon", "Solea", "Sprattus")) |>
+  nrow()
+```
+
+We removed a lot of them, but some of the observations of the problem taxa avoided the removal since they have a quality flag "A".
+
+```{r}
+zoo_commu_flag <- make_community_table(zoo_flag, "taxo_id")
+```
+
+```{r}
+zoo_pca_flag <- zoo_commu_flag |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community after removing S quality flags. Each point corresponds to a sample and is colored according to the month.
+
+plot_pca(zoo_pca_flag, zoo_commu_flag, "Month", lubridate::month)
+```
+
+This looks better, but we can still see a group of points that correspond to our three taxa.
+
+```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed zooplankton community after removing S quality flags.
+
+plot_pca_axes(zoo_pca_flag, zoo_commu_flag)
+```
+
+We don't see any weird patterns happening after 2007 anymore (except on PC6 ?).
+
+```{r}
+#| fig-cap: PCA (axes 1 and 6) of the Hellinger-transformed zooplankton community after removing S quality flags. Each point corresponds to a sample and is colored according to the year.
+
+plot_pca(
+  zoo_pca_flag,
+  zoo_commu_flag,
+  "Year",
+  lubridate::year,
+  ax_1 = "PC1",
+  ax_2 = "PC6"
+)
+```
+
+We can see that our 3 taxa still cause some samples to be very different to others. We can also see that the "bloom" patch of points we observed before is actually made of two very different community types : one with our taxa (after 2007), and one with taxa like *Polychaeta*, *Ophiuroidea* and *Clausidiidae* that correspond to years before 2002 (as we can see with the lowest values on PC6 on the plot before, actually).
+
+Knowing that, if we go back to the plot with the PCA axes values, PC1 still shows the effect of our fish and shrimp taxa after 2007, but this doesn't stand out because PC1 also shows the second special community before 2002.
+
+# Remove *Crangon crangon*, *Solea solea* and *Sprattus sprattus* from the dataframe
+
+This will completely remove the weird "bloom" artifact of the original dataset, but has the problem that we arbitrarily remove some fish and shrimp from the data, while there are other observations of decapods and teleosteans that will remain.
+
+```{r}
+zoo_remove <- gravelines_zoo |>
+  filter(!(Genus %in% c("Crangon", "Solea", "Sprattus")))
+```
+
+```{r}
+nrow(gravelines_zoo)
+nrow(zoo_remove)
+```
+
+We removed ~500 observations.
+
+```{r}
+zoo_commu_remove <- make_community_table(zoo_remove, "taxo_id")
+```
+
+```{r}
+zoo_pca_remove <- zoo_commu_remove |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community after removing Crangon, Solea and Sprattus. Each point corresponds to a sample and is colored according to the month.
+
+plot_pca(zoo_pca_remove, zoo_commu_remove, "Month", lubridate::month)
+```
+
+As expected, the patch of points away from the others has disappeared.
+
+```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed zooplankton community after removing Crangon, Solea and Sprattus.
+
+plot_pca_axes(zoo_pca_remove, zoo_commu_remove)
+```
+
+This also looks much better, but we can still see a shift happening in 2007 on PC2. However, this is a gradual shift that looks like a beautiful sigmoid curve, so it may not be related to methodological reasons ? Actually, this was already visible in the original data.
+
+Also, we can no longer see different communities before 2002 like we did before when removing the bad quality flags observations. This effect may have been sent to higher PCs (I checked until PC8), but it may also mean that these communities had a high abundance of S quality flagged observations, and by removing them we gave a lot of importance to the taxa that we identified before.
+
+# Remove samples with only *Crangon crangon*, *Solea solea* and *Sprattus sprattus*
+
+Here we remove all samples that only have the three taxa and nothing else (the reasoning being that these samples are part of a commercial sampling, and that they are not meaningful for our problematic). So we leave *Crangon*, *Solea* and *Sprattus* when they are in the presence of other taxa (meaningful samples).
+
+```{r}
+zoo_samples <- gravelines_zoo |>
+  group_by(date) |>
+  filter(!(all(Genus %in% c("Crangon", "Solea", "Sprattus")))) |>
+  ungroup()
+```
+
+```{r}
+nrow(gravelines_zoo)
+nrow(zoo_samples)
+```
+
+Here we removed 300 observations.
+
+```{r}
+zoo_samples |>
+  filter(Genus %in% c("Crangon", "Solea", "Sprattus")) |>
+  nrow()
+```
+
+There are still 275 observations of the three taxa in this dataset.
+
+```{r}
+zoo_commu_samples <- make_community_table(zoo_samples, "taxo_id")
+```
+
+```{r}
+zoo_pca_samples <- zoo_commu_samples |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community after removing samples with only Crangon, Solea or Sprattus. Each point corresponds to a sample and is colored according to the month.
+
+plot_pca(zoo_pca_samples, zoo_commu_samples, "Month", lubridate::month)
+```
+
+The patch of points away from the others has disappeared, because it was made up of only "commercial" samples.
+
+```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed zooplankton community after removing samples with only Crangon, Solea and Sprattus.
+
+plot_pca_axes(zoo_pca_samples, zoo_commu_samples)
+```
+
+This is interesting : even though the datasets are different, the PCA axes values are exactly the same (PC2 is flipped) as when we removed the three taxa (previous part). This probably means that *Crangon*, *Solea* and *Sprattus* have very little importance over the communities when they are not the only taxa in the sample, because of their very low abundances (mostly < 1 ind/m³).
 
 # Session info
 
