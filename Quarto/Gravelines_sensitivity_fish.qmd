@@ -1,0 +1,36 @@
+---
+title: Sensitivity of the analysis of the Gravelines zooplankton community to the presence of fish and shrimp observations.
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+```
+
+# Load data
+
+```{r}
+gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
