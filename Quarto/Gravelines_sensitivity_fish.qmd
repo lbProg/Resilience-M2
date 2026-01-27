@@ -612,6 +612,71 @@ plot_pca(zoo_pca_contrib, zoo_commu_contrib, "Month", lubridate::month)
 plot_pca_axes(zoo_pca_contrib, zoo_commu_contrib)
 ```
 
+# Compare results
+
+```{r}
+lag_columns <- function(cols, lag) {
+  paste0(rep("PC", 6), as.character(seq(1 + lag, 6 + lag, 1)))
+}
+
+make_6_PC_df <- function(pca, community, method, lag = 0) {
+  extract_pca_data(pca)$sites_scores |>
+    select(PC1:PC6) |>
+    rename_with(~ lag_columns(.x, lag), PC1:PC6) |>
+    mutate(
+      PC6 = ifelse(lag != 0, NA, PC6),
+      date = community$date,
+      method = method
+    )
+}
+```
+
+```{r}
+compare_PC_df <- make_6_PC_df(zoo_pca, zoo_commu_original, "original", lag = -1) |>
+  bind_rows(make_6_PC_df(zoo_pca_flag, zoo_commu_flag, "flag", lag = -1)) |>
+  bind_rows(make_6_PC_df(zoo_pca_remove, zoo_commu_remove, "remove")) |>
+  bind_rows(make_6_PC_df(zoo_pca_samples, zoo_commu_samples, "samples")) |>
+  bind_rows(make_6_PC_df(zoo_pca_contrib, zoo_commu_contrib, "contrib")) |>
+  mutate(method = factor(method, levels = c("original", "flag", "remove", "samples", "contrib")))
+```
+
+```{r}
+plot_compare_PC <- function(axis) {
+  compare_PC_df |>
+    pivot_longer(!!sym(axis), names_to = "PC", values_to = "value") |>
+    ggplot(aes(x = date, y = value)) +
+    facet_wrap(vars(method), nrow = 5) +
+    geom_line() +
+    theme_bw()
+}
+```
+
+All methods make PC axes that show similar variations through time. The first two methods have an additional axis (PC1) that shows the communities from the commercial samples. So there is a lag of one for the axes between these methods and the other ones. To compare the PCA axes between methods, I renamed PC1 to PC0 for the first two (and PC2 to PC1 etc.).
+
+```{r}
+#| fig-cap: Comparaison of the values of PC0 (only for the first two methods) through time
+
+plot_compare_PC("PC0")
+```
+
+```{r}
+#| fig-cap: Comparaison of the values of PC1 through time for the five methods
+
+plot_compare_PC("PC1")
+```
+
+```{r}
+#| fig-cap: Comparaison of the values of PC2 through time for the five methods
+
+plot_compare_PC("PC2")
+```
+
+```{r}
+#| fig-cap: Comparaison of the values of PC3 through time for the five methods
+
+plot_compare_PC("PC3")
+```
+
 # Session info
 
 ```{r}
