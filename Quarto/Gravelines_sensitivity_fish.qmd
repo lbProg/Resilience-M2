@@ -19,6 +19,7 @@ df-print: kable
 # Libraries
 
 ```{r}
+library(conflicted)
 library(dplyr)
 library(ggplot2)
 library(ggrepel)
@@ -26,6 +27,14 @@ library(here)
 library(lubridate)
 library(tidyr)
 library(vegan)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(dplyr::filter)
 ```
 
 ```{r}
@@ -328,6 +337,60 @@ plot_pca(
 We can see that our 3 taxa still cause some samples to be very different to others. We can also see that the "bloom" patch of points we observed before is actually made of two very different community types : one with our taxa (after 2007), and one with taxa like *Polychaeta*, *Ophiuroidea* and *Clausidiidae* that correspond to years before 2002 (as we can see with the lowest values on PC6 on the plot before, actually).
 
 Knowing that, if we go back to the plot with the PCA axes values, PC1 still shows the effect of our fish and shrimp taxa after 2007, but this doesn't stand out because PC1 also shows the second special community before 2002.
+
+## NMDS with Bray-Curtis dissimilarity
+
+```{r}
+#| output: false
+
+flag_nmds <- metaMDS(zoo_commu_flag[-1], distance = "bray")
+```
+
+```{r}
+stressplot(flag_nmds, main = "Shepard plot")
+```
+
+```{r}
+nmds_points <- flag_nmds$points |>
+  as.data.frame() |>
+  mutate(date = zoo_commu_flag$date)
+
+nmds_species <- flag_nmds$species |>
+  as.data.frame() |>
+  rownames_to_column("taxo_id") |>
+  left_join(best_taxo, by = join_by(taxo_id == id))
+```
+
+```{r}
+#| fig-cap: NMDS of the Bray-Curtis dissimilarity matrix of the zooplankton community. The data were filtered to remove bad quality flags, then transformed by square root and winsconsin double standardization.
+
+ggplot() +
+  geom_point(
+    data = nmds_points,
+    aes(x = MDS1, y = MDS2, color = as.factor(month(date)))
+  ) +
+  geom_point(
+    data = nmds_species,
+    aes(x = MDS1, y = MDS2),
+    color = "red",
+    size = 0.5,
+    shape = 3
+  ) +
+  geom_text_repel(
+    data = nmds_species,
+    aes(x = MDS1, y = MDS2, label = best_taxo),
+    color = "red"
+  ) +
+  annotate(
+    "text",
+    x = 7,
+    y = -2.5,
+    label = paste("Stress : ", round(flag_nmds$stress, 3))
+  ) +
+  scale_color_viridis_d() +
+  labs(color = "Month") +
+  theme_classic()
+```
 
 # Remove *Crangon crangon*, *Solea solea* and *Sprattus sprattus* from the dataframe
 
