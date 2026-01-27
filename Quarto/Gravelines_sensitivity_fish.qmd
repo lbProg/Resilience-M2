@@ -185,15 +185,22 @@ plot_pca <- function(
 
 ```{r}
 plot_pca_axes <- function(pca, community_table) {
-  extract_pca_data(pca)$sites_scores |>
+  pca_data <- extract_pca_data(pca)
+
+  variance <- pca_data$percent_var
+
+  axis_labeller <- function(value) {
+    list(paste(value[[1]], paste0("(", variance, " %)"), sep = " "))
+  }
+
+  pca_data$sites_scores |>
     mutate(date = community_table$date) |>
-    select(date, PC1:PC26) |>
     pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
     ggplot(aes(x = date, y = value)) +
     geom_vline(xintercept = as.Date("2007-01-01"), color = "red") +
     geom_line() +
     scale_x_date(date_breaks = "2 years", date_labels = "%y") +
-    facet_wrap(vars(PC)) +
+    facet_wrap(vars(PC), labeller = axis_labeller) +
     theme_bw()
 }
 ```
@@ -490,7 +497,7 @@ plot_pca_axes(zoo_pca_samples, zoo_commu_samples)
 
 This is interesting : even though the datasets are different, the PCA axes values are exactly the same (PC2 is flipped) as when we removed the three taxa (previous part). This probably means that *Crangon*, *Solea* and *Sprattus* have very little importance over the communities when they are not the only taxa in the sample, because of their very low abundances (mostly < 1 ind/m³).
 
-# Only keep species that are not too absent contribute the most to total abundance
+# Only keep species that are not too absent and contribute the most to total abundance
 
 We remove species that have zero abundance too often and species that contribute the least to total abundance.
 
@@ -541,26 +548,68 @@ ggplot(taxa_contribution, aes(x = rank_percent_zero, y = percent_zero)) +
 ```
 
 ```{r}
-# threshold = 0.5
-# threshold_rank = max(taxa_contribution$rank_percent_abund[
-#   taxa_contribution$percent_abund < threshold
-# ])
+threshold = 0.5
+threshold_rank = min(taxa_contribution$rank_percent_abund[
+  taxa_contribution$percent_abund < threshold
+])
 
 ggplot(taxa_contribution, aes(x = rank_percent_abund, y = percent_abund)) +
   geom_point() +
   geom_line() +
-  # geom_hline(yintercept = threshold, linetype = 'dashed') +
-  # geom_segment(
-  #   x = threshold_rank,
-  #   xend = threshold_rank,
-  #   y = 0,
-  #   yend = threshold,
-  #   linetype = 'dashed'
-  # ) +
-  scale_x_continuous(breaks = seq(0, 217, 10), expand = c(0.01, 0)) +
-  scale_y_continuous(breaks = seq(0, 100, 10), expand = c(0.01, 0)) +
+  geom_hline(yintercept = threshold, linetype = 'dashed') +
+  geom_segment(
+    x = threshold_rank,
+    xend = threshold_rank,
+    y = 0,
+    yend = threshold,
+    linetype = 'dashed'
+  ) +
+  scale_x_continuous(
+    breaks = c(seq(0, 217, 10), threshold_rank),
+    expand = c(0.01, 0)
+  ) +
+  scale_y_continuous(breaks = seq(0, 100, 5), expand = c(0.01, 0)) +
   labs(x = "Species rank", y = "Contribution to total abundance (%)") +
   theme_classic()
+```
+
+Filter out species that are absent in more than 95% of the observations and species that contribute less than 0.5% of total abundance.
+
+```{r}
+keep_species <- taxa_contribution |>
+  filter(rank_percent_zero <= 74 & rank_percent_abund <= 17) |>
+  pull(taxo_id)
+```
+
+```{r}
+keep_species |>
+  as.data.frame() |>
+  left_join(best_taxo, by = join_by(keep_species == id))
+```
+
+```{r}
+zoo_commu_contrib <- zoo_commu_original |>
+  select(date, any_of(as.character(keep_species))) |>
+  filter_at(vars(-date), any_vars(. > 0))
+```
+
+```{r}
+zoo_pca_contrib <- zoo_commu_contrib |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community after removing species aith more than 95% abscence and species that contribute less than 0.5% of total abundance. Each point corresponds to a sample and is colored according to the month.
+
+plot_pca(zoo_pca_contrib, zoo_commu_contrib, "Month", lubridate::month)
+```
+
+```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed zooplankton community after removing species aith more than 95% abscence and species that contribute less than 0.5% of total abundance.
+
+plot_pca_axes(zoo_pca_contrib, zoo_commu_contrib)
 ```
 
 # Session info
