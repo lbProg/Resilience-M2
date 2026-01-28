@@ -1031,22 +1031,30 @@ chla_abundance_plot <- chla_abund |>
 To find the original matrix from a vegan pca result, we need to multiply the matrix of sites scores by the transpose of the matrix of species scores. Additionaly, the matrix of site scores need to be multiplied (column-wise) by the square root of the number of observations minus one, times the square root of the corresponding eigenvalue (CA$eig).
 
 ```{r}
-invert_pca <- function(pca, community, comps = 1:(ncol(community) - 1)) {
+invert_pca <- function(pca, community, comps = 1:length(pca$CA$eig)) {
   scale <- sqrt(nrow(community) - 1) * sqrt(pca$CA$eig)
   sites <- pca$CA$u %*% diag(scale)
   species <- pca$CA$v
 
-  reconstruction <- sites[, comps] %*% t(species[, comps]) |>
+  reconstruction <- sites[, comps] %*%
+    t(species[, comps]) |>
     scale(center = -colMeans(community), scale = FALSE)
 
   reconstruction[reconstruction < 1E-4] <- 0
 
-  reconstruction # This is the Hellinger-transformed matrix, not the original community table
+  # This is the Hellinger-transformed matrix, not the original community table
+  reconstruction
 }
 ```
 
+For the phytoplankton :
+
 ```{r}
-phyto_without_pc1_pc2 <- invert_pca(phyto_pca, phyto_commu[-1], comps = 3:(ncol(phyto_commu[-1]) - 1))
+phyto_without_pc1_pc2 <- invert_pca(
+  phyto_pca,
+  phyto_commu[-1],
+  comps = 3:length(phyto_pca$CA$eig)
+)
 ```
 
 ```{r}
@@ -1064,6 +1072,85 @@ extract_pca_data(phyto_without_pc1_pc2 |> rda())$sites_scores |>
   geom_line() +
   facet_wrap(vars(PC)) +
   theme_bw()
+```
+
+For the zooplankton :
+
+```{r}
+zoo_without_pc1_pc2 <- invert_pca(
+  zoo_pca,
+  zoo_commu[-1],
+  comps = 3:length(zoo_pca$CA$eig)
+)
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed phytoplankton community reconstructed without the first two PC axes. Each point corresponds to a sample and is colored according to the year.
+
+plot_pca(zoo_without_pc1_pc2 |> rda(), zoo_commu, "Year", lubridate::year)
+```
+
+```{r}
+extract_pca_data(zoo_without_pc1_pc2 |> rda())$sites_scores |>
+  mutate(date = zoo_commu$date) |>
+  select(date, PC1:PC26) |>
+  pivot_longer(c(PC1:PC6), names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(PC)) +
+  theme_bw()
+```
+
+# db-MEM analysis
+
+```{r}
+phyto_times <- data.frame(
+  day = as.integer(phyto_commu$date - min(phyto_commu$date))
+)
+```
+
+Look for trend in phytoplankton data
+
+```{r}
+anova(rda(phyto_commu[-1], phyto_times))
+```
+
+There is a significant trend so we need to detrend the data :
+
+```{r}
+phyto_detrend <- resid(lm(as.matrix(phyto_commu[-1]) ~ ., data = phyto_times))
+```
+
+```{r}
+phyto_dbmem <- as.data.frame(dbmem(phyto_times, silent = FALSE))
+```
+
+```{r}
+attributes(phyto_dbmem)$values
+length(attributes(phyto_dbmem)$values)
+```
+
+```{r}
+phyto_dbmem |>
+  select(MEM1:MEM9) |>
+  mutate(date = phyto_commu$date) |>
+  pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(MEM), nrow = 3) +
+  theme_test()
+```
+
+```{r}
+phyto_dbmem_rda <- rda(phyto_detrend ~ ., phyto_dbmem)
+anova(phyto_dbmem_rda)
+```
+
+The full model is significant.
+
+```{r}
+#phyto_rsq_adj <- RsquareAdj(phyto_dbmem_rda)$adj.r.squared
+# phyto_dbmem_fwd <- forward.sel(phyto_detrend, as.matrix(phyto_dbmem), adjR2thresh = phyto_rsq_adj) # DEATH
 ```
 
 # Session info
