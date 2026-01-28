@@ -503,14 +503,18 @@ We remove species that have zero abundance too often and species that contribute
 
 ```{r}
 taxa_contribution <- zoo_commu_original |>
-  select(-date) |>
-  pivot_longer(cols = everything(), names_to = "taxo_id", values_to = "abundance") |>
+  pivot_longer(cols = -date, names_to = "taxo_id", values_to = "abundance") |>
+  group_by(date) |>
+  mutate(relative_abund = abundance / sum(abundance)) |>
   group_by(taxo_id) |>
   mutate(
     percent_zero = (mean(abundance == 0)) * 100,
-    percent_abund = (sum(abundance) / sum(zoo_commu_original[-1])) * 100
+    percent_abund = (sum(abundance) / sum(zoo_commu_original[-1])) * 100,
+    percent_abund_relative = mean(relative_abund) * 100
   ) |>
-  summarize(across(c(percent_zero, percent_abund), mean))
+  ungroup() |>
+  group_by(taxo_id) |>
+  summarize(across(c(percent_zero, percent_abund, percent_abund_relative), mean))
 ```
 
 ```{r}
@@ -518,7 +522,9 @@ taxa_contribution <- taxa_contribution |>
   arrange(percent_zero) |>
   mutate(rank_percent_zero = 1:nrow(taxa_contribution)) |>
   arrange(desc(percent_abund)) |>
-  mutate(rank_percent_abund = 1:nrow(taxa_contribution))
+  mutate(rank_percent_abund = 1:nrow(taxa_contribution)) |>
+  arrange(desc(percent_abund_relative)) |>
+  mutate(rank_percent_abund_relative = 1:nrow(taxa_contribution))
 ```
 
 ```{r}
@@ -553,9 +559,21 @@ threshold_rank = min(taxa_contribution$rank_percent_abund[
   taxa_contribution$percent_abund < threshold
 ])
 
-ggplot(taxa_contribution, aes(x = rank_percent_abund, y = percent_abund)) +
-  geom_point() +
-  geom_line() +
+threshold_rank_relative = min(taxa_contribution$rank_percent_abund_relative[
+  taxa_contribution$percent_abund_relative < threshold
+])
+
+ggplot(taxa_contribution) +
+  geom_point(aes(x = rank_percent_abund, y = percent_abund)) +
+  geom_line(aes(x = rank_percent_abund, y = percent_abund)) +
+  geom_point(
+    aes(x = rank_percent_abund_relative, y = percent_abund_relative),
+    color = "red"
+  ) +
+  geom_line(
+    aes(x = rank_percent_abund_relative, y = percent_abund_relative),
+    color = "red"
+  ) +
   geom_hline(yintercept = threshold, linetype = 'dashed') +
   geom_segment(
     x = threshold_rank,
@@ -564,8 +582,16 @@ ggplot(taxa_contribution, aes(x = rank_percent_abund, y = percent_abund)) +
     yend = threshold,
     linetype = 'dashed'
   ) +
+  geom_segment(
+    x = threshold_rank_relative,
+    xend = threshold_rank_relative,
+    y = 0,
+    yend = threshold,
+    linetype = 'dashed',
+    color = "red"
+  ) +
   scale_x_continuous(
-    breaks = c(seq(0, 217, 10), threshold_rank),
+    breaks = c(seq(0, 217, 10), threshold_rank, threshold_rank_relative),
     expand = c(0.01, 0)
   ) +
   scale_y_continuous(breaks = seq(0, 100, 5), expand = c(0.01, 0)) +
