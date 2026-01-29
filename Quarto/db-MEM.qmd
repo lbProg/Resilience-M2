@@ -1,0 +1,241 @@
+---
+title: db-MEM analysis of the Gravelines time series
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(adespatial)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(stringr)
+library(tidyr)
+library(vegan)
+```
+
+## Functions
+
+```{r}
+source(here("R/make_community_table.r"))
+```
+
+## Data
+
+```{r}
+gravelines_phyto <- read.csv(here("Data/Processed/Gravelines/gravelines_phyto.csv"))
+gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+```
+
+```{r}
+clean_df <- function(df) {
+  df |>
+    select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
+    rename(
+      date = SDATE,
+      sample_no = SMPNO,
+      taxo_id = SPECI,
+      unit = MUNIT,
+      quality_flag = VFLAG,
+      value = VALUE
+    ) |>
+    mutate(
+      date = as.Date(as.character(date), format = "%Y%m%d"),
+      taxo_id = as.character(taxo_id)
+    )
+}
+```
+
+```{r}
+gravelines_phyto <- clean_df(gravelines_phyto)
+gravelines_zoo <- clean_df(gravelines_zoo)
+```
+
+# db-MEM analysis
+
+```{r}
+phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
+zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
+```
+
+```{r}
+phyto_times <- data.frame(
+  day = as.integer(phyto_commu$date - min(phyto_commu$date))
+)
+```
+
+```{r}
+times_matrix <- matrix(dist(phyto_commu$date), nrow = nrow(phyto_commu))
+```
+
+Look for trend in phytoplankton data
+
+```{r}
+anova(rda(phyto_commu[-1], phyto_times))
+```
+
+There is a significant trend so we need to detrend the data :
+
+```{r}
+phyto_detrend <- resid(lm(as.matrix(phyto_commu[-1]) ~ ., data = phyto_times))
+```
+
+## Make MEMs from irregular time series
+
+```{r}
+phyto_dbmem <- as.data.frame(dbmem(phyto_times, silent = FALSE))
+```
+
+```{r}
+length(attributes(phyto_dbmem)$values)
+```
+
+```{r}
+phyto_dbmem |>
+  select(MEM1:MEM9) |>
+  mutate(date = phyto_commu$date) |>
+  pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(MEM), nrow = 3) +
+  theme_test()
+```
+
+```{r}
+phyto_dbmem_rda <- rda(phyto_detrend ~ ., phyto_dbmem)
+phyto_dbmem_rda_intercept <- rda(phyto_detrend ~ 1, phyto_dbmem)
+# anova(phyto_dbmem_rda, by = "terms", permutations = 999)
+```
+
+The full model is significant. Forward-select MEM variables to obtain the most parcimonious model :
+
+```{r}
+phyto_rsq_adj <- RsquareAdj(phyto_dbmem_rda)$adj.r.squared
+# phyto_dbmem_fwd <- forward.sel(phyto_detrend, as.matrix(phyto_dbmem), adjR2thresh = phyto_rsq_adj) # DEATH
+# phyto_dbmem_fwd <- ordiR2step(phyto_dbmem_rda_intercept, scope = formula(phyto_dbmem_rda)) # DEATH
+```
+
+The forward selection procedure selected 76 MEMs.
+
+```{r}
+selected_mems <- c(
+  "MEM53",
+  "MEM167",
+  "MEM102",
+  "MEM55",
+  "MEM59",
+  "MEM56",
+  "MEM17",
+  "MEM121",
+  "MEM52",
+  "MEM105",
+  "MEM160",
+  "MEM175",
+  "MEM146",
+  "MEM139",
+  "MEM151",
+  "MEM107",
+  "MEM47",
+  "MEM166",
+  "MEM75",
+  "MEM157",
+  "MEM108",
+  "MEM38",
+  "MEM156",
+  "MEM72",
+  "MEM61",
+  "MEM16",
+  "MEM13",
+  "MEM315",
+  "MEM159",
+  "MEM261",
+  "MEM251",
+  "MEM45",
+  "MEM31",
+  "MEM213",
+  "MEM129",
+  "MEM41",
+  "MEM135",
+  "MEM186",
+  "MEM184",
+  "MEM35",
+  "MEM340",
+  "MEM15",
+  "MEM92",
+  "MEM9",
+  "MEM322",
+  "MEM40",
+  "MEM78",
+  "MEM100",
+  "MEM330",
+  "MEM324",
+  "MEM22",
+  "MEM2",
+  "MEM115",
+  "MEM14",
+  "MEM79",
+  "MEM80",
+  "MEM101",
+  "MEM158",
+  "MEM179",
+  "MEM97",
+  "MEM253",
+  "MEM81",
+  "MEM10",
+  "MEM20",
+  "MEM190",
+  "MEM126",
+  "MEM131",
+  "MEM123",
+  "MEM277",
+  "MEM237",
+  "MEM84",
+  "MEM5",
+  "MEM161",
+  "MEM19",
+  "MEM48",
+  "MEM178"
+)
+```
+
+```{r}
+length(selected_mems)
+```
+
+```{r}
+selected_mems <- selected_mems |>
+  substring(4) |>
+  as.numeric() |>
+  sort()
+```
+
+```{r}
+phyto_dbmem |>
+  select(selected_mems) |>
+  mutate(date = phyto_commu$date) |>
+  pivot_longer(-date, names_to = "MEM", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(~factor(MEM, levels = paste0("MEM", selected_mems))) +
+  theme_test()
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
