@@ -36,6 +36,7 @@ library(vegan)
 source(here("R/ggplot_calendar_heatmap.r"))
 source(here("R/extract_pca_data.r"))
 source(here("R/extract_rda_data.r"))
+source(here("R/make_community_table.r"))
 ```
 
 # Data import
@@ -153,18 +154,6 @@ gravelines_env <- gravelines_env |>
 
 ```{r}
 moving_average <- function(x, n){stats::filter(x, rep(1 / n, n), sides = 2)}
-```
-
-```{r}
-make_community_table <- function(data, taxo_column) {
-  data |>
-    select(date, !!sym(taxo_column), value) |>
-    mutate(taxo = as.character(!!sym(taxo_column))) |>
-    group_by(date, taxo) |>
-    summarize(across(value, sum)) |>
-    pivot_wider(names_from = taxo, values_from = value, values_fill = 0) |>
-    ungroup()
-}
 ```
 
 ```{r}
@@ -1099,58 +1088,6 @@ extract_pca_data(zoo_without_pc1_pc2 |> rda())$sites_scores |>
   geom_line() +
   facet_wrap(vars(PC)) +
   theme_bw()
-```
-
-# db-MEM analysis
-
-```{r}
-phyto_times <- data.frame(
-  day = as.integer(phyto_commu$date - min(phyto_commu$date))
-)
-```
-
-Look for trend in phytoplankton data
-
-```{r}
-anova(rda(phyto_commu[-1], phyto_times))
-```
-
-There is a significant trend so we need to detrend the data :
-
-```{r}
-phyto_detrend <- resid(lm(as.matrix(phyto_commu[-1]) ~ ., data = phyto_times))
-```
-
-```{r}
-phyto_dbmem <- as.data.frame(dbmem(phyto_times, silent = FALSE))
-```
-
-```{r}
-attributes(phyto_dbmem)$values
-length(attributes(phyto_dbmem)$values)
-```
-
-```{r}
-phyto_dbmem |>
-  select(MEM1:MEM9) |>
-  mutate(date = phyto_commu$date) |>
-  pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
-  ggplot(aes(x = date, y = value)) +
-  geom_line() +
-  facet_wrap(vars(MEM), nrow = 3) +
-  theme_test()
-```
-
-```{r}
-phyto_dbmem_rda <- rda(phyto_detrend ~ ., phyto_dbmem)
-anova(phyto_dbmem_rda)
-```
-
-The full model is significant.
-
-```{r}
-#phyto_rsq_adj <- RsquareAdj(phyto_dbmem_rda)$adj.r.squared
-# phyto_dbmem_fwd <- forward.sel(phyto_detrend, as.matrix(phyto_dbmem), adjR2thresh = phyto_rsq_adj) # DEATH
 ```
 
 # Session info
