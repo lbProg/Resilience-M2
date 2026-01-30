@@ -554,19 +554,7 @@ This is interesting : even though the datasets are different, the PCA axes value
 We remove species that have zero abundance too often and species that contribute the least to total abundance.
 
 ```{r}
-taxa_contribution <- zoo_commu_original |>
-  pivot_longer(cols = -date, names_to = "taxo_id", values_to = "abundance") |>
-  group_by(date) |>
-  mutate(relative_abund = abundance / sum(abundance)) |>
-  group_by(taxo_id) |>
-  mutate(
-    percent_zero = (mean(abundance == 0)) * 100,
-    percent_abund = (sum(abundance) / sum(zoo_commu_original[-1])) * 100,
-    percent_abund_relative = mean(relative_abund) * 100
-  ) |>
-  ungroup() |>
-  group_by(taxo_id) |>
-  summarize(across(c(percent_zero, percent_abund, percent_abund_relative), mean))
+taxa_contribution <- compute_taxa_contribution(zoo_commu_original)
 ```
 
 ```{r}
