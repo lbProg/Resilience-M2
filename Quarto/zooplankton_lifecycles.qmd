@@ -40,12 +40,33 @@ conflicted::conflicts_prefer(
 
 ```{r}
 source(here("R/make_community_table.r"))
+source(here("R/clean_gravelines_data.r"))
 ```
 
 ## Data
 
 ```{r}
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+traits <- read.csv(
+  here("Data/Processed/Functional-traits/Zoo_Traits.csv"),
+  na.strings = ""
+)
+```
+
+```{r}
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+```
+
+```{r}
+traits <- traits |>
+  mutate(aphia_id = as.character(aphia_id))
+```
+
+# Assign lifecycle trait to each taxa
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  left_join(traits, by = join_by(taxo_id == aphia_id))
 ```
 
 # Session info
