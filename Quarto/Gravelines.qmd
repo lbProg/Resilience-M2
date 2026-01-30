@@ -37,6 +37,7 @@ source(here("R/ggplot_calendar_heatmap.r"))
 source(here("R/extract_pca_data.r"))
 source(here("R/extract_rda_data.r"))
 source(here("R/make_community_table.r"))
+source(here("R/clean_gravelines_data.r"))
 ```
 
 # Data import
@@ -49,25 +50,6 @@ gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
 ```
 
 Select columns for taxonomical resolution, convert date to Date format and rename columns.
-
-```{r}
-clean_df <- function(df) {
-  df |>
-    select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
-    rename(
-      date = SDATE,
-      sample_no = SMPNO,
-      taxo_id = SPECI,
-      unit = MUNIT,
-      quality_flag = VFLAG,
-      value = VALUE
-    ) |>
-    mutate(
-      date = as.Date(as.character(date), format = "%Y%m%d"),
-      taxo_id = as.character(taxo_id)
-    )
-}
-```
 
 ```{r}
 gravelines_phyto <- clean_df(gravelines_phyto)
