@@ -33,6 +33,7 @@ library(vegan)
 
 ```{r}
 source(here("R/make_community_table.r"))
+source(here("R/compute_taxa_contribution.r"))
 ```
 
 ## Data
@@ -71,6 +72,26 @@ gravelines_zoo <- clean_df(gravelines_zoo)
 ```{r}
 phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
 zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
+```
+
+Because of computing power limitations, select only phytoplankton species that contribute the most to the community.
+
+```{r}
+phyto_contribution <- compute_taxa_contribution(phyto_commu)
+```
+
+```{r}
+keep_phyto_species <- phyto_contribution |>
+  filter(percent_zero < 95 & percent_abund_relative > 0.5) |>
+  select(taxo_id)
+```
+
+Select these species in the phytoplankton community :
+
+```{r}
+phyto_commu <- phyto_commu |>
+  select(date, any_of(as.character(keep_phyto_species$taxo_id))) |>
+  filter_at(vars(-date), any_vars(. > 0))
 ```
 
 ```{r}
@@ -330,10 +351,10 @@ phyto_rsq_adj <- RsquareAdj(dbmem_rda_regular)$adj.r.squared
 ```
 
 ```{r}
-phyto_dbmem_regular_fwd <- ordiR2step(
-  dbmem_rda_regular_intercept,
-  scope = formula(dbmem_rda_regular)
-) # DEATH
+# phyto_dbmem_regular_fwd <- ordiR2step(
+#   dbmem_rda_regular_intercept,
+#   scope = formula(dbmem_rda_regular)
+# ) # DEATH
 ```
 
 # Session info
