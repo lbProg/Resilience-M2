@@ -23,6 +23,7 @@ library(adespatial)
 library(dplyr)
 library(ggplot2)
 library(here)
+library(lubridate)
 library(stringr)
 library(tidyr)
 library(vegan)
@@ -73,25 +74,30 @@ zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
 ```
 
 ```{r}
+phyto_hell <- decostand(phyto_commu[-1], "hellinger") |>
+  mutate(date = phyto_commu$date, .before = everything())
+```
+
+```{r}
 phyto_times <- data.frame(
-  day = as.integer(phyto_commu$date - min(phyto_commu$date))
+  day = as.integer(phyto_hell$date - min(phyto_hell$date))
 )
 ```
 
 ```{r}
-times_matrix <- matrix(dist(phyto_commu$date), nrow = nrow(phyto_commu))
+times_matrix <- matrix(dist(phyto_hell$date), nrow = nrow(phyto_hell))
 ```
 
 Look for trend in phytoplankton data
 
 ```{r}
-anova(rda(phyto_commu[-1], phyto_times))
+anova(rda(phyto_hell, phyto_times))
 ```
 
 There is a significant trend so we need to detrend the data :
 
 ```{r}
-phyto_detrend <- resid(lm(as.matrix(phyto_commu[-1]) ~ ., data = phyto_times))
+phyto_detrend <- resid(lm(as.matrix(phyto_hell[-1]) ~ ., data = phyto_times))
 ```
 
 ## Make MEMs from irregular time series
@@ -107,7 +113,7 @@ length(attributes(phyto_dbmem)$values)
 ```{r}
 phyto_dbmem |>
   select(MEM1:MEM9) |>
-  mutate(date = phyto_commu$date) |>
+  mutate(date = phyto_hell$date) |>
   pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
   ggplot(aes(x = date, y = value)) +
   geom_line() +
@@ -232,6 +238,102 @@ phyto_dbmem |>
   geom_line() +
   facet_wrap(~factor(MEM, levels = paste0("MEM", selected_mems))) +
   theme_test()
+```
+
+## Make MEMs from reconstructed regular time series
+
+Make one point per week. There are duplicate weeks in the data, so we compute mean abundances per week.
+
+```{r}
+phyto_week <- phyto_hell |>
+  group_by(
+    week = lubridate::week(date) + (year(date) - min(year(date))) * 52
+  ) |>
+  summarize(across(-c(date), mean))
+```
+
+Now there is no more than one sample per week, but there are some weeks without samples. We make a vector with all weeks from start to end to use for the dbmem.
+
+```{r}
+phyto_times_regular <- seq(
+  min(phyto_week$week),
+  max(phyto_week$week),
+  1
+)
+```
+
+```{r}
+dist_times_regular <- dist(phyto_times_regular)
+```
+
+```{r}
+phyto_dbmem_regular <- as.data.frame(dbmem(dist_times_regular, thresh = 1, silent = FALSE))
+```
+
+This dbmem returns 701 MEMs with poisitive eigenvalues.
+
+```{r}
+phyto_dbmem_regular <- phyto_dbmem_regular |>
+  mutate(week = phyto_times_regular, .before = everything())
+```
+
+```{r}
+phyto_dbmem_regular |>
+  pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
+  ggplot(aes(x = week, y = value)) +
+  geom_line() +
+  facet_wrap(vars(MEM), nrow = 3) +
+  theme_test()
+```
+
+Now we need to remove the rows of the MEMs that correspond to the unsampled weeks.
+
+```{r}
+phyto_dbmem_regular_corrected <- phyto_dbmem_regular |>
+  filter(week %in% phyto_week$week) |>
+  select(-week)
+```
+
+Look for trend in weekly meaned phytoplankton data
+
+```{r}
+anova(rda(phyto_week[-1], phyto_week[1]))
+```
+
+There is a significant trend so we need to detrend the data :
+
+```{r}
+phyto_week_detrend <- resid(lm(
+  as.matrix(phyto_week[-1]) ~ .,
+  data = phyto_week[1]
+))
+```
+
+Test the full model for significance :
+
+```{r}
+dbmem_rda_regular <- rda(phyto_week_detrend ~ ., phyto_dbmem_regular_corrected)
+anova(dbmem_rda_regular)
+```
+
+The full model is significant. Now we can forward-select the MEMs.
+
+```{r}
+dbmem_rda_regular_intercept <- rda(
+  phyto_week_detrend ~ 1,
+  phyto_dbmem_regular_corrected
+)
+```
+
+```{r}
+phyto_rsq_adj <- RsquareAdj(dbmem_rda_regular)$adj.r.squared
+```
+
+```{r}
+phyto_dbmem_regular_fwd <- ordiR2step(
+  dbmem_rda_regular_intercept,
+  scope = formula(dbmem_rda_regular)
+) # DEATH
 ```
 
 # Session info
