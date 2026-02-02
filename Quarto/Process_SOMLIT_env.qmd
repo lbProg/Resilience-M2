@@ -71,7 +71,7 @@ wimereux_env_clean <- wimereux_env_clean |>
 ```{r}
 wimereux_env_clean <- wimereux_env_clean |>
   pivot_longer(
-    cols = mT:qPHEO,
+    cols = mT:qPH_corr,
     names_to = c('.value', 'parameter'),
     names_pattern = '([qm])([A-Z]+)'
   )
