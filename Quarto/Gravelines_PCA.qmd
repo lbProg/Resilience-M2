@@ -19,9 +19,11 @@ df-print: kable
 ## Libraries
 
 ```{r}
+library(adespatial)
 library(conflicted)
 library(dplyr)
 library(ggplot2)
+library(ggrepel)
 library(here)
 library(lubridate)
 library(tidyr)
@@ -45,6 +47,8 @@ source(here("R/extract_pca_data.r"))
 source(here("R/make_community_table.r"))
 source(here("R/clean_gravelines_data.r"))
 source(here("R/plot_pca_axes.r"))
+source(here("R/invert_pca.r"))
+source(here("R/plot_pca.r"))
 ```
 
 ```{r}
@@ -76,11 +80,23 @@ plot_relationship <- function(x, y, x_name, y_name) {
 ```{r}
 gravelines_phyto <- read.csv(here("Data/Processed/Gravelines/gravelines_phyto.csv"))
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+wimereux_env <- read.csv(here("Data/Processed/Wimereux/wimereux_env.csv"))
 ```
 
 ```{r}
 gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
 gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+```
+
+```{r}
+wimereux_env <- wimereux_env |>
+  mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
+  select(-quality) |>
+  filter(site == "Point C" & depth == "S") |>
+  pivot_wider(names_from = parameter, values_from = value) |>
+  mutate(total_week = week(date) + (year(date) - year(min(date))) * 52) |>
+  group_by(total_week) |>
+  summarize(across(T:PHEO, mean))
 ```
 
 ```{r}
@@ -120,7 +136,7 @@ phyto_pca <- phyto_commu |>
 ```
 
 ```{r}
-plot_pca_axes(phyto_pca, phyto_commu, n = 12, expl_var = FALSE)
+plot_pca_axes(phyto_pca, phyto_commu, n = 12, expl_var = TRUE)
 ```
 
 ## Relationships with diversity
@@ -156,6 +172,60 @@ compute_diversity_metrics(phyto_commu) |>
   ggplot(aes(x = date, y = S)) +
   geom_line() +
   theme_bw()
+```
+
+## Remove first two axes
+
+```{r}
+invert_pca(
+  phyto_pca,
+  phyto_commu[-1],
+  comps = 3:length(phyto_pca$CA$eig)
+) |>
+  rda() |>
+  plot_pca(phyto_commu, "Year", lubridate::year)
+```
+
+We can make an RDA with this new community table.
+
+```{r}
+phyto_pca_reduced <- invert_pca(
+  phyto_pca,
+  phyto_commu[-1],
+  comps = 3:length(phyto_pca$CA$eig)
+) |>
+  mutate(
+    date = phyto_commu$date,
+    total_week = week(date) + (year(date) - year(min(date))) * 52
+  ) |>
+    group_by(total_week) |>
+    summarize_all(mean)
+```
+
+```{r}
+wimereux_env_rda <- wimereux_env |>
+  select(-c(PHEO, CN, DC13, DN15)) |>
+  na.omit()
+```
+
+```{r}
+common_weeks <- intersect(wimereux_env_rda$total_week, phyto_pca_reduced$total_week)
+```
+
+```{r}
+wimereux_env_rda <- wimereux_env_rda |>
+  filter(total_week %in% common_weeks) |>
+  select(-total_week)
+```
+
+```{r}
+phyto_axes_rda <- phyto_pca_reduced |>
+  filter(total_week %in% common_weeks) |>
+  select(-c(total_week, date))
+```
+
+```{r}
+forward.sel(phyto_axes_rda, wimereux_env_rda)
 ```
 
 # Zooplankton
