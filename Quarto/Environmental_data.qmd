@@ -7,6 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
+fig-width: 14
+fig-height: 8
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -14,7 +16,7 @@ toc-location: right-body
 df-print: kable
 ---
 
-# Libraries and data
+# Libraries, functions and data
 
 ## Libraries
 
@@ -23,6 +25,7 @@ library(conflicted)
 library(dplyr)
 library(ggplot2)
 library(here)
+library(lubridate)
 library(tidyr)
 ```
 
@@ -36,10 +39,19 @@ conflicted::conflicts_prefer(
 )
 ```
 
+## Functions
+
+```{r}
+source(here("R/moving_average.r"))
+```
+
 ## Data
 
 ```{r}
-gravelines_env <- read.csv(here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv"), sep = ";")
+gravelines_env <- read.csv(
+  here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv"),
+  sep = ";"
+)
 wimereux_env <- read.csv(here("Data/Processed/Wimereux/wimereux_env.csv"))
 ```
 
@@ -61,12 +73,15 @@ gravelines_env <- gravelines_env |>
   filter(date >= "1998-01-01" & !(measure %in% c("NO2", "NO3+NO2")))
 ```
 
+```{r}
+wimereux_env <- wimereux_env |>
+  mutate(date = as.Date(date, format = "%Y-%m-%d"))
+```
+
 # Gravelines
 
 ```{r}
-#| fig-cap: Mean monthly values of the environmental variables (points). The lines represent moving averages computed over three months.
-#| fig-width: 14
-#| fig-height: 8
+#| fig-cap: Mean monthly values of the environmental variables at the Gravelines site. The lines represent moving averages computed over three months.
 
 gravelines_env |>
   group_by(measure, year = year(date), month = month(date)) |>
@@ -82,9 +97,7 @@ gravelines_env |>
 ```
 
 ```{r}
-#| fig-cap: Mean monthly values of the environmental variables. Different colors represent different years.
-#| fig-width: 14
-#| fig-height: 8
+#| fig-cap: Mean monthly values of the environmental variables at the Gravelines site. Different colors represent different years.
 
 gravelines_env |>
   group_by(
@@ -102,6 +115,61 @@ gravelines_env |>
 ```
 
 # Wimereux
+
+```{r}
+wimereux_env |>
+  filter(parameter %in% c("PH", "PHCORR")) |>
+  ggplot(aes(x = date, y = value, color = interaction(site, depth))) +
+  geom_line() +
+  geom_point() +
+  scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+  facet_wrap(vars(parameter)) +
+  theme_bw()
+```
+
+```{r}
+wimereux_env <- wimereux_env |>
+  filter(parameter != "PH")
+```
+
+```{r}
+#| fig-cap: Mean monthly values of the environmental variables at the Wimereux site. The lines represent moving averages computed over three months.
+#| fig-width: 14
+#| fig-height: 8
+
+wimereux_env |>
+  group_by(parameter, site, depth, year = year(date), month = month(date)) |>
+  summarize(across(value, mean)) |>
+  group_by(parameter, site, depth) |>
+  mutate(ma = moving_average(value, 3)) |>
+  ggplot(aes(
+    x = as.Date(paste(year, month, "01", sep = "-")),
+    y = value,
+    color = interaction(site, depth)
+  )) +
+  geom_point(size = 0.5) +
+  geom_line(aes(y = ma)) +
+  facet_wrap(vars(parameter), scales = "free_y") +
+  labs(x = "Date", y = NULL) +
+  theme_bw()
+```
+
+```{r}
+wimereux_env |>
+  filter(site == "Point C" & depth == "S") |>
+  group_by(
+    year = year(date),
+    month = lubridate::month(date, label = TRUE, locale = "en_US"),
+    parameter
+  ) |>
+  reframe(mean = mean(value), sd = sd(value)) |>
+  ggplot(aes(x = month)) +
+  geom_line(aes(y = mean, color = as.factor(year), group = as.factor(year))) +
+  scale_color_viridis_d() +
+  facet_wrap(vars(parameter), scales = "free_y") +
+  labs(x = "Month", y = "Mean value", color = "Year") +
+  theme_bw()
+```
 
 # Session info
 
