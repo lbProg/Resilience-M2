@@ -73,7 +73,7 @@ wimereux_env_clean <- wimereux_env_clean |>
   pivot_longer(
     cols = mT:qPHCORR,
     names_to = c('.value', 'parameter'),
-    names_pattern = '([qm])([A-Z]+)'
+    names_pattern = '([qm])([A-Z]+[0-9]*)'
   )
 ```
 
