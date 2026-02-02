@@ -23,6 +23,7 @@ library(conflicted)
 library(dplyr)
 library(ggplot2)
 library(here)
+library(lubridate)
 library(tidyr)
 library(vegan)
 ```
@@ -44,6 +45,30 @@ source(here("R/extract_pca_data.r"))
 source(here("R/make_community_table.r"))
 source(here("R/clean_gravelines_data.r"))
 source(here("R/plot_pca_axes.r"))
+```
+
+```{r}
+compute_diversity_metrics <- function(data) {
+  data <- data |>
+    select(-date)
+
+  data |>
+    mutate(
+      H = diversity(data),
+      S = specnumber(data),
+      J = H / log(S)
+    )
+}
+```
+
+```{r}
+plot_relationship <- function(x, y, x_name, y_name) {
+  data.frame(x, y, check.names = FALSE) |>
+    ggplot(aes(x = x, y = y)) +
+    geom_point() +
+    labs(x = x_name, y = y_name) +
+    theme_bw()
+}
 ```
 
 ## Data
@@ -95,7 +120,42 @@ phyto_pca <- phyto_commu |>
 ```
 
 ```{r}
-plot_pca_axes(phyto_pca, phyto_commu, 6)
+plot_pca_axes(phyto_pca, phyto_commu, n = 12, expl_var = FALSE)
+```
+
+## Relationships with diversity
+
+```{r}
+plot_relationship(compute_diversity_metrics(phyto_commu)$S, extract_pca_data(phyto_pca)$sites_scores$PC8, "S", "PC1")
+```
+
+```{r}
+PC_div <- extract_pca_data(phyto_pca)$sites_scores |>
+  mutate(
+    date = phyto_commu$date,
+    richness = compute_diversity_metrics(phyto_commu)$S,
+    diversity = compute_diversity_metrics(phyto_commu)$J,
+    equitability = compute_diversity_metrics(phyto_commu)$H
+  )
+```
+
+```{r}
+PC_div |>
+  pivot_longer(PC1:PC10, names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = richness, y = value, color = as.factor(year(date)))) +
+  geom_point() +
+  geom_jitter(width = 0.5, height = 0.01) +
+  scale_color_viridis_d() +
+  facet_wrap(~factor(PC, levels = paste0("PC", 1:10))) +
+  theme_bw()
+```
+
+```{r}
+compute_diversity_metrics(phyto_commu) |>
+  mutate(date = phyto_commu$date) |>
+  ggplot(aes(x = date, y = S)) +
+  geom_line() +
+  theme_bw()
 ```
 
 # Session info
