@@ -10,5 +10,5 @@ invert_pca <- function(pca, community, comps = 1:length(pca$CA$eig)) {
   reconstruction[reconstruction < 1E-4] <- 0
 
   # This is the Hellinger-transformed matrix, not the original community table
-  reconstruction
+  as.data.frame(reconstruction)
 }
