@@ -158,6 +158,61 @@ compute_diversity_metrics(phyto_commu) |>
   theme_bw()
 ```
 
+# Zooplankton
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  group_by(date) |>
+  filter(!(all(Genus %in% c("Crangon", "Solea", "Sprattus")))) |>
+  ungroup()
+```
+
+```{r}
+zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
+```
+
+```{r}
+zoo_pca <- zoo_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+plot_pca_axes(zoo_pca, zoo_commu, n = 12, expl_var = FALSE)
+```
+
+## Relationships with diversity
+
+```{r}
+PC_div <- extract_pca_data(zoo_pca)$sites_scores |>
+  mutate(
+    date = zoo_commu$date,
+    richness = compute_diversity_metrics(zoo_commu)$S,
+    diversity = compute_diversity_metrics(zoo_commu)$J,
+    equitability = compute_diversity_metrics(zoo_commu)$H
+  )
+```
+
+```{r}
+PC_div |>
+  pivot_longer(PC1:PC10, names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = equitability, y = value, color = as.factor(year(date)))) +
+  geom_point() +
+  geom_jitter(width = 0.5, height = 0.01) +
+  scale_color_viridis_d() +
+  facet_wrap(~factor(PC, levels = paste0("PC", 1:10))) +
+  theme_bw()
+```
+
+```{r}
+compute_diversity_metrics(zoo_commu) |>
+  mutate(date = zoo_commu$date) |>
+  ggplot(aes(x = date, y = S)) +
+  geom_line() +
+  theme_bw()
+```
+
 # Session info
 
 ```{r}
