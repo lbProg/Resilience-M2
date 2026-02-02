@@ -1,0 +1,98 @@
+---
+title: Process SOMLIT environmental data
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(here)
+library(janitor)
+library(tidyr)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter()
+)
+```
+
+## Data
+
+```{r}
+wimereux_env <- read.csv2(here(
+  "Data/Raw/Wimereux/Somlit_export_hydro_20260122_115800.csv"
+))
+```
+
+# Data process
+
+```{r}
+wimereux_env_clean <- wimereux_env[-c(1, 3), ] |>
+  row_to_names(1)
+```
+
+```{r}
+wimereux_env_clean <- rename_with(
+  wimereux_env_clean,
+  ~ paste0("m", .x),
+  c(T:PHEO, -starts_with("q"))
+)
+```
+
+```{r}
+wimereux_env_clean <- wimereux_env_clean |>
+  pivot_longer(
+    cols = mT:qPHEO,
+    names_to = c('.value', 'parameter'),
+    names_pattern = '([qm])([A-Z]+)'
+  )
+```
+
+```{r}
+wimereux_env_clean <- wimereux_env_clean |>
+  filter(q %in% c("2", "3", "6", "7")) |>
+  select(DATE, PROF_TEXT, `nomSite*`, parameter, m, q) |>
+  rename(
+    date = DATE,
+    depth = PROF_TEXT,
+    site = `nomSite*`,
+    value = m,
+    quality = q
+  )
+```
+
+# Data export
+
+```{r}
+write.csv(
+  wimereux_env_clean,
+  here("Data/Processed/Wimereux/wimereux_env.csv"),
+  row.names = FALSE
+)
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
