@@ -1,0 +1,105 @@
+---
+title: Interpretation of the values of PCA axes
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+library(vegan)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter()
+)
+```
+
+## Functions
+
+```{r}
+source(here("R/extract_pca_data.r"))
+source(here("R/make_community_table.r"))
+source(here("R/clean_gravelines_data.r"))
+source(here("R/plot_pca_axes.r"))
+```
+
+## Data
+
+```{r}
+gravelines_phyto <- read.csv(here("Data/Processed/Gravelines/gravelines_phyto.csv"))
+gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+```
+
+```{r}
+gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+```
+
+```{r}
+best_taxo <- data.frame(
+  id = unique(c(gravelines_phyto$taxo_id, gravelines_zoo$taxo_id))
+) |>
+  left_join(
+    rbind(gravelines_phyto, gravelines_zoo) |> select(taxo_id, Kingdom:Species),
+    by = join_by(id == taxo_id),
+    multiple = "first"
+  )
+```
+
+```{r}
+best_taxo <- best_taxo |>
+  rowwise() |>
+  mutate(best_taxo = {
+    vals <- c_across(Kingdom:Species)
+    non_na_vals <- vals[!is.na(vals)]
+    if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
+  }) |>
+  ungroup() |>
+  select(id, best_taxo)
+```
+
+# Phytoplankton
+
+```{r}
+phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
+```
+
+```{r}
+phyto_pca <- phyto_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+plot_pca_axes(phyto_pca, phyto_commu, 6)
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
