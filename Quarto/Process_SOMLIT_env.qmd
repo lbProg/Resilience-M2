@@ -63,15 +63,15 @@ wimereux_env_clean <- rename_with(
 ```{r}
 wimereux_env_clean <- wimereux_env_clean |>
   mutate(
-    mPH_corr = ifelse(DATE <= "2021-07-26", as.numeric(mPH) - 0.2, mPH),
-    qPH_corr = qPH
+    mPHCORR = ifelse(DATE <= "2021-07-26", as.numeric(mPH) - 0.2, mPH),
+    qPHCORR = qPH
   )
 ```
 
 ```{r}
 wimereux_env_clean <- wimereux_env_clean |>
   pivot_longer(
-    cols = mT:qPH_corr,
+    cols = mT:qPHCORR,
     names_to = c('.value', 'parameter'),
     names_pattern = '([qm])([A-Z]+)'
   )
