@@ -1,0 +1,110 @@
+---
+title: Visualization of environmental data series
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter()
+)
+```
+
+## Data
+
+```{r}
+gravelines_env <- read.csv(here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv"), sep = ";")
+wimereux_env <- read.csv(here("Data/Processed/Wimereux/wimereux_env.csv"))
+```
+
+```{r}
+gravelines_env <- gravelines_env |>
+  select(
+    Passage...Date,
+    Resultat...Code.parametre,
+    Resultat...Valeur.de.la.mesure,
+    Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
+  ) |>
+  rename(
+    date = Passage...Date,
+    measure = Resultat...Code.parametre,
+    value = Resultat...Valeur.de.la.mesure,
+    unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
+  ) |>
+  mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
+  filter(date >= "1998-01-01" & !(measure %in% c("NO2", "NO3+NO2")))
+```
+
+# Gravelines
+
+```{r}
+#| fig-cap: Mean monthly values of the environmental variables (points). The lines represent moving averages computed over three months.
+#| fig-width: 14
+#| fig-height: 8
+
+gravelines_env |>
+  group_by(measure, year = year(date), month = month(date)) |>
+  summarize(across(value, mean)) |>
+  group_by(measure) |>
+  mutate(ma = moving_average(value, 3)) |>
+  ggplot(aes(x = as.Date(paste(year, month, "01", sep = "-")), y = value)) +
+  geom_point(size = 0.5) +
+  geom_line(aes(y = ma)) +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(x = "Date", y = NULL) +
+  theme_bw()
+```
+
+```{r}
+#| fig-cap: Mean monthly values of the environmental variables. Different colors represent different years.
+#| fig-width: 14
+#| fig-height: 8
+
+gravelines_env |>
+  group_by(
+    year = year(date),
+    month = lubridate::month(date, label = TRUE, locale = "en_US"),
+    measure
+  ) |>
+  reframe(mean = mean(value), sd = sd(value)) |>
+  ggplot(aes(x = month)) +
+  geom_line(aes(y = mean, color = as.factor(year), group = as.factor(year))) +
+  scale_color_viridis_d() +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(x = "Month", y = "Mean value", color = "Year") +
+  theme_bw()
+```
+
+# Wimereux
+
+# Session info
+
+```{r}
+sessionInfo()
+```
