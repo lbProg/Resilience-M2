@@ -44,11 +44,13 @@ conflicted::conflicts_prefer(
 
 ```{r}
 source(here("R/extract_pca_data.r"))
+source(here("R/extract_rda_data.r"))
 source(here("R/make_community_table.r"))
 source(here("R/clean_gravelines_data.r"))
 source(here("R/plot_pca_axes.r"))
 source(here("R/invert_pca.r"))
 source(here("R/plot_pca.r"))
+source(here("R/plot_rda.r"))
 ```
 
 ```{r}
@@ -93,10 +95,7 @@ wimereux_env <- wimereux_env |>
   mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
   select(-quality) |>
   filter(site == "Point C" & depth == "S") |>
-  pivot_wider(names_from = parameter, values_from = value) |>
-  mutate(total_week = week(date) + (year(date) - year(min(date))) * 52) |>
-  group_by(total_week) |>
-  summarize(across(T:PHEO, mean))
+  pivot_wider(names_from = parameter, values_from = value)
 ```
 
 ```{r}
@@ -189,43 +188,61 @@ invert_pca(
 We can make an RDA with this new community table.
 
 ```{r}
+rda_missing_data <- function(community, env) {
+  rda_data <- env |>
+    inner_join(community) |>
+    ungroup()
+
+  community_dates <- rda_data |>
+    select(-colnames(env))
+
+  community <- community_dates |>
+    select(-date)
+
+  env <- rda_data |>
+    select(colnames(env), -c(year, month))
+
+  sel_env <- forward.sel(community, env)
+
+  list(
+    rda(
+      as.formula(paste0(
+        "community ~ ",
+        paste(sel_env$variables, collapse = "+")
+      )),
+      env
+    ),
+    community_dates
+  )
+}
+```
+
+```{r}
 phyto_pca_reduced <- invert_pca(
   phyto_pca,
   phyto_commu[-1],
   comps = 3:length(phyto_pca$CA$eig)
 ) |>
-  mutate(
-    date = phyto_commu$date,
-    total_week = week(date) + (year(date) - year(min(date))) * 52
-  ) |>
-    group_by(total_week) |>
-    summarize_all(mean)
+  mutate(date = phyto_commu$date) |>
+  group_by(year = year(date), month = month(date)) |>
+  summarize_all(mean)
 ```
 
 ```{r}
 wimereux_env_rda <- wimereux_env |>
-  select(-c(PHEO, CN, DC13, DN15)) |>
+  select(-c(depth, site, PHEO, CN, DC13, DN15)) |>
+  group_by(year = year(date), month = month(date)) |>
+  select(-date) |>
+  summarize_all(mean, na.rm = TRUE) |>
   na.omit()
 ```
 
 ```{r}
-common_weeks <- intersect(wimereux_env_rda$total_week, phyto_pca_reduced$total_week)
+phyto_rda <- rda_missing_data(phyto_pca_reduced, wimereux_env_rda)
 ```
 
 ```{r}
-wimereux_env_rda <- wimereux_env_rda |>
-  filter(total_week %in% common_weeks) |>
-  select(-total_week)
-```
-
-```{r}
-phyto_axes_rda <- phyto_pca_reduced |>
-  filter(total_week %in% common_weeks) |>
-  select(-c(total_week, date))
-```
-
-```{r}
-forward.sel(phyto_axes_rda, wimereux_env_rda)
+plot_rda(phyto_rda[[1]], phyto_rda[[2]], "Year", lubridate::year, min_goodness = 0.1)
 ```
 
 # Zooplankton
@@ -281,6 +298,37 @@ compute_diversity_metrics(zoo_commu) |>
   ggplot(aes(x = date, y = S)) +
   geom_line() +
   theme_bw()
+```
+
+## Remove first axis
+
+```{r}
+invert_pca(
+  zoo_pca,
+  zoo_commu[-1],
+  comps = 2:length(zoo_pca$CA$eig)
+) |>
+  rda() |>
+  plot_pca(zoo_commu, "Year", lubridate::year)
+```
+
+```{r}
+zoo_pca_reduced <- invert_pca(
+  zoo_pca,
+  zoo_commu[-1],
+  comps = 2:length(zoo_pca$CA$eig)
+) |>
+  mutate(date = zoo_commu$date) |>
+  group_by(year = year(date), month = month(date)) |>
+  summarize_all(mean)
+```
+
+```{r}
+zoo_rda <- rda_missing_data(zoo_pca_reduced, wimereux_env_rda)
+```
+
+```{r}
+plot_rda(zoo_rda[[1]], zoo_rda[[2]], "Year", lubridate::year, min_goodness = 0.1)
 ```
 
 # Session info
