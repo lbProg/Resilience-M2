@@ -17,8 +17,6 @@ plot_rda <- function(
   rda_data$site_scores <- as.data.frame(rda_data$site_scores) |>
     mutate(date = community_table$date)
 
-  print(as.data.frame(rda_data$species_scores))
-
   rda_data$species_scores <- as.data.frame(rda_data$species_scores) |>
     mutate(id = rownames(rda_data$species_scores)) |>
     left_join(best_taxo |> select(id, best_taxo), by = join_by(id))
