@@ -51,6 +51,7 @@ source(here("R/plot_pca_axes.r"))
 source(here("R/invert_pca.r"))
 source(here("R/plot_pca.r"))
 source(here("R/plot_rda.r"))
+source(here("R/webster_method.r"))
 ```
 
 ```{r}
@@ -318,17 +319,46 @@ zoo_pca_reduced <- invert_pca(
   zoo_commu[-1],
   comps = 2:length(zoo_pca$CA$eig)
 ) |>
-  mutate(date = zoo_commu$date) |>
-  group_by(year = year(date), month = month(date)) |>
-  summarize_all(mean)
+  mutate(date = zoo_commu$date)
 ```
 
 ```{r}
-zoo_rda <- rda_missing_data(zoo_pca_reduced, wimereux_env_rda)
+zoo_rda <- zoo_pca_reduced |>
+  group_by(year = year(date), month = month(date)) |>
+  summarize_all(mean) |>
+  ungroup() |>
+  rda_missing_data(wimereux_env_rda)
 ```
 
 ```{r}
 plot_rda(zoo_rda[[1]], zoo_rda[[2]], "Year", lubridate::year, min_goodness = 0.1)
+```
+
+## Webster method
+
+```{r}
+zoo_distances <- webster_method(zoo_pca_reduced |> select(-c(year, month, date)), width = 12)
+```
+
+```{r}
+zoo_distances <- webster_method_date(zoo_pca_reduced |> select(-date), zoo_pca_reduced$date, 365*2)
+```
+
+```{r}
+zoo_pca_distances <- zoo_pca_reduced |>
+  mutate(mahalanobis_distance = zoo_distances$dist)
+```
+
+```{r}
+ggplot(zoo_pca_distances, aes(x = date, y = mahalanobis_distance)) +
+  geom_line() +
+  theme_bw()
+```
+
+```{r}
+plot_pca_axes(zoo_pca_reduced |> select(-date) |> rda(), zoo_pca_reduced, 1) +
+  geom_line(zoo_distances, mapping = aes(x = date, y = dist * 10), color = "red") +
+  scale_y_continuous(sec.axis = sec_axis(~ . / 10, name = "Mahalanobis distance"))
 ```
 
 # Session info
