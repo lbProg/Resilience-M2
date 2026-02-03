@@ -7,6 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
+fig-width: 14
+fig-height: 8
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -81,8 +83,12 @@ plot_relationship <- function(x, y, x_name, y_name) {
 ## Data
 
 ```{r}
-gravelines_phyto <- read.csv(here("Data/Processed/Gravelines/gravelines_phyto.csv"))
-gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
+gravelines_zoo <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_zoo.csv"
+))
 wimereux_env <- read.csv(here("Data/Processed/Wimereux/wimereux_env.csv"))
 ```
 
@@ -104,7 +110,7 @@ best_taxo <- data.frame(
   id = unique(c(gravelines_phyto$taxo_id, gravelines_zoo$taxo_id))
 ) |>
   left_join(
-    rbind(gravelines_phyto, gravelines_zoo) |> select(taxo_id, Kingdom:Species),
+    rbind(gravelines_phyto, gravelines_zoo),
     by = join_by(id == taxo_id),
     multiple = "first"
   )
@@ -142,7 +148,12 @@ plot_pca_axes(phyto_pca, phyto_commu, n = 12, expl_var = TRUE)
 ## Relationships with diversity
 
 ```{r}
-plot_relationship(compute_diversity_metrics(phyto_commu)$S, extract_pca_data(phyto_pca)$sites_scores$PC8, "S", "PC1")
+plot_relationship(
+  compute_diversity_metrics(phyto_commu)$S,
+  extract_pca_data(phyto_pca)$sites_scores$PC8,
+  "S",
+  "PC1"
+)
 ```
 
 ```{r}
@@ -243,7 +254,13 @@ phyto_rda <- rda_missing_data(phyto_pca_reduced, wimereux_env_rda)
 ```
 
 ```{r}
-plot_rda(phyto_rda[[1]], phyto_rda[[2]], "Year", lubridate::year, min_goodness = 0.1)
+plot_rda(
+  phyto_rda[[1]],
+  phyto_rda[[2]],
+  "Year",
+  lubridate::year,
+  min_goodness = 0.1
+)
 ```
 
 # Zooplankton
@@ -331,17 +348,23 @@ zoo_rda <- zoo_pca_reduced |>
 ```
 
 ```{r}
-plot_rda(zoo_rda[[1]], zoo_rda[[2]], "Year", lubridate::year, min_goodness = 0.1)
+plot_rda(
+  zoo_rda[[1]],
+  zoo_rda[[2]],
+  "Year",
+  lubridate::year,
+  min_goodness = 0.1
+)
 ```
 
 ## Webster method
 
 ```{r}
-zoo_distances <- webster_method(zoo_pca_reduced |> select(-c(year, month, date)), width = 12)
-```
-
-```{r}
-zoo_distances <- webster_method_date(zoo_pca_reduced |> select(-date), zoo_pca_reduced$date, 365*2)
+zoo_distances <- webster_method_date(
+  zoo_pca_reduced |> select(-date),
+  zoo_pca_reduced$date,
+  365 * 2
+)
 ```
 
 ```{r}
@@ -356,9 +379,22 @@ ggplot(zoo_pca_distances, aes(x = date, y = mahalanobis_distance)) +
 ```
 
 ```{r}
-plot_pca_axes(zoo_pca_reduced |> select(-date) |> rda(), zoo_pca_reduced, 1) +
-  geom_line(zoo_distances, mapping = aes(x = date, y = dist * 10), color = "red") +
-  scale_y_continuous(sec.axis = sec_axis(~ . / 10, name = "Mahalanobis distance"))
+#| fig-cap: First axis of the PCA done on Hellinger-transformed zooplankton data and reconstructed without the first axis (seasonality). The red line indicates the Mahalanobis distance computed between the samples that fall within a window of two years before, and two years after each point.
+
+plot_pca_axes(
+  zoo_pca_reduced |> select(-date) |> rda(),
+  zoo_pca_reduced,
+  1,
+  TRUE
+) +
+  geom_line(
+    zoo_distances,
+    mapping = aes(x = date, y = dist * 10),
+    color = "red"
+  ) +
+  scale_y_continuous(
+    sec.axis = sec_axis(~ . / 10, name = "Mahalanobis distance")
+  )
 ```
 
 # Session info
