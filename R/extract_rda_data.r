@@ -37,6 +37,8 @@ extract_rda_data <- function(
     vec <- 1:n_sp
   } else {
     vec <- select_spe
+
+    if (length(vec) == 0) {stop("Minimum goodness is too low : no species were selected")}
   }
 
   Tot_var <- res_rda$tot.chi
