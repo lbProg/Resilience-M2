@@ -31,3 +31,22 @@ webster_method <- function(data, width = 2, dates = seq(1, nrow(data))) {
 
   distances
 }
+
+webster_method_date <- function(data, dates, width = 30) {
+  n <- nrow(data)
+  distances <- data.frame(date = dates, dist = rep(0, n))
+
+  start_date <- min(dates[dates > min(dates) + days(width)])
+  stop_date <- max(dates[dates < max(dates) - days(width)])
+
+  for (d in dates[between(dates, start_date, stop_date)]) {
+    d <- as.Date(d)
+
+    distances[which(distances$date == d), 2] <- mahalanobis_distance(
+      data[between(dates, d - days(width), d - days(1)), ],
+      data[between(dates, d + days(1), d + days(width)), ]
+    )
+  }
+
+  distances
+}
