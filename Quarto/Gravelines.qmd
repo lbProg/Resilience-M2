@@ -38,6 +38,7 @@ source(here("R/extract_pca_data.r"))
 source(here("R/extract_rda_data.r"))
 source(here("R/make_community_table.r"))
 source(here("R/clean_gravelines_data.r"))
+source(here("R/compute_taxa_contribution.r"))
 ```
 
 # Data import
@@ -52,8 +53,8 @@ gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
 Select columns for taxonomical resolution, convert date to Date format and rename columns.
 
 ```{r}
-gravelines_phyto <- clean_df(gravelines_phyto)
-gravelines_zoo <- clean_df(gravelines_zoo)
+gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
 ```
 
 ```{r}
@@ -745,6 +746,36 @@ extract_pca_data(zoo_without_pc1_pc2 |> rda())$sites_scores |>
   geom_line() +
   facet_wrap(vars(PC)) +
   theme_bw()
+```
+
+# Evolution of zooplankton abundances
+
+```{r}
+zoo_contribution <- compute_taxa_contribution(zoo_commu)
+```
+
+```{r}
+keep_zoo_species <- zoo_contribution |>
+  filter(percent_zero < 95 & percent_abund > 0.5) |>
+  select(taxo_id)
+```
+
+```{r}
+keep_zoo_species <- keep_zoo_species |>
+  as.data.frame() |>
+  left_join(best_taxo, by = join_by(taxo_id == id))
+```
+
+```{r}
+zoo_commu |>
+  select(date, keep_zoo_species$taxo_id) |>
+  rename(!!! keep_zoo_species |> select(best_taxo, taxo_id) |> deframe()) |>
+  pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
+  ggplot(aes(x = date, y = log1p(abundance))) +
+  geom_line() +
+  # geom_point() +
+  theme_bw() +
+  facet_wrap(vars(taxon))
 ```
 
 # Session info
