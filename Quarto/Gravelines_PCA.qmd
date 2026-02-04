@@ -194,6 +194,7 @@ invert_pca(
   phyto_commu[-1],
   comps = 3:length(phyto_pca$CA$eig)
 ) |>
+  decostand("hellinger") |>
   rda() |>
   plot_pca(phyto_commu, "Year", lubridate::year)
 ```
@@ -236,6 +237,7 @@ phyto_pca_reduced <- invert_pca(
   phyto_commu[-1],
   comps = 3:length(phyto_pca$CA$eig)
 ) |>
+  decostand("hellinger") |>
   mutate(date = phyto_commu$date) |>
   group_by(year = year(date), month = month(date)) |>
   summarize_all(mean)
@@ -342,7 +344,14 @@ zoo_pca_reduced <- invert_pca(
 ```
 
 ```{r}
-zoo_rda <- zoo_pca_reduced |>
+zoo_pca_reduced_hellinger <- zoo_pca_reduced |>
+  select(-date) |>
+  decostand("hellinger") |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
+```{r}
+zoo_rda <- zoo_pca_reduced_hellinger |>
   group_by(year = year(date), month = month(date)) |>
   summarize_all(mean) |>
   ungroup() |>
@@ -363,14 +372,14 @@ plot_rda(
 
 ```{r}
 zoo_distances <- webster_method_date(
-  zoo_pca_reduced |> select(-date),
-  zoo_pca_reduced$date,
+  zoo_pca_reduced_hellinger |> select(-date),
+  zoo_pca_reduced_hellinger$date,
   365 * 2
 )
 ```
 
 ```{r}
-zoo_pca_distances <- zoo_pca_reduced |>
+zoo_pca_distances <- zoo_pca_reduced_hellinger |>
   mutate(mahalanobis_distance = zoo_distances$dist)
 ```
 
@@ -384,8 +393,8 @@ ggplot(zoo_pca_distances, aes(x = date, y = mahalanobis_distance)) +
 #| fig-cap: First axis of the PCA done on Hellinger-transformed zooplankton data and reconstructed without the first axis (seasonality). The red line indicates the Mahalanobis distance computed between the samples that fall within a window of two years before, and two years after each point.
 
 plot_pca_axes(
-  zoo_pca_reduced |> select(-date) |> rda(),
-  zoo_pca_reduced,
+  zoo_pca_reduced_hellinger |> select(-date) |> rda(),
+  zoo_pca_reduced_hellinger,
   1,
   TRUE
 ) +
@@ -410,7 +419,7 @@ zoo_contribution <- compute_taxa_contribution(make_community_table(
 
 ```{r}
 keep_zoo_species <- zoo_contribution |>
-  filter(percent_zero < 95 & percent_abund > 0.5) |>
+  filter(percent_zero < 99 & percent_abund > 0.1) |>
   select(taxo_id)
 ```
 
@@ -430,6 +439,20 @@ zoo_commu |>
   # geom_point() +
   theme_bw() +
   facet_wrap(vars(taxon))
+```
+
+```{r}
+zoo_commu |>
+  select(date, keep_zoo_species$taxo_id) |>
+  group_by(year = year(date)) |>
+  summarize_all(mean) |>
+  rename(!!! keep_zoo_species |> select(best_taxo, taxo_id) |> deframe()) |>
+  pivot_longer(-c(year, date), names_to = "taxon", values_to = "abundance") |>
+  ggplot(aes(x = year, y = log1p(abundance))) +
+  geom_line() +
+  geom_point() +
+  theme_bw() +
+  facet_wrap(vars(taxon), scales = "free_y")
 ```
 
 After removing first PCA axis :
