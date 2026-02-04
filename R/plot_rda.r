@@ -54,13 +54,13 @@ plot_rda <- function(
       color = "blue",
       lwd = 0.3,
     ) +
-    geom_text_repel(
+    geom_label_repel(
       data = rda_data$species_scores,
       aes(x = !!sym(ax_1), y = !!sym(ax_2), label = best_taxo),
       color = "red",
       size = 3
     ) +
-    geom_text_repel(
+    geom_label_repel(
       data = rda_data$env_scores,
       aes(x = !!sym(ax_1), y = !!sym(ax_2), label = rownames(rda_data$env_scores)),
       color = "blue"
