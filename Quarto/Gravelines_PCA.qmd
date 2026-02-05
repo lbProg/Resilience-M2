@@ -28,6 +28,7 @@ library(ggplot2)
 library(ggrepel)
 library(here)
 library(lubridate)
+library(tibble)
 library(tidyr)
 library(vegan)
 ```
@@ -38,23 +39,18 @@ conflicted::conflict_scout()
 
 ```{r}
 conflicted::conflicts_prefer(
-  dplyr::filter()
+  dplyr::filter(),
+  lubridate::year()
 )
 ```
 
 ## Functions
 
 ```{r}
-source(here("R/extract_pca_data.r"))
-source(here("R/extract_rda_data.r"))
-source(here("R/make_community_table.r"))
-source(here("R/clean_gravelines_data.r"))
-source(here("R/plot_pca_axes.r"))
-source(here("R/invert_pca.r"))
-source(here("R/plot_pca.r"))
-source(here("R/plot_rda.r"))
-source(here("R/webster_method.r"))
-source(here("R/compute_taxa_contribution.r"))
+#| output: false
+
+sapply(list.files(here("R/Visualization/"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation/"), full.names = TRUE), source)
 ```
 
 ```{r}
@@ -143,19 +139,25 @@ phyto_pca <- phyto_commu |>
 ```
 
 ```{r}
+#| fig-cap: PCA of the Hellinger-transformed phytoplankton community
+
+plot_pca(
+  phyto_pca,
+  phyto_commu,
+  "Month",
+  lubridate::month,
+  label = TRUE,
+  locale = "en_US"
+)
+```
+
+```{r}
+#| fig-cap: First 12 PCA axes of the Hellinger-transformed phytoplankton community
+
 plot_pca_axes(phyto_pca, phyto_commu, n = 12, expl_var = TRUE)
 ```
 
 ## Relationships with diversity
-
-```{r}
-plot_relationship(
-  compute_diversity_metrics(phyto_commu)$S,
-  extract_pca_data(phyto_pca)$sites_scores$PC8,
-  "S",
-  "PC1"
-)
-```
 
 ```{r}
 PC_div <- extract_pca_data(phyto_pca)$sites_scores |>
@@ -168,27 +170,35 @@ PC_div <- extract_pca_data(phyto_pca)$sites_scores |>
 ```
 
 ```{r}
+#| fig-cap: Relationships between the first 12 axes of the PCA and taxonomic richness for the Hellinger-transformed phytoplankton community
+
 PC_div |>
-  pivot_longer(PC1:PC10, names_to = "PC", values_to = "value") |>
-  ggplot(aes(x = richness, y = value, color = as.factor(year(date)))) +
+  pivot_longer(PC1:PC12, names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = value, y = richness, color = as.factor(year(date)))) +
   geom_point() +
-  geom_jitter(width = 0.5, height = 0.01) +
+  geom_jitter(width = 0.01, height = 0.5) +
   scale_color_viridis_d() +
-  facet_wrap(~factor(PC, levels = paste0("PC", 1:10))) +
-  theme_bw()
+  facet_wrap(~factor(PC, levels = paste0("PC", 1:12))) +
+  labs(x = "Value", y = "Taxonomic richness", color = "Year") +
+  theme_timeseries() +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
 ```
 
 ```{r}
+#| fig-cap: Evolution of the taxonomic richness (all taxonomic levels combined) of the phytoplankton community
+
 compute_diversity_metrics(phyto_commu) |>
   mutate(date = phyto_commu$date) |>
   ggplot(aes(x = date, y = S)) +
   geom_line() +
-  theme_bw()
+  theme_timeseries()
 ```
 
 ## Remove first two axes
 
 ```{r}
+#| fig-cap: "PCA of the Hellinger-transformed phytoplankton community data obtained by inverting the whole-community PCA without its two first axes (PC1 : bloom/non-bloom and PC2 : seasonality)"
+
 invert_pca(
   phyto_pca,
   phyto_commu[-1],
@@ -196,7 +206,8 @@ invert_pca(
 ) |>
   decostand("hellinger") |>
   rda() |>
-  plot_pca(phyto_commu, "Year", lubridate::year)
+  plot_pca(phyto_commu, "Year", lubridate::year) +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
 ```
 
 We can make an RDA with this new community table.
@@ -257,13 +268,17 @@ phyto_rda <- rda_missing_data(phyto_pca_reduced, wimereux_env_rda)
 ```
 
 ```{r}
+#| fig-cap: "RDA of the monthly-meaned Hellinger-transformed phytoplankton community data obtained by inverting the whole-community PCA without its two first axes (PC1 : bloom/non-bloom and PC2 : seasonality), explained by the monthly-meaned environmental data from the Wimereux SOMLIT momnitoring program."
+
 plot_rda(
   phyto_rda[[1]],
   phyto_rda[[2]],
   "Year",
   lubridate::year,
-  min_goodness = 0.1
-)
+  min_goodness = 0.1,
+  label_size = 3
+) +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
 ```
 
 # Zooplankton
@@ -287,6 +302,14 @@ zoo_pca <- zoo_commu |>
 ```
 
 ```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community without commercial samples
+
+plot_pca(zoo_pca, zoo_commu, "Month", lubridate::month, label = TRUE)
+```
+
+```{r}
+#| fig-cap: First 12 PCA axes of the Hellinger-transformed phytoplankton community without commercial samples
+
 plot_pca_axes(zoo_pca, zoo_commu, n = 12, expl_var = FALSE)
 ```
 
@@ -303,27 +326,35 @@ PC_div <- extract_pca_data(zoo_pca)$sites_scores |>
 ```
 
 ```{r}
+#| fig-cap: "Relationships between the first 12 axes of the PCA and taxonomic richness for the Hellinger-transformed zooplankton community without commercial samples"
+
 PC_div |>
-  pivot_longer(PC1:PC10, names_to = "PC", values_to = "value") |>
-  ggplot(aes(x = equitability, y = value, color = as.factor(year(date)))) +
+  pivot_longer(PC1:PC12, names_to = "PC", values_to = "value") |>
+  ggplot(aes(x = value, y = richness, color = as.factor(year(date)))) +
   geom_point() +
-  geom_jitter(width = 0.5, height = 0.01) +
+  geom_jitter(width = 0.01, height = 0.5) +
   scale_color_viridis_d() +
-  facet_wrap(~factor(PC, levels = paste0("PC", 1:10))) +
-  theme_bw()
+  facet_wrap(~ factor(PC, levels = paste0("PC", 1:12))) +
+  labs(x = "Value", y = "Taxonomic richness", color = "Year") +
+  theme_bw() +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
 ```
 
 ```{r}
+#| fig-cap: "Evolution of the taxonomic richness (all taxonomic levels combined) of the zooplankton community after removing the commercial samples"
+
 compute_diversity_metrics(zoo_commu) |>
   mutate(date = zoo_commu$date) |>
   ggplot(aes(x = date, y = S)) +
   geom_line() +
-  theme_bw()
+  theme_timeseries()
 ```
 
 ## Remove first axis
 
 ```{r}
+#| fig-cap: "PCA of the Hellinger-transformed zooplankton community data obtained by inverting the whole-community PCA (without commercial samples) without its first axis (seasonality)"
+
 invert_pca(
   zoo_pca,
   zoo_commu[-1],
@@ -331,8 +362,10 @@ invert_pca(
 ) |>
   decostand("hellinger") |>
   rda() |>
-  plot_pca(zoo_commu, "Year", lubridate::year)
+  plot_pca(zoo_commu, "Year", lubridate::year) +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
 ```
+
 
 ```{r}
 zoo_pca_reduced <- invert_pca(
@@ -359,13 +392,16 @@ zoo_rda <- zoo_pca_reduced_hellinger |>
 ```
 
 ```{r}
+#| fig-cap: "RDA of the monthly-meaned Hellinger-transformed zooplankton community data obtained by inverting the whole-community PCA (without commercial samples) without its first axis (seasonality), explained by the monthly-meaned environmental data from the Wimereux SOMLIT momnitoring program"
+
 plot_rda(
   zoo_rda[[1]],
   zoo_rda[[2]],
   "Year",
   lubridate::year,
   min_goodness = 0.1
-)
+) +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
 ```
 
 ## Webster method
@@ -384,13 +420,16 @@ zoo_pca_distances <- zoo_pca_reduced_hellinger |>
 ```
 
 ```{r}
+#| fig-cap: Mahalanobis distance computed between the samples that fall within a window of two years before, and two years after each point.
+
 ggplot(zoo_pca_distances, aes(x = date, y = mahalanobis_distance)) +
   geom_line() +
-  theme_bw()
+  labs(x = "Date", y = "Mahalanobis distance") +
+  theme_timeseries()
 ```
 
 ```{r}
-#| fig-cap: First axis of the PCA done on Hellinger-transformed zooplankton data and reconstructed without the first axis (seasonality). The red line indicates the Mahalanobis distance computed between the samples that fall within a window of two years before, and two years after each point.
+#| fig-cap: "First axis of the PCA done on Hellinger-transformed zooplankton data and reconstructed without the first axis (seasonality). The red line indicates the Mahalanobis distance computed between the samples that fall within a window of two years before, and two years after each point."
 
 plot_pca_axes(
   zoo_pca_reduced_hellinger |> select(-date) |> rda(),
@@ -430,18 +469,22 @@ keep_zoo_species <- keep_zoo_species |>
 ```
 
 ```{r}
+#| fig-cap: "Log-transformed abundances of the zooplankton taxa that have less than 99% of zeroes and contribute to more than 0.1% of total abundance. All sampling dates are displayed."
+
 zoo_commu |>
   select(date, keep_zoo_species$taxo_id) |>
   rename(!!! keep_zoo_species |> select(best_taxo, taxo_id) |> deframe()) |>
   pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
   ggplot(aes(x = date, y = log1p(abundance))) +
   geom_line() +
-  # geom_point() +
-  theme_bw() +
-  facet_wrap(vars(taxon))
+  labs(x = "Date", y = "log(abundance + 1)") +
+  facet_wrap(vars(taxon)) +
+  theme_timeseries(breaks = "4 years")
 ```
 
 ```{r}
+#| fig-cap: "Log-transformed abundances of the zooplankton taxa that have less than 99% of zeroes and contribute to more than 0.1% of total abundance. Mean yearly abundances were computed prior to the log transformation."
+
 zoo_commu |>
   select(date, keep_zoo_species$taxo_id) |>
   group_by(year = year(date)) |>
@@ -451,22 +494,25 @@ zoo_commu |>
   ggplot(aes(x = year, y = log1p(abundance))) +
   geom_line() +
   geom_point() +
-  theme_bw() +
-  facet_wrap(vars(taxon), scales = "free_y")
+  labs(x = "Date", y = "log(abundance + 1)") +
+  facet_wrap(vars(taxon), scales = "free_y") +
+  theme_timeseries(breaks = "4 years")
 ```
 
 After removing first PCA axis :
 
 ```{r}
+#| fig-cap: "Log-transformed abundances of the zooplankton taxa that have less than 99% of zeroes and contribute to more than 0.1% of total abundance. Abundances were obtained from the zooplankton community reconstructed without PC1."
+
 zoo_pca_reduced |>
   select(date, keep_zoo_species$taxo_id) |>
   rename(!!! keep_zoo_species |> select(best_taxo, taxo_id) |> deframe()) |>
   pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
   ggplot(aes(x = date, y = log1p(abundance))) +
   geom_line() +
-  # geom_point() +
-  theme_bw() +
-  facet_wrap(vars(taxon), scales = "free_y")
+  labs(x = "Date", y = "log(abundance + 1)") +
+  facet_wrap(vars(taxon), scales = "free_y") +
+  theme_timeseries(breaks = "4 years")
 ```
 
 # Session info
