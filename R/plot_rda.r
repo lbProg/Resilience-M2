@@ -28,7 +28,7 @@ plot_rda <- function(
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(time_grouping(date, ..., locale = "en_US"))
+        color = as.factor(time_grouping(date, ...))
       )
     ) +
     geom_segment(
