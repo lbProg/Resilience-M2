@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Lucien Bastin">
-<meta name="dcterms.date" content="2026-02-02">
+<meta name="dcterms.date" content="2026-02-05">
 
 <title>Process SOMLIT environmental data</title>
 <style>
@@ -2212,7 +2212,7 @@ vertical-align: -.125em;
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">February 2, 2026</p>
+      <p class="date">February 5, 2026</p>
     </div>
   </div>
   
@@ -2280,10 +2280,11 @@ vertical-align: -.125em;
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(T<span class="sc">:</span>PHEO, <span class="sc">-</span><span class="fu">starts_with</span>(<span class="st">&quot;q&quot;</span>))</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
+<p>There was a methodology change for the measure of pH : since september 7th 2021, it is measured by spectrophotometry. So we need to correct the values before that date by removing 0.2 units.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>wimereux_env_clean <span class="ot">&lt;-</span> wimereux_env_clean <span class="sc">|&gt;</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">mPHCORR =</span> <span class="fu">ifelse</span>(DATE <span class="sc">&lt;=</span> <span class="st">&quot;2021-07-26&quot;</span>, <span class="fu">as.numeric</span>(mPH) <span class="sc">-</span> <span class="fl">0.2</span>, mPH),</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">mPHCORR =</span> <span class="fu">ifelse</span>(DATE <span class="sc">&lt;=</span> <span class="st">&quot;2021-09-07&quot;</span>, <span class="fu">as.numeric</span>(mPH) <span class="sc">-</span> <span class="fl">0.2</span>, mPH),</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">qPHCORR =</span> qPH</span>
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>

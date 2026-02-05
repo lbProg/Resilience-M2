@@ -60,10 +60,12 @@ wimereux_env_clean <- rename_with(
 )
 ```
 
+There was a methodology change for the measure of pH : since september 7th 2021, it is measured by spectrophotometry. So we need to correct the values before that date by removing 0.2 units.
+
 ```{r}
 wimereux_env_clean <- wimereux_env_clean |>
   mutate(
-    mPHCORR = ifelse(DATE <= "2021-07-26", as.numeric(mPH) - 0.2, mPH),
+    mPHCORR = ifelse(DATE <= "2021-09-07", as.numeric(mPH) - 0.2, mPH),
     qPHCORR = qPH
   )
 ```
