@@ -1,5 +1,3 @@
-library(tibble)
-
 extract_pca_data <- function(
   pca,
   scaling = 1,
