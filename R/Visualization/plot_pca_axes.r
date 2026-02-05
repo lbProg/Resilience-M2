@@ -12,10 +12,12 @@ plot_pca_axes <- function(pca, commu, n, expl_var = FALSE) {
     pivot_longer(2:(n + 1), names_to = "PC", values_to = "value") |>
     ggplot(aes(x = date, y = value)) +
     geom_line() +
-    scale_x_date(date_breaks = "2 years", date_labels = "%y") +
+    scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
     facet_wrap(
       ~ factor(PC, levels = paste0("PC", 1:n)),
       labeller = ifelse(expl_var, axis_labeller, "label_value")
     ) +
-    theme_bw()
+    labs(x = "Date", y = "Value") +
+    theme_bw() +
+    theme(axis.text.x = element_text(angle = 80, vjust = 0.5))
 }
