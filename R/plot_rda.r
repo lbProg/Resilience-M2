@@ -81,5 +81,5 @@ plot_rda <- function(
     ) +
     scale_color_viridis_d() +
     labs(color = time) +
-    theme_test()
+    theme_classic()
 }
