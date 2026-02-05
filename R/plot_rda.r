@@ -6,6 +6,7 @@ plot_rda <- function(
   ax_1 = "RDA1",
   ax_2 = "RDA2",
   min_goodness = 0,
+  label_size = 3,
   ...
 ) {
   rda_data <- extract_rda_data(
@@ -27,7 +28,7 @@ plot_rda <- function(
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(time_grouping(date, ...))
+        color = as.factor(time_grouping(date, ..., locale = "en_US"))
       )
     ) +
     geom_segment(
@@ -58,12 +59,13 @@ plot_rda <- function(
       data = rda_data$species_scores,
       aes(x = !!sym(ax_1), y = !!sym(ax_2), label = best_taxo),
       color = "red",
-      size = 3
+      size = label_size
     ) +
     geom_label_repel(
       data = rda_data$env_scores,
       aes(x = !!sym(ax_1), y = !!sym(ax_2), label = rownames(rda_data$env_scores)),
-      color = "blue"
+      color = "blue",
+      size = label_size
     ) +
     labs(
       x = paste0(ax_1, " (", rda_data$var_perc[1], "%)"),

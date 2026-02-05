@@ -26,7 +26,7 @@ plot_pca <- function(
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(time_grouping(date, ...))
+        color = as.factor(time_grouping(date, ..., locale = "en_US"))
       ),
       size = 2
     ) +
