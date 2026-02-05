@@ -39,8 +39,7 @@ conflicted::conflicts_prefer(
 ## Functions
 
 ```{r}
-source(here("R/make_community_table.r"))
-source(here("R/clean_gravelines_data.r"))
+sapply(list.files(here("R/Computation/"), full.names = TRUE), source)
 ```
 
 ## Data
@@ -67,6 +66,22 @@ traits <- traits |>
 ```{r}
 gravelines_zoo <- gravelines_zoo |>
   left_join(traits, by = join_by(taxo_id == aphia_id))
+```
+
+# Export dataframe
+
+```{r}
+zooplankton_lifecycles <- gravelines_zoo |>
+  select(taxo_id, Phylum:Species, lifecycle) |>
+  group_by(taxo_id, Phylum, Class, Order, Family, Genus, Species, lifecycle) |>
+  count()
+```
+
+```{r}
+write.csv(
+  zooplankton_lifecycles,
+  here("Output/Tables/zooplancton_lifecycles_CPR.csv")
+)
 ```
 
 # Session info
