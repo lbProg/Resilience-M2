@@ -458,14 +458,15 @@ zoo_contribution <- compute_taxa_contribution(make_community_table(
 
 ```{r}
 keep_zoo_species <- zoo_contribution |>
-  filter(percent_zero < 99 & percent_abund > 0.1) |>
+  filter(percent_zero < 95 & percent_abund > 0.01) |>
   select(taxo_id)
 ```
 
 ```{r}
 keep_zoo_species <- keep_zoo_species |>
   as.data.frame() |>
-  left_join(best_taxo, by = join_by(taxo_id == id))
+  left_join(best_taxo, by = join_by(taxo_id == id)) |>
+  mutate(unique_name = paste0(best_taxo, " (", taxo_id, ")"))
 ```
 
 ```{r}
@@ -473,7 +474,7 @@ keep_zoo_species <- keep_zoo_species |>
 
 zoo_commu |>
   select(date, keep_zoo_species$taxo_id) |>
-  rename(!!! keep_zoo_species |> select(best_taxo, taxo_id) |> deframe()) |>
+  rename(!!! keep_zoo_species |> select(unique_name, taxo_id) |> deframe()) |>
   pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
   ggplot(aes(x = date, y = log1p(abundance))) +
   geom_line() +
@@ -489,7 +490,7 @@ zoo_commu |>
   select(date, keep_zoo_species$taxo_id) |>
   group_by(year = year(date)) |>
   summarize_all(mean) |>
-  rename(!!! keep_zoo_species |> select(best_taxo, taxo_id) |> deframe()) |>
+  rename(!!! keep_zoo_species |> select(unique_name, taxo_id) |> deframe()) |>
   pivot_longer(-c(year, date), names_to = "taxon", values_to = "abundance") |>
   ggplot(aes(x = year, y = log1p(abundance))) +
   geom_line() +
@@ -506,13 +507,64 @@ After removing first PCA axis :
 
 zoo_pca_reduced |>
   select(date, keep_zoo_species$taxo_id) |>
-  rename(!!! keep_zoo_species |> select(best_taxo, taxo_id) |> deframe()) |>
+  rename(!!! keep_zoo_species |> select(unique_name, taxo_id) |> deframe()) |>
   pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
   ggplot(aes(x = date, y = log1p(abundance))) +
   geom_line() +
   labs(x = "Date", y = "log(abundance + 1)") +
   facet_wrap(vars(taxon), scales = "free_y") +
   theme_timeseries(breaks = "4 years")
+```
+
+## Remove taxa with long periods of zero abundance
+
+```{r}
+max_zeros <- function(abundances) {
+  seqs <- rle(abundances)
+  max(seqs$lengths[seqs$values == 0]) / length(abundances)
+}
+
+max_zero_proportions <- zoo_commu |>
+  summarize(across(-date, max_zeros)) |>
+  pivot_longer(
+    everything(),
+    names_to = "taxo_id",
+    values_to = "zero_sequence_p"
+  ) |>
+  left_join(best_taxo, by = join_by("taxo_id" == "id")) |>
+  mutate(unique_name = paste0(best_taxo, " (", taxo_id, ")"))
+```
+
+```{r}
+keep_zoo_species_zero_sequences <- max_zero_proportions |>
+  filter(zero_sequence_p <= 0.3)
+```
+
+```{r}
+zoo_commu |>
+  select(date, keep_zoo_species_zero_sequences$taxo_id) |>
+  rename(
+    !!!keep_zoo_species_zero_sequences |>
+      select(unique_name, taxo_id) |>
+      deframe()
+  ) |>
+  pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
+  ggplot(aes(x = date, y = log1p(abundance))) +
+  geom_line() +
+  labs(x = "Date", y = "log(abundance + 1)") +
+  facet_wrap(vars(taxon)) +
+  theme_timeseries(breaks = "4 years")
+```
+
+```{r}
+zoo_zero_seq_pca <-zoo_commu |>
+  select(keep_zoo_species_zero_sequences$taxo_id) |>
+  decostand("hellinger") |>
+  rda()
+```
+
+```{r}
+plot_pca_axes(zoo_zero_seq_pca, zoo_commu, 12)
 ```
 
 # Session info
