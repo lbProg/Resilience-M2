@@ -134,6 +134,17 @@ plot_all_taxa(phyto_commu_named, 114:169)
 plot_all_taxa(phyto_commu_named, 170:218)
 ```
 
+```{r}
+phyto_commu_named |>
+  select(date, all_of(2:57)) |>
+  mutate(month = as.factor(month(date))) |>
+  pivot_longer(-c(date, month), names_to = "taxa", values_to = "abundance") |>
+  ggplot(aes(x = month, y = log1p(abundance))) +
+  geom_boxplot() +
+  facet_wrap(vars(taxa)) +
+  theme_bw()
+```
+
 # Zooplankton
 
 ## Taxa abundances
