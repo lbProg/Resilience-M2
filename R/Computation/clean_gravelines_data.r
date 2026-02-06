@@ -1,6 +1,15 @@
 clean_gravelines_data <- function(df) {
   df |>
-    select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
+    select(
+      SDATE:VALUE,
+      Kingdom,
+      Phylum,
+      Class,
+      Order,
+      Family,
+      Genus,
+      Species
+    ) |>
     rename(
       date = SDATE,
       sample_no = SMPNO,
