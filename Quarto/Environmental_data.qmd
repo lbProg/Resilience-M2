@@ -42,7 +42,7 @@ conflicted::conflicts_prefer(
 ## Functions
 
 ```{r}
-source(here("R/moving_average.r"))
+source(here("R/Computation/moving_average.r"))
 ```
 
 ## Data
@@ -170,6 +170,96 @@ wimereux_env |>
   labs(x = "Month", y = "Mean value", color = "Year") +
   theme_bw()
 ```
+
+# Combining the two
+
+```{r}
+wimereux_station <- wimereux_env |>
+  filter(site == "Point C" & depth == "S")
+```
+
+```{r}
+common_dates <- intersect(
+  floor_date(ymd(gravelines_env$date), "month"),
+  floor_date(ymd(wimereux_station$date), "month")
+)
+```
+
+```{r}
+wimereux_filtered <- wimereux_station |>
+  mutate(month = floor_date(date, "month")) |>
+  filter(month %in% common_dates) |>
+  select(month, parameter, value) |>
+  group_by(parameter) |>
+  mutate(
+    mean = mean(value),
+    sd = sd(value),
+    zscore = abs(value - mean) / sd
+  ) |>
+  filter(zscore < 3) |>
+  group_by(month, parameter) |>
+  summarize(across(value, mean)) |>
+  rename(wimereux = value)
+
+gravelines_filtered <- gravelines_env |>
+  mutate(month = floor_date(date, "month")) |>
+  filter(month %in% common_dates) |>
+  select(month, measure, value) |>
+  group_by(measure) |>
+  mutate(
+    mean = mean(value),
+    sd = sd(value),
+    zscore = abs(value - mean) / sd
+  ) |>
+  filter(zscore < 3) |>
+  group_by(month, measure) |>
+  summarize(across(value, mean)) |>
+  pivot_wider(names_from = measure, values_from = value) |>
+  rename(
+    CHLA = CHLOROA,
+    T = TEMP,
+    S = SALI,
+    O = OXYGENE,
+    SIOH4 = SIOH
+  ) |>
+  pivot_longer(-month, names_to = "parameter", values_to = "gravelines")
+```
+
+```{r}
+combined_env <- gravelines_filtered |>
+  inner_join(wimereux_filtered, by = join_by(month, parameter)) |>
+  na.omit()
+```
+
+```{r}
+combined_env_test <- combined_env |>
+  group_by(parameter) |>
+  summarize(
+    cor = round(cor.test(gravelines, wimereux, method = "pearson")$estimate, 2),
+    pval = formatC(
+      cor.test(gravelines, wimereux, method = "pearson")$p.value,
+      format = "e",
+      digits = 2
+    )
+  ) |>
+  mutate(info_name = paste0(parameter, " (cor = ", cor, ", pval = ", pval, ")"))
+```
+
+```{r}
+combined_env <- combined_env |>
+  left_join(combined_env_test, by = join_by(parameter))
+```
+
+```{r}
+#| fig-cap: "Correlation between the environmental variables at Gravelines and Wimereux. Outliers (z-score >= 3) were removed from the original data, then values were meaned by month for each variable. The correlation estimate and p-value of the Pearson correlation test are displayed for each variable."
+
+ggplot(combined_env, aes(x = (gravelines), y = (wimereux))) +
+  geom_point() +
+  facet_wrap(vars(info_name), scales = "free") +
+  theme_bw()
+```
+
+From Gravelines, we can keep T, chla and NO3. We can confidently use SIOH from Wimereux, and maybe NH4, O, S, PO4 and PHEO.
 
 # Session info
 
