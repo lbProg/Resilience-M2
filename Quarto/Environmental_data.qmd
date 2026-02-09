@@ -26,6 +26,7 @@ library(dplyr)
 library(ggplot2)
 library(here)
 library(lubridate)
+library(missMDA)
 library(tidyr)
 ```
 
@@ -259,7 +260,92 @@ ggplot(combined_env, aes(x = (gravelines), y = (wimereux))) +
   theme_bw()
 ```
 
-From Gravelines, we can keep T, chla and NO3. We can confidently use SIOH from Wimereux, and maybe NH4, O, S, PO4 and PHEO.
+From Gravelines, we can keep T, chla and NO3. We can confidently use SIOH from Wimereux, and maybe NH4, O, S, PO4 and PHEO. We will also use the pH from Wimereux, even if we can't check its correlation with Gravelines (no pH measures).
+
+```{r}
+gravelines_temp <- gravelines_env |>
+  filter(measure %in% c("TEMP", "CHLOROA", "NO3")) |>
+  mutate(date = floor_date(date, "month")) |>
+  group_by(date, measure) |>
+  summarize(across(value, mean)) |>
+  pivot_wider(names_from = "measure", values_from = "value")
+
+wimereux_temp <- wimereux_env |>
+  filter(
+    site == "Point C",
+    depth == "S",
+    parameter %in% c("SIOH4", "NH4", "O", "S", "PO4", "PHEO", "PHCORR")
+  ) |>
+  mutate(date = floor_date(date, "month")) |>
+  group_by(date, parameter) |>
+  summarize(across(value, mean)) |>
+  pivot_wider(names_from = "parameter", values_from = "value")
+```
+
+```{r}
+gravelines_env_full <- gravelines_temp |>
+  left_join(wimereux_temp, by = join_by(date)) |>
+  ungroup()
+```
+
+```{r}
+gravelines_env_full |>
+  pivot_longer(-date, names_to = "variable", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(vars(variable), scales = "free_y") +
+  theme_bw()
+```
+
+PHEO has a lot of missing values (especially before june 2009) and didn't show a strong correlation between Gravelines and Wimereux so be careful with it.
+
+```{r}
+gravelines_env_full |>
+  pivot_longer(-date, names_to = "variable", values_to = "value") |>
+  mutate(month = month(date, label = TRUE, locale = "en_US")) |>
+  ggplot(aes(x = month, y = value)) +
+  geom_boxplot() +
+  facet_wrap(vars(variable), scales = "free_y", nrow = 2) +
+  theme_bw()
+```
+
+# Fill missing data
+
+Percentage of missing data by variable :
+
+```{r}
+gravelines_env_full |>
+  select(-date) |>
+  summarize(across(everything(), ~ sum(is.na(.)) / length(.)) * 100) |>
+  pivot_longer(everything(), names_to = "variable", values_to = "%NA")
+```
+
+```{r}
+nbdim <- estim_ncpPCA(gravelines_env_full[-1])
+```
+
+```{r}
+res.comp <- MIPCA(gravelines_env_full[-1], ncp = nbdim$ncp, nboot = 1000)
+```
+
+```{r}
+#| output: false
+
+imputation_plots <- plot(res.comp)
+```
+
+```{r}
+imputation_plots$PlotIndSupp
+imputation_plots$PlotVar
+```
+
+```{r}
+write.csv(
+  res.comp$res.imputePCA,
+  here("Data/Processed/Gravelines/gravelines_env_imputed.csv")
+)
+```
 
 # Session info
 
