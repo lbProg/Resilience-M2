@@ -6,6 +6,8 @@ Supervisors : Éric Goberville, Philippe Pondaven, Paul Tréguer, Nicolas Djeghr
 
 Contact : lucien.bastin@protonmail.com
 
+A flowchart showing the steps taken for data processing, analysis and results is available [here](flowchart.md).
+
 ## Repository contents
 
 **Data**
