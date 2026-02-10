@@ -6,7 +6,7 @@ flowchart TD
   (Somlit_export_hydro_20260122_115800.csv)"]
   env2["Correct pH by removing 0.2
   units before 2021-09-07"]
-  env3["Keep SOMLIT quality codes 2, 3, 6, 7]
+  env3["Keep SOMLIT quality codes 2, 3, 6, 7"]
   env4["Wimereux environmental data
   (wimereux_env.csv)"]
   env5["Select Point C - surface
