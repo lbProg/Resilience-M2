@@ -7,8 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
-fig-width: 14
-fig-height: 8
+fig-width: 16
+fig-height: 9
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -294,7 +294,7 @@ gravelines_env_full |>
   ggplot(aes(x = date, y = value)) +
   geom_line() +
   geom_point() +
-  facet_wrap(vars(variable), scales = "free_y") +
+  facet_wrap(vars(variable), scales = "free_y", nrow = 2) +
   theme_bw()
 ```
 
@@ -326,13 +326,13 @@ nbdim <- estim_ncpPCA(gravelines_env_full[-1])
 ```
 
 ```{r}
-res.comp <- MIPCA(gravelines_env_full[-1], ncp = nbdim$ncp, nboot = 1000)
+mipca <- MIPCA(gravelines_env_full[-1], ncp = nbdim$ncp, nboot = 1000)
 ```
 
 ```{r}
 #| output: false
 
-imputation_plots <- plot(res.comp)
+imputation_plots <- plot(mipca)
 ```
 
 ```{r}
@@ -340,9 +340,60 @@ imputation_plots$PlotIndSupp
 imputation_plots$PlotVar
 ```
 
+This looks ok, so we can extract the imputed output values and write them to a csv file.
+
+```{r}
+gravelines_env_imputed <- mipca$res.imputePCA |>
+  as.data.frame() |>
+  mutate(date = gravelines_env_full$date)
+```
+
+```{r}
+gravelines_values <- gravelines_env_full |>
+  pivot_longer(-date, names_to = "grav_var", values_to = "imputed")
+```
+
+```{r}
+imputed_values <- gravelines_env_imputed |>
+  pivot_longer(-date, names_to = "variable", values_to = "value")
+```
+
+```{r}
+imputed_values <- imputed_values |>
+  left_join(gravelines_values, by = join_by(date, variable == grav_var)) |>
+  mutate(imputed = is.na(imputed))
+```
+
+```{r}
+imputed_values |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  geom_point(aes(color = imputed)) +
+  scale_color_manual(
+    values = c("TRUE" = "red", "FALSE" = "black"),
+    labels = c("TRUE" = "yes", "FALSE" = "no")
+  ) +
+  facet_wrap(vars(variable), scales = "free_y", nrow = 2) +
+  labs(x = "Date", y = "Value", color = "Imputed value ?") +
+  theme_bw()
+```
+
+Some imputed values are < 0, which makes no sense for concentrations.
+
+```{r}
+gravelines_env_imputed |>
+  pivot_longer(-date, names_to = "variable", values_to = "value") |>
+  mutate(month = month(date, label = TRUE, locale = "en_US")) |>
+  ggplot(aes(x = month, y = value)) +
+  geom_boxplot() +
+  facet_wrap(vars(variable), scales = "free_y", nrow = 2) +
+  labs(x = "Date", y = "Value") +
+  theme_bw()
+```
+
 ```{r}
 write.csv(
-  res.comp$res.imputePCA,
+  gravelines_env_imputed,
   here("Data/Processed/Gravelines/gravelines_env_imputed.csv")
 )
 ```
