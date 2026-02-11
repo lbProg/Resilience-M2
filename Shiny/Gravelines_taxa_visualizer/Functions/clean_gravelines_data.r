@@ -1,0 +1,46 @@
+clean_gravelines_data <- function(df) {
+  df |>
+    select(
+      SDATE:VALUE,
+      Kingdom,
+      Subkingdom,
+      Infrakingdom,
+      Phylum,
+      Subphylum,
+      Infraphylum,
+      Parvphylum,
+      Gigaclass,
+      Superclass,
+      Class,
+      Subclass,
+      Infraclass,
+      Subterclass,
+      Superorder,
+      Order,
+      Suborder,
+      Infraorder,
+      Parvorder,
+      Section,
+      Subsection,
+      Superfamily,
+      Family,
+      Subfamily,
+      Tribe,
+      Genus,
+      Subgenus,
+      Species,
+      Forma
+    ) |>
+    rename(
+      date = SDATE,
+      sample_no = SMPNO,
+      taxo_id = SPECI,
+      unit = MUNIT,
+      quality_flag = VFLAG,
+      value = VALUE
+    ) |>
+    mutate(
+      date = as.Date(as.character(date), format = "%Y%m%d"),
+      taxo_id = as.character(taxo_id)
+    )
+}
