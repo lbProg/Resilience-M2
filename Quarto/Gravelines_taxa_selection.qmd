@@ -55,10 +55,10 @@ plot_all_taxa <- function(commu, columns_range, text_size = 8) {
     select(date, order(colnames(commu))) |>
     select(date, all_of(columns_range)) |>
     pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
-    ggplot(aes(x = date, y = log1p(abundance))) +
+    ggplot(aes(x = date, y = abundance**(1 / 4))) +
     # geom_line(linewidth = 0.1) +
     geom_point(size = 0.2) +
-    labs(x = "Date", y = "log(abundance + 1)") +
+    labs(x = "Date", y = "quadratic root abundance") +
     facet_wrap(vars(taxon)) +
     theme_timeseries(breaks = "4 years") +
     theme(strip.text = element_text(size = text_size))
@@ -134,17 +134,6 @@ plot_all_taxa(phyto_commu_named, 114:169)
 plot_all_taxa(phyto_commu_named, 170:218)
 ```
 
-```{r}
-phyto_commu_named |>
-  select(date, all_of(2:57)) |>
-  mutate(month = as.factor(month(date))) |>
-  pivot_longer(-c(date, month), names_to = "taxa", values_to = "abundance") |>
-  ggplot(aes(x = month, y = log1p(abundance))) +
-  geom_boxplot() +
-  facet_wrap(vars(taxa)) +
-  theme_bw()
-```
-
 # Zooplankton
 
 ## Taxa abundances
@@ -176,6 +165,12 @@ plot_all_taxa(zoo_commu_named, 2:57)
 plot_all_taxa(zoo_commu_named, 58:113)
 plot_all_taxa(zoo_commu_named, 114:169)
 plot_all_taxa(zoo_commu_named, 170:218)
+```
+
+# Group by genus
+
+```{r}
+
 ```
 
 # Session info
