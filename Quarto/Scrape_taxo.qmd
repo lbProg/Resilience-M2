@@ -1,5 +1,5 @@
 ---
-title: Dataframe processing before analyses
+title: Scrape taxonomic info from WORMS id codes
 author: Lucien Bastin
 date: today
 format: html
@@ -80,7 +80,10 @@ get_taxo_from_id <- function(id) {
 ```
 
 ```{r}
-id_to_taxo <- cbind(id_to_taxo, rbindlist(apply(id_to_taxo, 1, get_taxo_from_id), fill = TRUE))
+id_to_taxo <- cbind(
+  id_to_taxo,
+  rbindlist(apply(id_to_taxo, 1, get_taxo_from_id), fill = TRUE)
+)
 ```
 
 Now we can add this information back into the datasets.
