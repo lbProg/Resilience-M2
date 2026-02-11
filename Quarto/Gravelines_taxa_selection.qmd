@@ -91,13 +91,20 @@ best_taxo <- data.frame(
     multiple = "first"
   ) |>
   rowwise() |>
-  mutate(best_taxo = {
-    vals <- c_across(Kingdom:Species)
-    non_na_vals <- vals[!is.na(vals)]
-    if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
-  }) |>
+  mutate(
+    best_taxo = {
+      vals <- c_across(Kingdom:Species)
+      non_na_vals <- vals[!is.na(vals)]
+      if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
+    },
+    best_taxo_genus = {
+      vals <- c_across(Kingdom:Genus)
+      non_na_vals <- vals[!is.na(vals)]
+      if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
+    }
+  ) |>
   ungroup() |>
-  select(id, best_taxo) |>
+  select(id, best_taxo, best_taxo_genus) |>
   mutate(unique_name = paste0(best_taxo, " (", id, ")"))
 ```
 
@@ -169,8 +176,45 @@ plot_all_taxa(zoo_commu_named, 170:218)
 
 # Group by genus
 
-```{r}
+## Phytoplankton
 
+```{r}
+phyto_commu_genus <- phyto |>
+  left_join(best_taxo, by = join_by(taxo_id == id)) |>
+  make_community_table("best_taxo_genus")
+```
+
+Let's look at the abundances of all zooplankton taxa through time.
+
+```{r}
+#| lightbox:
+#|   group: phyto_genus
+#| layout-nrow: 3
+
+plot_all_taxa(phyto_commu_genus, 2:57)
+plot_all_taxa(phyto_commu_genus, 58:113)
+plot_all_taxa(phyto_commu_genus, 114:137)
+```
+
+## Zooplankton
+
+```{r}
+zoo_commu_genus <- zoo |>
+  left_join(best_taxo, by = join_by(taxo_id == id)) |>
+  make_community_table("best_taxo_genus")
+```
+
+Let's look at the abundances of all zooplankton taxa through time.
+
+```{r}
+#| lightbox:
+#|   group: zoo_genus
+#| layout-nrow: 4
+
+plot_all_taxa(zoo_commu_genus, 2:57)
+plot_all_taxa(zoo_commu_genus, 58:113)
+plot_all_taxa(zoo_commu_genus, 114:169)
+plot_all_taxa(zoo_commu_genus, 170:187)
 ```
 
 # Session info
