@@ -80,14 +80,18 @@ ui <- page_fluid(
           display: grid;
           grid-template-rows: repeat(25, auto);
           grid-auto-flow: column;
-          height: 550px;
+          height: 480;
           font-size: 11px;
         }
         #taxa_phyto .checkbox-inline {
           margin: 0 !important;
         }"
       ),
-      actionButton("deselect_all_phyto", label = "Deselect All"),
+      layout_columns(
+        actionButton("deselect_all_phyto", label = "Deselect All"),
+        checkboxInput("display_phyto_sum", "Display sum of abundances"),
+        numericInput("phyto_y_max", "y max", NA, width = "50%")
+      ),
       plotOutput("phyto_plot")
     ),
     nav_panel(
@@ -104,14 +108,18 @@ ui <- page_fluid(
           display: grid;
           grid-template-rows: repeat(25, auto);
           grid-auto-flow: column;
-          height: 550px;
+          height: 410px;
           font-size: 11px;
         }
         #taxa_zoo .checkbox-inline {
           margin: 0 !important;
         }"
       ),
-      actionButton("deselect_all_zoo", label = "Deselect All"),
+      layout_columns(
+        actionButton("deselect_all_zoo", label = "Deselect All"),
+        checkboxInput("display_zoo_sum", "Display sum of abundances"),
+        numericInput("zoo_y_max", "y max", NA, width = "50%")
+      ),
       plotOutput("zoo_plot")
     )
   ),
@@ -121,28 +129,46 @@ server <- function(input, output, session) {
   columns_phyto <- reactive(phyto_commu_named |> select(date, input$taxa_phyto))
   columns_zoo <- reactive(zoo_commu_named |> select(date, input$taxa_zoo))
 
-  plot_data <- reactive({})
+  phyto_sum <- reactive({
+    if (input$display_phyto_sum) {
+      geom_line(aes(y = sum**(1 / 4)))
+    } else {
+      geom_blank()
+    }
+  })
 
   output$phyto_plot <- renderPlot({
     columns_phyto() |>
-      pivot_longer(-date, names_to = "taxa", values_to = "val") |>
-      ggplot(aes(x = date, y = val**(1 / 4), color = taxa, alpha = val == 0)) +
-      geom_point() +
-      scale_alpha_manual(values = c(1, 0)) +
+      mutate(sum = rowSums(across(-date))) |>
+      pivot_longer(-c(date, sum), names_to = "taxa", values_to = "val") |>
+      filter(val > 0) |>
+      ggplot(aes(x = date)) +
+      phyto_sum() +
+      geom_point(aes(y = val**(1 / 4), color = taxa)) +
+      scale_y_continuous(limits = c(0, input$phyto_y_max)) +
       labs(color = "Taxa --------------------------------------------------") +
-      theme_timeseries(breaks = "1 year") +
-      guides(alpha = FALSE)
+      theme_timeseries(breaks = "1 year")
+  })
+
+  zoo_sum <- reactive({
+    if (input$display_zoo_sum) {
+      geom_line(aes(y = sum**(1 / 4)))
+    } else {
+      geom_blank()
+    }
   })
 
   output$zoo_plot <- renderPlot({
     columns_zoo() |>
-      pivot_longer(-date, names_to = "taxa", values_to = "val") |>
-      ggplot(aes(x = date, y = val**(1 / 4), color = taxa, alpha = val == 0)) +
-      geom_point() +
-      scale_alpha_manual(values = c(1, 0)) +
+      mutate(sum = rowSums(across(-date))) |>
+      pivot_longer(-c(date, sum), names_to = "taxa", values_to = "val") |>
+      filter(val > 0) |>
+      ggplot(aes(x = date)) +
+      zoo_sum() +
+      geom_point(aes(y = val**(1 / 4), color = taxa)) +
+      scale_y_continuous(limits = c(0, input$zoo_y_max)) +
       labs(color = "Taxa --------------------------------------------------") +
-      theme_timeseries(breaks = "1 year") +
-      guides(alpha = FALSE)
+      theme_timeseries(breaks = "1 year")
   })
 
   observeEvent(
