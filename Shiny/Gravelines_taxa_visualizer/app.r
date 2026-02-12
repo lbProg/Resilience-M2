@@ -146,7 +146,11 @@ server <- function(input, output, session) {
       phyto_sum() +
       geom_point(aes(y = val**(1 / 4), color = taxa)) +
       scale_y_continuous(limits = c(0, input$phyto_y_max)) +
-      labs(color = "Taxa --------------------------------------------------") +
+      labs(
+        x = "Date",
+        y = "Abundance^(1/4)",
+        color = "Taxa --------------------------------------------------"
+      ) +
       theme_timeseries(breaks = "1 year")
   })
 
@@ -167,7 +171,11 @@ server <- function(input, output, session) {
       zoo_sum() +
       geom_point(aes(y = val**(1 / 4), color = taxa)) +
       scale_y_continuous(limits = c(0, input$zoo_y_max)) +
-      labs(color = "Taxa --------------------------------------------------") +
+      labs(
+        x = "Date",
+        y = "Abundance^(1/4)",
+        color = "Taxa --------------------------------------------------"
+      ) +
       theme_timeseries(breaks = "1 year")
   })
 
