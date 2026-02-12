@@ -1,5 +1,5 @@
-clean_gravelines_data <- function(df) {
-  df |>
+clean_gravelines_data <- function(df, complete_taxo = FALSE) {
+  df <- df |>
     select(
       SDATE:VALUE,
       Kingdom,
@@ -43,4 +43,11 @@ clean_gravelines_data <- function(df) {
       date = as.Date(as.character(date), format = "%Y%m%d"),
       taxo_id = as.character(taxo_id)
     )
+  
+  if (!complete_taxo) {
+    df <- df |>
+      select(date:value, Kingdom, Phylum, Class, Order, Family, Genus, Species)
+  }
+
+  df
 }

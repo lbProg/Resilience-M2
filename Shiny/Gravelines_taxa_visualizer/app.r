@@ -10,8 +10,8 @@ sapply(list.files("./Functions", full.names = TRUE), source)
 
 phyto <- read.csv("./Data/gravelines_phyto.csv")
 zoo <- read.csv("./Data/gravelines_zoo.csv")
-phyto <- clean_gravelines_data(phyto)
-zoo <- clean_gravelines_data(zoo)
+phyto <- clean_gravelines_data(phyto, complete_taxo = TRUE)
+zoo <- clean_gravelines_data(zoo, complete_taxo = TRUE)
 
 best_taxo <- data.frame(
   id = unique(c(phyto$taxo_id, zoo$taxo_id))
