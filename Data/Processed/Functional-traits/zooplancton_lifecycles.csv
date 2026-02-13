@@ -1,219 +1,219 @@
-taxo_id,Phylum,Class,Order,Family,Genus,Species,lifecycle_CPR,lifecycle,,
-882,Annelida,NA,NA,NA,NA,NA,NA,Meroplanktonic,,
-130272,Annelida,Polychaeta,NA,Magelonidae,Magelona,Magelona papillicornis,NA,Meroplanktonic,,
-914,Annelida,Polychaeta,NA,Magelonidae,NA,NA,NA,Meroplanktonic,,
-883,Annelida,Polychaeta,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic,,
-938,Annelida,Polychaeta,Phyllodocida,Aphroditidae,NA,NA,NA,Meroplanktonic,,
-130769,Annelida,Polychaeta,Phyllodocida,Polynoidae,Harmothoe,Harmothoe imbricata,NA,Meroplanktonic,,
-238194,Annelida,Polychaeta,Phyllodocida,Syllidae,Myrianida,Myrianida edwarsi,NA,Meroplanktonic,,
-129659,Annelida,Polychaeta,Phyllodocida,Syllidae,Myrianida,NA,NA,Meroplanktonic,,
-948,Annelida,Polychaeta,Phyllodocida,Syllidae,NA,NA,NA,Meroplanktonic,,
-985,Annelida,Polychaeta,Sabellida,Sabellidae,NA,NA,NA,Meroplanktonic,,
-913,Annelida,Polychaeta,Spionida,Spionidae,NA,NA,NA,Meroplanktonic,,
-131141,Annelida,Polychaeta,Spionida,Spionidae,Polydora,Polydora ciliata,NA,Meroplanktonic,,
-152367,Annelida,Polychaeta,Terebellida,Pectinariidae,Lagis,Lagis koreni,NA,Meroplanktonic,,
-131495,Annelida,Polychaeta,Terebellida,Terebellidae,Lanice,Lanice conchilega,NA,Meroplanktonic,,
-106272,Arthropoda,Branchiopoda,Ctenopoda,Sididae,Penilia,Penilia avirostris,Holoplanktonic,Holoplanktonic,,
-106273,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Evadne,Evadne nordmanni,NA,Holoplanktonic,,
-106267,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Evadne,NA,Holoplanktonic,Holoplanktonic,,
-106264,Arthropoda,Branchiopoda,Onychopoda,Podonidae,NA,NA,NA,Holoplanktonic,,
-247981,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Pleopis,Pleopis polyphemoides,NA,Holoplanktonic,,
-106276,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Podon,Podon intermedius,NA,Holoplanktonic,,
-106277,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Podon,Podon leuckartii,NA,Holoplanktonic,,
-104251,Arthropoda,Copepoda,Calanoida,Acartiidae,Acartia,Acartia clausi,NA,Holoplanktonic,,
-104253,Arthropoda,Copepoda,Calanoida,Acartiidae,Acartia,Acartia discaudata,NA,Holoplanktonic,,
-104108,Arthropoda,Copepoda,Calanoida,Acartiidae,Acartia,NA,Holoplanktonic,Holoplanktonic,,
-104264,Arthropoda,Copepoda,Calanoida,Acartiidae,Paracartia,Paracartia grani,NA,Holoplanktonic,,
-104466,Arthropoda,Copepoda,Calanoida,Calanidae,Calanus,Calanus helgolandicus,Holoplanktonic,Holoplanktonic,,
-104152,Arthropoda,Copepoda,Calanoida,Calanidae,Calanus,NA,Holoplanktonic,Holoplanktonic,,
-104496,Arthropoda,Copepoda,Calanoida,Centropagidae,Centropages,Centropages hamatus,Holoplanktonic,Holoplanktonic,,
-104499,Arthropoda,Copepoda,Calanoida,Centropagidae,Centropages,Centropages typicus,Holoplanktonic,Holoplanktonic,,
-104159,Arthropoda,Copepoda,Calanoida,Centropagidae,Centropages,NA,Holoplanktonic,Holoplanktonic,,
-104501,Arthropoda,Copepoda,Calanoida,Centropagidae,Isias,Isias clavipes,Holoplanktonic,Holoplanktonic,,
-104165,Arthropoda,Copepoda,Calanoida,Clausocalanidae,Pseudocalanus,NA,Holoplanktonic,Holoplanktonic,,
-104515,Arthropoda,Copepoda,Calanoida,Clausocalanidae,Pseudocalanus,Pseudocalanus elongatus,NA,Holoplanktonic,,
-1100,Arthropoda,Copepoda,Calanoida,NA,NA,NA,Holoplanktonic,Holoplanktonic,,
-104196,Arthropoda,Copepoda,Calanoida,Paracalanidae,Paracalanus,NA,Holoplanktonic,Holoplanktonic,,
-104685,Arthropoda,Copepoda,Calanoida,Paracalanidae,Paracalanus,Paracalanus parvus,NA,Holoplanktonic,,
-104686,Arthropoda,Copepoda,Calanoida,Parapontellidae,Parapontella,Parapontella brevicornis,Holoplanktonic,Holoplanktonic,,
-104736,Arthropoda,Copepoda,Calanoida,Pontellidae,Labidocera,Labidocera wollastoni,Holoplanktonic,Holoplanktonic,,
-104208,Arthropoda,Copepoda,Calanoida,Pontellidae,Labidocera,NA,Holoplanktonic,Holoplanktonic,,
-360352,Arthropoda,Copepoda,Calanoida,Pseudodiaptomidae,Pseudodiaptomus,Pseudodiaptomus marinus,NA,Holoplanktonic,,
-104239,Arthropoda,Copepoda,Calanoida,Stephidae,Stephos,NA,NA,Holoplanktonic,,
-104869,Arthropoda,Copepoda,Calanoida,Stephidae,Stephos,Stephos minor,NA,Holoplanktonic,,
-104872,Arthropoda,Copepoda,Calanoida,Temoridae,Eurytemora,Eurytemora affinis,NA,Holoplanktonic,,
-104241,Arthropoda,Copepoda,Calanoida,Temoridae,Temora,NA,NA,Holoplanktonic,,
-104878,Arthropoda,Copepoda,Calanoida,Temoridae,Temora,Temora longicornis,Holoplanktonic,Holoplanktonic,,
-115403,Arthropoda,Copepoda,Canuelloida,Longipediidae,Longipedia,NA,NA,Holoplanktonic,,
-128567,Arthropoda,Copepoda,Cyclopoida,Clausidiidae,NA,NA,NA,Holoplanktonic,,
-128634,Arthropoda,Copepoda,Cyclopoida,Corycaeidae,Corycaeus,NA,Holoplanktonic,Holoplanktonic,,
-128805,Arthropoda,Copepoda,Cyclopoida,Corycaeidae,Ditrichocorycaeus,Ditrichocorycaeus anglicus,NA,Holoplanktonic,,
-1101,Arthropoda,Copepoda,Cyclopoida,NA,NA,NA,NA,Holoplanktonic,,
-106485,Arthropoda,Copepoda,Cyclopoida,Oithonidae,Oithona,NA,Holoplanktonic,Holoplanktonic,,
-106651,Arthropoda,Copepoda,Cyclopoida,Oithonidae,Oithona,Oithona nana,NA,Holoplanktonic,,
-106656,Arthropoda,Copepoda,Cyclopoida,Oithonidae,Oithona,Oithona similis,NA,Holoplanktonic,,
-128690,Arthropoda,Copepoda,Cyclopoida,Oncaeidae,Oncaea,NA,Holoplanktonic,Holoplanktonic,,
-128957,Arthropoda,Copepoda,Cyclopoida,Oncaeidae,Triconia,Triconia conifera,NA,Holoplanktonic,,
-360987,Arthropoda,Copepoda,Cyclopoida,Smirnovipinidae,Cyclopinoides,Cyclopinoides dilatata,NA,Holoplanktonic,,
-106538,Arthropoda,Copepoda,Cyclopoida,Smirnovipinidae,Cyclopinoides,Cyclopinoides littoralis,NA,Holoplanktonic,,
-115349,Arthropoda,Copepoda,Harpacticoida,Harpacticidae,Harpacticus,NA,NA,Holoplanktonic,,
-115351,Arthropoda,Copepoda,Harpacticoida,Harpacticidae,Tigriopus,NA,NA,Benthic,,
-115352,Arthropoda,Copepoda,Harpacticoida,Harpacticidae,Zaus,NA,NA,Benthic,,
-115374,Arthropoda,Copepoda,Harpacticoida,Laophontidae,Laophonte,NA,NA,Benthic,,
-116327,Arthropoda,Copepoda,Harpacticoida,Laophontopsidae,Laophontopsis,Laophontopsis lamellifera,NA,Benthic,,
-1102,Arthropoda,Copepoda,Harpacticoida,NA,NA,NA,NA,Benthic,,
-115427,Arthropoda,Copepoda,Harpacticoida,Peltidiidae,Alteutha,NA,Benthic,Benthic,,
-116162,Arthropoda,Copepoda,Harpacticoida,Tachidiidae,Euterpina,Euterpina acutifrons,Holoplanktonic,Holoplanktonic,,
-116498,Arthropoda,Copepoda,Harpacticoida,Tachidiidae,Microarthridion,Microarthridion littorale,NA,Benthic,,
-115181,Arthropoda,Copepoda,Harpacticoida,Thalestridae,NA,NA,NA,Benthic,,
-115183,Arthropoda,Copepoda,Harpacticoida,Tisbidae,NA,NA,NA,Benthic,,
-115480,Arthropoda,Copepoda,Harpacticoida,Tisbidae,Sacodiscus,NA,NA,Benthic,,
-119804,Arthropoda,Copepoda,Monstrilloida,Monstrillidae,Monstrilla,Monstrilla longicornis,NA,Holoplanktonic,,
-119780,Arthropoda,Copepoda,Monstrilloida,Monstrillidae,Monstrilla,NA,NA,Holoplanktonic,,
-1106,Arthropoda,Copepoda,Monstrilloida,NA,NA,NA,Meroplanktonic,Holoplanktonic,,
-1080,Arthropoda,Copepoda,NA,NA,NA,NA,NA,Meroplanktonic,,
-128558,Arthropoda,Copepoda,Platycopioida,Platycopiidae,Platycopia,Platycopia perplexa,NA,Holoplanktonic,,
-135754,Arthropoda,Copepoda,Siphonostomatoida,Caligidae,Caligus,Caligus elongatus,NA,Holoplanktonic,,
-135566,Arthropoda,Copepoda,Siphonostomatoida,Caligidae,Caligus,NA,NA,Holoplanktonic,,
-135513,Arthropoda,Copepoda,Siphonostomatoida,Caligidae,NA,NA,NA,Holoplanktonic,,
-135645,Arthropoda,Copepoda,Siphonostomatoida,Pennellidae,Lernaeocera,NA,NA,Holoplanktonic,,
-101497,Arthropoda,Malacostraca,Amphipoda,Atylidae,Atylus,NA,NA,Benthic,,
-102139,Arthropoda,Malacostraca,Amphipoda,Atylidae,Nototropis,Nototropis falcatus,NA,Benthic,,
-488966,Arthropoda,Malacostraca,Amphipoda,Atylidae,Nototropis,Nototropis swammerdamei,NA,Benthic,,
-101742,Arthropoda,Malacostraca,Amphipoda,Bathyporeiidae,Bathyporeia,NA,NA,Benthic,,
-101361,Arthropoda,Malacostraca,Amphipoda,Caprellidae,NA,NA,NA,Benthic,,
-101489,Arthropoda,Malacostraca,Amphipoda,Corophiidae,Corophium,NA,NA,Benthic,,
-148603,Arthropoda,Malacostraca,Amphipoda,Corophiidae,Monocorophium,Monocorophium sextonae,NA,Benthic,,
-102412,Arthropoda,Malacostraca,Amphipoda,Ischyroceridae,Ischyrocerus,Ischyrocerus anguipes,NA,Benthic,,
-101569,Arthropoda,Malacostraca,Amphipoda,Ischyroceridae,Ischyrocerus,NA,NA,Benthic,,
-1135,Arthropoda,Malacostraca,Amphipoda,NA,NA,NA,NA,Benthic,,
-1207,Arthropoda,Malacostraca,Amphipoda,NA,NA,NA,Benthic,Benthic,,
-1137,Arthropoda,Malacostraca,Cumacea,NA,NA,NA,Benthic,Benthic,,
-110427,Arthropoda,Malacostraca,Cumacea,Pseudocumatidae,Pseudocuma,NA,NA,Benthic,,
-107486,Arthropoda,Malacostraca,Decapoda,Alpheidae,Athanas,Athanas nitescens,NA,Meroplanktonic,,
-107273,Arthropoda,Malacostraca,Decapoda,Atelecyclidae,Atelecyclus,Atelecyclus rotundatus,NA,Meroplanktonic,,
-238027,Arthropoda,Malacostraca,Decapoda,Callianassidae,Pestarella,Pestarella tyrrhena,NA,Meroplanktonic,,
-107381,Arthropoda,Malacostraca,Decapoda,Carcinidae,Carcinus,Carcinus maenas,NA,Meroplanktonic,,
-107400,Arthropoda,Malacostraca,Decapoda,Carcinidae,Portumnus,Portumnus latipes,NA,Meroplanktonic,,
-107277,Arthropoda,Malacostraca,Decapoda,Corystidae,Corystes,Corystes cassivelaunus,NA,Meroplanktonic,,
-107551,Arthropoda,Malacostraca,Decapoda,Crangonidae,Crangon,Crangon allmanni,NA,Meroplanktonic,,
-107552,Arthropoda,Malacostraca,Decapoda,Crangonidae,Crangon,Crangon crangon,NA,Meroplanktonic,,
-106782,Arthropoda,Malacostraca,Decapoda,Crangonidae,NA,NA,NA,Meroplanktonic,,
-107562,Arthropoda,Malacostraca,Decapoda,Crangonidae,Philocheras,Philocheras trispinosus,NA,Meroplanktonic,,
-107199,Arthropoda,Malacostraca,Decapoda,Diogenidae,Diogenes,Diogenes pugilator,NA,Meroplanktonic,,
-106736,Arthropoda,Malacostraca,Decapoda,Diogenidae,NA,NA,NA,Meroplanktonic,,
-107154,Arthropoda,Malacostraca,Decapoda,Galatheidae,Galathea,Galathea squamifera,NA,Meroplanktonic,,
-107155,Arthropoda,Malacostraca,Decapoda,Galatheidae,Galathea,Galathea strigosa,NA,Meroplanktonic,,
-106834,Arthropoda,Malacostraca,Decapoda,Galatheidae,Galathea,NA,NA,Meroplanktonic,,
-106733,Arthropoda,Malacostraca,Decapoda,Galatheidae,NA,NA,NA,Meroplanktonic,,
-106777,Arthropoda,Malacostraca,Decapoda,Hippolytidae,NA,NA,NA,Meroplanktonic,,
-107346,Arthropoda,Malacostraca,Decapoda,Inachidae,Macropodia,Macropodia tenuirostris,NA,Meroplanktonic,,
-205077,Arthropoda,Malacostraca,Decapoda,Inachidae,Macropodia,NA,NA,Meroplanktonic,,
-106901,Arthropoda,Malacostraca,Decapoda,Majidae,Eurynome,NA,NA,Meroplanktonic,,
-107347,Arthropoda,Malacostraca,Decapoda,Majidae,Maja,Maja brachydactyla,NA,Meroplanktonic,,
-106671,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic,,
-106673,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic,,
-106674,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic,,
-106677,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic,,
-1130,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,Meroplanktonic,Meroplanktonic,,
-107218,Arthropoda,Malacostraca,Decapoda,Paguridae,Anapagurus,Anapagurus laevis,NA,Meroplanktonic,,
-106738,Arthropoda,Malacostraca,Decapoda,Paguridae,NA,NA,NA,Meroplanktonic,,
-107232,Arthropoda,Malacostraca,Decapoda,Paguridae,Pagurus,Pagurus bernhardus,NA,Meroplanktonic,,
-107418,Arthropoda,Malacostraca,Decapoda,Pilumnidae,Pilumnus,Pilumnus hirtellus,NA,Meroplanktonic,,
-107473,Arthropoda,Malacostraca,Decapoda,Pinnotheridae,Pinnotheres,Pinnotheres pisum,NA,Meroplanktonic,,
-107278,Arthropoda,Malacostraca,Decapoda,Pirimelidae,Pirimela,Pirimela denticulata,NA,Meroplanktonic,,
-106925,Arthropoda,Malacostraca,Decapoda,Polybiidae,Liocarcinus,NA,NA,Meroplanktonic,,
-107398,Arthropoda,Malacostraca,Decapoda,Polybiidae,Necora,Necora puber,NA,Meroplanktonic,,
-106734,Arthropoda,Malacostraca,Decapoda,Porcellanidae,NA,NA,NA,Meroplanktonic,,
-107188,Arthropoda,Malacostraca,Decapoda,Porcellanidae,Pisidia,Pisidia longicornis,NA,Meroplanktonic,,
-107190,Arthropoda,Malacostraca,Decapoda,Porcellanidae,Porcellana,Porcellana platycheles,NA,Meroplanktonic,,
-107054,Arthropoda,Malacostraca,Decapoda,Processidae,Processa,NA,NA,Meroplanktonic,,
-107281,Arthropoda,Malacostraca,Decapoda,Thiidae,Thia,Thia scutellata,NA,Meroplanktonic,,
-107506,Arthropoda,Malacostraca,Decapoda,Thoridae,Eualus,Eualus occultus,NA,Meroplanktonic,,
-106986,Arthropoda,Malacostraca,Decapoda,Thoridae,Eualus,NA,NA,Meroplanktonic,,
-107739,Arthropoda,Malacostraca,Decapoda,Upogebiidae,Upogebia,Upogebia deltaura,NA,Meroplanktonic,,
-118364,Arthropoda,Malacostraca,Isopoda,Janiridae,Jaera,NA,NA,Benthic,,
-1131,Arthropoda,Malacostraca,Isopoda,NA,NA,NA,NA,Holoplanktonic,,
-119950,Arthropoda,Malacostraca,Mysida,Mysidae,Anchialina,Anchialina agilis,NA,Benthic,Benthic,Meroplanktonic
-119859,Arthropoda,Malacostraca,Mysida,Mysidae,Gastrosaccus,NA,NA,Benthic,Benthic,Meroplanktonic
-120072,Arthropoda,Malacostraca,Mysida,Mysidae,Mesopodopsis,Mesopodopsis slabberi,NA,Benthic,Benthic,Meroplanktonic
-120136,Arthropoda,Malacostraca,Mysida,Mysidae,Neomysis,Neomysis integer,NA,Benthic,Benthic,Meroplanktonic
-119892,Arthropoda,Malacostraca,Mysida,Mysidae,Paramysis,NA,NA,Benthic,Benthic,Meroplanktonic
-119905,Arthropoda,Malacostraca,Mysida,Mysidae,Schistomysis,NA,NA,Benthic,Benthic,Meroplanktonic
-120206,Arthropoda,Malacostraca,Mysida,Mysidae,Schistomysis,Schistomysis spiritus,NA,Benthic,Benthic,Meroplanktonic
-149668,Arthropoda,Malacostraca,Mysida,NA,NA,NA,Holoplanktonic,Benthic,Benthic,Meroplanktonic
-136135,Arthropoda,Malacostraca,Stomatopoda,Squillidae,Rissoides,Rissoides desmaresti,NA,Meroplanktonic,,
-1078,Arthropoda,Ostracoda,NA,NA,NA,NA,Holoplanktonic,Holoplanktonic,,
-1082,Arthropoda,Thecostraca,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic,,
-134798,Arthropoda,Thecostraca,NA,Peltogastridae,Peltogaster,Peltogaster paguri,NA,Meroplanktonic,,
-111355,Bryozoa,Gymnolaemata,Cheilostomatida,Electridae,Electra,Electra pilosa,NA,Meroplanktonic,,
-146142,Bryozoa,NA,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic,,
-2081,Chaetognatha,NA,NA,NA,NA,NA,Holoplanktonic,Holoplanktonic,,
-105408,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Parasagitta,NA,NA,Holoplanktonic,,
-105440,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Parasagitta,Parasagitta elegans,NA,Holoplanktonic,,
-105443,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Parasagitta,Parasagitta setosa,NA,Holoplanktonic,,
-105410,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Sagitta,NA,NA,Holoplanktonic,,
-103375,Chordata,Appendicularia,Copelata,Fritillariidae,Fritillaria,Fritillaria borealis,NA,Holoplanktonic,,
-103407,Chordata,Appendicularia,Copelata,Oikopleuridae,Oikopleura,Oikopleura (Vexillaria) dioica,NA,Holoplanktonic,,
-146421,Chordata,Appendicularia,NA,NA,NA,NA,NA,Holoplanktonic,,
-1839,Chordata,Ascidiacea,NA,NA,NA,NA,NA,Meroplanktonic,,
-10194,Chordata,NA,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic,,
-10194,Chordata,NA,NA,NA,NA,NA,NA,Meroplanktonic,,
-126761,Chordata,Teleostei,Blenniiformes,Blenniidae,Blennius,Blennius ocellaris,NA,Meroplanktonic,,
-125930,Chordata,Teleostei,Callionymiformes,Callionymidae,Callionymus,NA,NA,Meroplanktonic,,
-126421,Chordata,Teleostei,Clupeiformes,Alosidae,Sardina,Sardina pilchardus,NA,Meroplanktonic,,
-126417,Chordata,Teleostei,Clupeiformes,Clupeidae,Clupea,Clupea harengus,NA,Meroplanktonic,,
-125464,Chordata,Teleostei,Clupeiformes,Clupeidae,NA,NA,NA,Meroplanktonic,,
-126425,Chordata,Teleostei,Clupeiformes,Clupeidae,Sprattus,Sprattus sprattus,NA,Meroplanktonic,,
-126438,Chordata,Teleostei,Gadiformes,Gadidae,Merlangius,Merlangius merlangus,NA,Meroplanktonic,,
-125743,Chordata,Teleostei,Gadiformes,Gaidropsaridae,Gaidropsarus,NA,NA,Meroplanktonic,,
-125470,Chordata,Teleostei,Gadiformes,Lotidae,NA,NA,NA,Meroplanktonic,,
-125537,Chordata,Teleostei,Gobiiformes,Gobiidae,NA,NA,NA,Meroplanktonic,,
-125909,Chordata,Teleostei,Perciformes,Ammodytidae,Ammodytes,NA,NA,Meroplanktonic,,
-125516,Chordata,Teleostei,Perciformes,Ammodytidae,NA,NA,NA,Meroplanktonic,,
-127204,Chordata,Teleostei,Perciformes,Cottidae,Taurulus,Taurulus bubalis,NA,Meroplanktonic,,
-150630,Chordata,Teleostei,Perciformes,Trachinidae,Echiichthys,Echiichthys vipera,NA,Meroplanktonic,,
-127139,Chordata,Teleostei,Pleuronectiformes,Pleuronectidae,Limanda,Limanda limanda,NA,Meroplanktonic,,
-127153,Chordata,Teleostei,Pleuronectiformes,Soleidae,Buglossidium,Buglossidium luteum,NA,Meroplanktonic,,
-125581,Chordata,Teleostei,Pleuronectiformes,Soleidae,NA,NA,NA,Meroplanktonic,,
-127160,Chordata,Teleostei,Pleuronectiformes,Soleidae,Solea,Solea solea,NA,Meroplanktonic,,
-137222,Chordata,Thaliacea,Doliolida,Doliolidae,Doliolum,NA,NA,Holoplanktonic,,
-117015,Cnidaria,Hydrozoa,Anthoathecata,Bougainvilliidae,Bougainvillia,NA,NA,Meroplanktonic,,
-117348,Cnidaria,Hydrozoa,Anthoathecata,Bougainvilliidae,Nemopsis,Nemopsis bachei,NA,Meroplanktonic,,
-151860,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Coryne,Coryne eximia,NA,Meroplanktonic,,
-117070,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Sarsia,NA,NA,Meroplanktonic,,
-117491,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Sarsia,Sarsia tubulosa,NA,Meroplanktonic,,
-254368,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Stauridiosarsia,Stauridiosarsia producta,NA,Meroplanktonic,,
-117117,Cnidaria,Hydrozoa,Anthoathecata,Hydractiniidae,Hydractinia,NA,NA,Meroplanktonic,,
-117741,Cnidaria,Hydrozoa,Anthoathecata,Margelopsidae,Margelopsis,Margelopsis haeckelii,NA,Meroplanktonic,,
-13551,Cnidaria,Hydrozoa,Anthoathecata,NA,NA,NA,NA,Meroplanktonic,,
-117211,Cnidaria,Hydrozoa,Anthoathecata,Rathkeidae,Rathkea,NA,NA,Meroplanktonic,,
-117848,Cnidaria,Hydrozoa,Anthoathecata,Rathkeidae,Rathkea,Rathkea octopunctata,NA,Meroplanktonic,,
-117988,Cnidaria,Hydrozoa,Anthoathecata,Tubulariidae,Hybocodon,Hybocodon prolifer,NA,Meroplanktonic,,
-117368,Cnidaria,Hydrozoa,Leptothecata,Campanulariidae,Clytia,Clytia hemisphaerica,NA,Meroplanktonic,,
-117034,Cnidaria,Hydrozoa,Leptothecata,Campanulariidae,Obelia,NA,NA,Meroplanktonic,,
-117514,Cnidaria,Hydrozoa,Leptothecata,Eirenidae,Eutima,Eutima gegenbauri,NA,Meroplanktonic,,
-117535,Cnidaria,Hydrozoa,Leptothecata,Lovenellidae,Eucheilota,Eucheilota maculata,NA,Meroplanktonic,,
-117754,Cnidaria,Hydrozoa,Leptothecata,Mitrocomidae,Mitrocomella,Mitrocomella brownei,NA,Meroplanktonic,,
-13552,Cnidaria,Hydrozoa,Leptothecata,NA,NA,NA,NA,Meroplanktonic,,
-117804,Cnidaria,Hydrozoa,Leptothecata,Phialellidae,Phialella,Phialella quadrata,NA,Meroplanktonic,,
-1337,Cnidaria,Hydrozoa,NA,NA,NA,NA,NA,Meroplanktonic,,
-19494,Cnidaria,Hydrozoa,NA,NA,NA,NA,NA,Meroplanktonic,,
-1267,Cnidaria,NA,NA,NA,NA,NA,NA,Meroplanktonic,,
-135220,Cnidaria,Scyphozoa,NA,NA,NA,NA,NA,Meroplanktonic,,
-1248,Ctenophora,NA,NA,NA,NA,NA,NA,Holoplanktonic,,
-1434803,Ctenophora,Nuda,Beroida,Beroidae,Beroe,NA,NA,Holoplanktonic,,
-106386,Ctenophora,Tentaculata,Cydippida,Cydippidae,Pleurobrachia,Pleurobrachia pileus,NA,Holoplanktonic,,
-123776,Echinodermata,Asteroidea,Forcipulatida,Asteriidae,Asterias,Asterias rubens,NA,Meroplanktonic,,
-123080,Echinodermata,Asteroidea,NA,NA,NA,NA,NA,Meroplanktonic,,
-124287,Echinodermata,Echinoidea,Camarodonta,Echinidae,Echinus,Echinus esculentus,NA,Meroplanktonic,,
-123082,Echinodermata,Echinoidea,NA,NA,NA,NA,NA,Meroplanktonic,,
-124392,Echinodermata,Echinoidea,Spatangoida,Loveniidae,Echinocardium,Echinocardium cordatum,NA,Meroplanktonic,,
-123426,Echinodermata,Echinoidea,Spatangoida,Loveniidae,Echinocardium,NA,NA,Meroplanktonic,,
-148743,Echinodermata,NA,NA,NA,NA,NA,NA,Meroplanktonic,,
-125131,Echinodermata,Ophiuroidea,Amphilepidida,Ophiotrichidae,Ophiothrix,Ophiothrix fragilis,NA,Meroplanktonic,,
-123084,Echinodermata,Ophiuroidea,NA,NA,NA,NA,NA,Meroplanktonic,,
-123200,Echinodermata,Ophiuroidea,Ophiurida,Ophiuridae,NA,NA,NA,Meroplanktonic,,
-123574,Echinodermata,Ophiuroidea,Ophiurida,Ophiuridae,Ophiura,NA,NA,Meroplanktonic,,
-105,Mollusca,Bivalvia,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic,,
-101,Mollusca,Gastropoda,NA,NA,NA,NA,NA,Meroplanktonic,,
+taxo_id,Phylum,Class,Order,Family,Genus,Species,lifecycle_CPR,lifecycle
+882,Annelida,NA,NA,NA,NA,NA,NA,Meroplanktonic
+130272,Annelida,Polychaeta,NA,Magelonidae,Magelona,Magelona papillicornis,NA,Meroplanktonic
+914,Annelida,Polychaeta,NA,Magelonidae,NA,NA,NA,Meroplanktonic
+883,Annelida,Polychaeta,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic
+938,Annelida,Polychaeta,Phyllodocida,Aphroditidae,NA,NA,NA,Meroplanktonic
+130769,Annelida,Polychaeta,Phyllodocida,Polynoidae,Harmothoe,Harmothoe imbricata,NA,Meroplanktonic
+238194,Annelida,Polychaeta,Phyllodocida,Syllidae,Myrianida,Myrianida edwarsi,NA,Meroplanktonic
+129659,Annelida,Polychaeta,Phyllodocida,Syllidae,Myrianida,NA,NA,Meroplanktonic
+948,Annelida,Polychaeta,Phyllodocida,Syllidae,NA,NA,NA,Meroplanktonic
+985,Annelida,Polychaeta,Sabellida,Sabellidae,NA,NA,NA,Meroplanktonic
+913,Annelida,Polychaeta,Spionida,Spionidae,NA,NA,NA,Meroplanktonic
+131141,Annelida,Polychaeta,Spionida,Spionidae,Polydora,Polydora ciliata,NA,Meroplanktonic
+152367,Annelida,Polychaeta,Terebellida,Pectinariidae,Lagis,Lagis koreni,NA,Meroplanktonic
+131495,Annelida,Polychaeta,Terebellida,Terebellidae,Lanice,Lanice conchilega,NA,Meroplanktonic
+106272,Arthropoda,Branchiopoda,Ctenopoda,Sididae,Penilia,Penilia avirostris,Holoplanktonic,Holoplanktonic
+106273,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Evadne,Evadne nordmanni,NA,Holoplanktonic
+106267,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Evadne,NA,Holoplanktonic,Holoplanktonic
+106264,Arthropoda,Branchiopoda,Onychopoda,Podonidae,NA,NA,NA,Holoplanktonic
+247981,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Pleopis,Pleopis polyphemoides,NA,Holoplanktonic
+106276,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Podon,Podon intermedius,NA,Holoplanktonic
+106277,Arthropoda,Branchiopoda,Onychopoda,Podonidae,Podon,Podon leuckartii,NA,Holoplanktonic
+104251,Arthropoda,Copepoda,Calanoida,Acartiidae,Acartia,Acartia clausi,NA,Holoplanktonic
+104253,Arthropoda,Copepoda,Calanoida,Acartiidae,Acartia,Acartia discaudata,NA,Holoplanktonic
+104108,Arthropoda,Copepoda,Calanoida,Acartiidae,Acartia,NA,Holoplanktonic,Holoplanktonic
+104264,Arthropoda,Copepoda,Calanoida,Acartiidae,Paracartia,Paracartia grani,NA,Holoplanktonic
+104466,Arthropoda,Copepoda,Calanoida,Calanidae,Calanus,Calanus helgolandicus,Holoplanktonic,Holoplanktonic
+104152,Arthropoda,Copepoda,Calanoida,Calanidae,Calanus,NA,Holoplanktonic,Holoplanktonic
+104496,Arthropoda,Copepoda,Calanoida,Centropagidae,Centropages,Centropages hamatus,Holoplanktonic,Holoplanktonic
+104499,Arthropoda,Copepoda,Calanoida,Centropagidae,Centropages,Centropages typicus,Holoplanktonic,Holoplanktonic
+104159,Arthropoda,Copepoda,Calanoida,Centropagidae,Centropages,NA,Holoplanktonic,Holoplanktonic
+104501,Arthropoda,Copepoda,Calanoida,Centropagidae,Isias,Isias clavipes,Holoplanktonic,Holoplanktonic
+104165,Arthropoda,Copepoda,Calanoida,Clausocalanidae,Pseudocalanus,NA,Holoplanktonic,Holoplanktonic
+104515,Arthropoda,Copepoda,Calanoida,Clausocalanidae,Pseudocalanus,Pseudocalanus elongatus,NA,Holoplanktonic
+1100,Arthropoda,Copepoda,Calanoida,NA,NA,NA,Holoplanktonic,Holoplanktonic
+104196,Arthropoda,Copepoda,Calanoida,Paracalanidae,Paracalanus,NA,Holoplanktonic,Holoplanktonic
+104685,Arthropoda,Copepoda,Calanoida,Paracalanidae,Paracalanus,Paracalanus parvus,NA,Holoplanktonic
+104686,Arthropoda,Copepoda,Calanoida,Parapontellidae,Parapontella,Parapontella brevicornis,Holoplanktonic,Holoplanktonic
+104736,Arthropoda,Copepoda,Calanoida,Pontellidae,Labidocera,Labidocera wollastoni,Holoplanktonic,Holoplanktonic
+104208,Arthropoda,Copepoda,Calanoida,Pontellidae,Labidocera,NA,Holoplanktonic,Holoplanktonic
+360352,Arthropoda,Copepoda,Calanoida,Pseudodiaptomidae,Pseudodiaptomus,Pseudodiaptomus marinus,NA,Holoplanktonic
+104239,Arthropoda,Copepoda,Calanoida,Stephidae,Stephos,NA,NA,Holoplanktonic
+104869,Arthropoda,Copepoda,Calanoida,Stephidae,Stephos,Stephos minor,NA,Holoplanktonic
+104872,Arthropoda,Copepoda,Calanoida,Temoridae,Eurytemora,Eurytemora affinis,NA,Holoplanktonic
+104241,Arthropoda,Copepoda,Calanoida,Temoridae,Temora,NA,NA,Holoplanktonic
+104878,Arthropoda,Copepoda,Calanoida,Temoridae,Temora,Temora longicornis,Holoplanktonic,Holoplanktonic
+115403,Arthropoda,Copepoda,Canuelloida,Longipediidae,Longipedia,NA,NA,Holoplanktonic
+128567,Arthropoda,Copepoda,Cyclopoida,Clausidiidae,NA,NA,NA,Holoplanktonic
+128634,Arthropoda,Copepoda,Cyclopoida,Corycaeidae,Corycaeus,NA,Holoplanktonic,Holoplanktonic
+128805,Arthropoda,Copepoda,Cyclopoida,Corycaeidae,Ditrichocorycaeus,Ditrichocorycaeus anglicus,NA,Holoplanktonic
+1101,Arthropoda,Copepoda,Cyclopoida,NA,NA,NA,NA,Holoplanktonic
+106485,Arthropoda,Copepoda,Cyclopoida,Oithonidae,Oithona,NA,Holoplanktonic,Holoplanktonic
+106651,Arthropoda,Copepoda,Cyclopoida,Oithonidae,Oithona,Oithona nana,NA,Holoplanktonic
+106656,Arthropoda,Copepoda,Cyclopoida,Oithonidae,Oithona,Oithona similis,NA,Holoplanktonic
+128690,Arthropoda,Copepoda,Cyclopoida,Oncaeidae,Oncaea,NA,Holoplanktonic,Holoplanktonic
+128957,Arthropoda,Copepoda,Cyclopoida,Oncaeidae,Triconia,Triconia conifera,NA,Holoplanktonic
+360987,Arthropoda,Copepoda,Cyclopoida,Smirnovipinidae,Cyclopinoides,Cyclopinoides dilatata,NA,Holoplanktonic
+106538,Arthropoda,Copepoda,Cyclopoida,Smirnovipinidae,Cyclopinoides,Cyclopinoides littoralis,NA,Holoplanktonic
+115349,Arthropoda,Copepoda,Harpacticoida,Harpacticidae,Harpacticus,NA,NA,Holoplanktonic
+115351,Arthropoda,Copepoda,Harpacticoida,Harpacticidae,Tigriopus,NA,NA,Benthic
+115352,Arthropoda,Copepoda,Harpacticoida,Harpacticidae,Zaus,NA,NA,Benthic
+115374,Arthropoda,Copepoda,Harpacticoida,Laophontidae,Laophonte,NA,NA,Benthic
+116327,Arthropoda,Copepoda,Harpacticoida,Laophontopsidae,Laophontopsis,Laophontopsis lamellifera,NA,Benthic
+1102,Arthropoda,Copepoda,Harpacticoida,NA,NA,NA,NA,Benthic
+115427,Arthropoda,Copepoda,Harpacticoida,Peltidiidae,Alteutha,NA,Benthic,Benthic
+116162,Arthropoda,Copepoda,Harpacticoida,Tachidiidae,Euterpina,Euterpina acutifrons,Holoplanktonic,Holoplanktonic
+116498,Arthropoda,Copepoda,Harpacticoida,Tachidiidae,Microarthridion,Microarthridion littorale,NA,Benthic
+115181,Arthropoda,Copepoda,Harpacticoida,Thalestridae,NA,NA,NA,Benthic
+115183,Arthropoda,Copepoda,Harpacticoida,Tisbidae,NA,NA,NA,Benthic
+115480,Arthropoda,Copepoda,Harpacticoida,Tisbidae,Sacodiscus,NA,NA,Benthic
+119804,Arthropoda,Copepoda,Monstrilloida,Monstrillidae,Monstrilla,Monstrilla longicornis,NA,Holoplanktonic
+119780,Arthropoda,Copepoda,Monstrilloida,Monstrillidae,Monstrilla,NA,NA,Holoplanktonic
+1106,Arthropoda,Copepoda,Monstrilloida,NA,NA,NA,Meroplanktonic,Holoplanktonic
+1080,Arthropoda,Copepoda,NA,NA,NA,NA,NA,Meroplanktonic
+128558,Arthropoda,Copepoda,Platycopioida,Platycopiidae,Platycopia,Platycopia perplexa,NA,Holoplanktonic
+135754,Arthropoda,Copepoda,Siphonostomatoida,Caligidae,Caligus,Caligus elongatus,NA,Holoplanktonic
+135566,Arthropoda,Copepoda,Siphonostomatoida,Caligidae,Caligus,NA,NA,Holoplanktonic
+135513,Arthropoda,Copepoda,Siphonostomatoida,Caligidae,NA,NA,NA,Holoplanktonic
+135645,Arthropoda,Copepoda,Siphonostomatoida,Pennellidae,Lernaeocera,NA,NA,Holoplanktonic
+101497,Arthropoda,Malacostraca,Amphipoda,Atylidae,Atylus,NA,NA,Benthic
+102139,Arthropoda,Malacostraca,Amphipoda,Atylidae,Nototropis,Nototropis falcatus,NA,Benthic
+488966,Arthropoda,Malacostraca,Amphipoda,Atylidae,Nototropis,Nototropis swammerdamei,NA,Benthic
+101742,Arthropoda,Malacostraca,Amphipoda,Bathyporeiidae,Bathyporeia,NA,NA,Benthic
+101361,Arthropoda,Malacostraca,Amphipoda,Caprellidae,NA,NA,NA,Benthic
+101489,Arthropoda,Malacostraca,Amphipoda,Corophiidae,Corophium,NA,NA,Benthic
+148603,Arthropoda,Malacostraca,Amphipoda,Corophiidae,Monocorophium,Monocorophium sextonae,NA,Benthic
+102412,Arthropoda,Malacostraca,Amphipoda,Ischyroceridae,Ischyrocerus,Ischyrocerus anguipes,NA,Benthic
+101569,Arthropoda,Malacostraca,Amphipoda,Ischyroceridae,Ischyrocerus,NA,NA,Benthic
+1135,Arthropoda,Malacostraca,Amphipoda,NA,NA,NA,NA,Benthic
+1207,Arthropoda,Malacostraca,Amphipoda,NA,NA,NA,Benthic,Benthic
+1137,Arthropoda,Malacostraca,Cumacea,NA,NA,NA,Benthic,Benthic
+110427,Arthropoda,Malacostraca,Cumacea,Pseudocumatidae,Pseudocuma,NA,NA,Benthic
+107486,Arthropoda,Malacostraca,Decapoda,Alpheidae,Athanas,Athanas nitescens,NA,Meroplanktonic
+107273,Arthropoda,Malacostraca,Decapoda,Atelecyclidae,Atelecyclus,Atelecyclus rotundatus,NA,Meroplanktonic
+238027,Arthropoda,Malacostraca,Decapoda,Callianassidae,Pestarella,Pestarella tyrrhena,NA,Meroplanktonic
+107381,Arthropoda,Malacostraca,Decapoda,Carcinidae,Carcinus,Carcinus maenas,NA,Meroplanktonic
+107400,Arthropoda,Malacostraca,Decapoda,Carcinidae,Portumnus,Portumnus latipes,NA,Meroplanktonic
+107277,Arthropoda,Malacostraca,Decapoda,Corystidae,Corystes,Corystes cassivelaunus,NA,Meroplanktonic
+107551,Arthropoda,Malacostraca,Decapoda,Crangonidae,Crangon,Crangon allmanni,NA,Meroplanktonic
+107552,Arthropoda,Malacostraca,Decapoda,Crangonidae,Crangon,Crangon crangon,NA,Meroplanktonic
+106782,Arthropoda,Malacostraca,Decapoda,Crangonidae,NA,NA,NA,Meroplanktonic
+107562,Arthropoda,Malacostraca,Decapoda,Crangonidae,Philocheras,Philocheras trispinosus,NA,Meroplanktonic
+107199,Arthropoda,Malacostraca,Decapoda,Diogenidae,Diogenes,Diogenes pugilator,NA,Meroplanktonic
+106736,Arthropoda,Malacostraca,Decapoda,Diogenidae,NA,NA,NA,Meroplanktonic
+107154,Arthropoda,Malacostraca,Decapoda,Galatheidae,Galathea,Galathea squamifera,NA,Meroplanktonic
+107155,Arthropoda,Malacostraca,Decapoda,Galatheidae,Galathea,Galathea strigosa,NA,Meroplanktonic
+106834,Arthropoda,Malacostraca,Decapoda,Galatheidae,Galathea,NA,NA,Meroplanktonic
+106733,Arthropoda,Malacostraca,Decapoda,Galatheidae,NA,NA,NA,Meroplanktonic
+106777,Arthropoda,Malacostraca,Decapoda,Hippolytidae,NA,NA,NA,Meroplanktonic
+107346,Arthropoda,Malacostraca,Decapoda,Inachidae,Macropodia,Macropodia tenuirostris,NA,Meroplanktonic
+205077,Arthropoda,Malacostraca,Decapoda,Inachidae,Macropodia,NA,NA,Meroplanktonic
+106901,Arthropoda,Malacostraca,Decapoda,Majidae,Eurynome,NA,NA,Meroplanktonic
+107347,Arthropoda,Malacostraca,Decapoda,Majidae,Maja,Maja brachydactyla,NA,Meroplanktonic
+106671,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic
+106673,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic
+106674,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic
+106677,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,NA,Meroplanktonic
+1130,Arthropoda,Malacostraca,Decapoda,NA,NA,NA,Meroplanktonic,Meroplanktonic
+107218,Arthropoda,Malacostraca,Decapoda,Paguridae,Anapagurus,Anapagurus laevis,NA,Meroplanktonic
+106738,Arthropoda,Malacostraca,Decapoda,Paguridae,NA,NA,NA,Meroplanktonic
+107232,Arthropoda,Malacostraca,Decapoda,Paguridae,Pagurus,Pagurus bernhardus,NA,Meroplanktonic
+107418,Arthropoda,Malacostraca,Decapoda,Pilumnidae,Pilumnus,Pilumnus hirtellus,NA,Meroplanktonic
+107473,Arthropoda,Malacostraca,Decapoda,Pinnotheridae,Pinnotheres,Pinnotheres pisum,NA,Meroplanktonic
+107278,Arthropoda,Malacostraca,Decapoda,Pirimelidae,Pirimela,Pirimela denticulata,NA,Meroplanktonic
+106925,Arthropoda,Malacostraca,Decapoda,Polybiidae,Liocarcinus,NA,NA,Meroplanktonic
+107398,Arthropoda,Malacostraca,Decapoda,Polybiidae,Necora,Necora puber,NA,Meroplanktonic
+106734,Arthropoda,Malacostraca,Decapoda,Porcellanidae,NA,NA,NA,Meroplanktonic
+107188,Arthropoda,Malacostraca,Decapoda,Porcellanidae,Pisidia,Pisidia longicornis,NA,Meroplanktonic
+107190,Arthropoda,Malacostraca,Decapoda,Porcellanidae,Porcellana,Porcellana platycheles,NA,Meroplanktonic
+107054,Arthropoda,Malacostraca,Decapoda,Processidae,Processa,NA,NA,Meroplanktonic
+107281,Arthropoda,Malacostraca,Decapoda,Thiidae,Thia,Thia scutellata,NA,Meroplanktonic
+107506,Arthropoda,Malacostraca,Decapoda,Thoridae,Eualus,Eualus occultus,NA,Meroplanktonic
+106986,Arthropoda,Malacostraca,Decapoda,Thoridae,Eualus,NA,NA,Meroplanktonic
+107739,Arthropoda,Malacostraca,Decapoda,Upogebiidae,Upogebia,Upogebia deltaura,NA,Meroplanktonic
+118364,Arthropoda,Malacostraca,Isopoda,Janiridae,Jaera,NA,NA,Benthic
+1131,Arthropoda,Malacostraca,Isopoda,NA,NA,NA,NA,Holoplanktonic
+119950,Arthropoda,Malacostraca,Mysida,Mysidae,Anchialina,Anchialina agilis,NA,Benthic
+119859,Arthropoda,Malacostraca,Mysida,Mysidae,Gastrosaccus,NA,NA,Benthic
+120072,Arthropoda,Malacostraca,Mysida,Mysidae,Mesopodopsis,Mesopodopsis slabberi,NA,Benthic
+120136,Arthropoda,Malacostraca,Mysida,Mysidae,Neomysis,Neomysis integer,NA,Benthic
+119892,Arthropoda,Malacostraca,Mysida,Mysidae,Paramysis,NA,NA,Benthic
+119905,Arthropoda,Malacostraca,Mysida,Mysidae,Schistomysis,NA,NA,Benthic
+120206,Arthropoda,Malacostraca,Mysida,Mysidae,Schistomysis,Schistomysis spiritus,NA,Benthic
+149668,Arthropoda,Malacostraca,Mysida,NA,NA,NA,Holoplanktonic,Benthic
+136135,Arthropoda,Malacostraca,Stomatopoda,Squillidae,Rissoides,Rissoides desmaresti,NA,Meroplanktonic
+1078,Arthropoda,Ostracoda,NA,NA,NA,NA,Holoplanktonic,Holoplanktonic
+1082,Arthropoda,Thecostraca,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic
+134798,Arthropoda,Thecostraca,NA,Peltogastridae,Peltogaster,Peltogaster paguri,NA,Meroplanktonic
+111355,Bryozoa,Gymnolaemata,Cheilostomatida,Electridae,Electra,Electra pilosa,NA,Meroplanktonic
+146142,Bryozoa,NA,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic
+2081,Chaetognatha,NA,NA,NA,NA,NA,Holoplanktonic,Holoplanktonic
+105408,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Parasagitta,NA,NA,Holoplanktonic
+105440,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Parasagitta,Parasagitta elegans,NA,Holoplanktonic
+105443,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Parasagitta,Parasagitta setosa,NA,Holoplanktonic
+105410,Chaetognatha,Sagittoidea,Aphragmophora,Sagittidae,Sagitta,NA,NA,Holoplanktonic
+103375,Chordata,Appendicularia,Copelata,Fritillariidae,Fritillaria,Fritillaria borealis,NA,Holoplanktonic
+103407,Chordata,Appendicularia,Copelata,Oikopleuridae,Oikopleura,Oikopleura (Vexillaria) dioica,NA,Holoplanktonic
+146421,Chordata,Appendicularia,NA,NA,NA,NA,NA,Holoplanktonic
+1839,Chordata,Ascidiacea,NA,NA,NA,NA,NA,Meroplanktonic
+10194,Chordata,NA,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic
+10194,Chordata,NA,NA,NA,NA,NA,NA,Meroplanktonic
+126761,Chordata,Teleostei,Blenniiformes,Blenniidae,Blennius,Blennius ocellaris,NA,Meroplanktonic
+125930,Chordata,Teleostei,Callionymiformes,Callionymidae,Callionymus,NA,NA,Meroplanktonic
+126421,Chordata,Teleostei,Clupeiformes,Alosidae,Sardina,Sardina pilchardus,NA,Meroplanktonic
+126417,Chordata,Teleostei,Clupeiformes,Clupeidae,Clupea,Clupea harengus,NA,Meroplanktonic
+125464,Chordata,Teleostei,Clupeiformes,Clupeidae,NA,NA,NA,Meroplanktonic
+126425,Chordata,Teleostei,Clupeiformes,Clupeidae,Sprattus,Sprattus sprattus,NA,Meroplanktonic
+126438,Chordata,Teleostei,Gadiformes,Gadidae,Merlangius,Merlangius merlangus,NA,Meroplanktonic
+125743,Chordata,Teleostei,Gadiformes,Gaidropsaridae,Gaidropsarus,NA,NA,Meroplanktonic
+125470,Chordata,Teleostei,Gadiformes,Lotidae,NA,NA,NA,Meroplanktonic
+125537,Chordata,Teleostei,Gobiiformes,Gobiidae,NA,NA,NA,Meroplanktonic
+125909,Chordata,Teleostei,Perciformes,Ammodytidae,Ammodytes,NA,NA,Meroplanktonic
+125516,Chordata,Teleostei,Perciformes,Ammodytidae,NA,NA,NA,Meroplanktonic
+127204,Chordata,Teleostei,Perciformes,Cottidae,Taurulus,Taurulus bubalis,NA,Meroplanktonic
+150630,Chordata,Teleostei,Perciformes,Trachinidae,Echiichthys,Echiichthys vipera,NA,Meroplanktonic
+127139,Chordata,Teleostei,Pleuronectiformes,Pleuronectidae,Limanda,Limanda limanda,NA,Meroplanktonic
+127153,Chordata,Teleostei,Pleuronectiformes,Soleidae,Buglossidium,Buglossidium luteum,NA,Meroplanktonic
+125581,Chordata,Teleostei,Pleuronectiformes,Soleidae,NA,NA,NA,Meroplanktonic
+127160,Chordata,Teleostei,Pleuronectiformes,Soleidae,Solea,Solea solea,NA,Meroplanktonic
+137222,Chordata,Thaliacea,Doliolida,Doliolidae,Doliolum,NA,NA,Holoplanktonic
+117015,Cnidaria,Hydrozoa,Anthoathecata,Bougainvilliidae,Bougainvillia,NA,NA,Meroplanktonic
+117348,Cnidaria,Hydrozoa,Anthoathecata,Bougainvilliidae,Nemopsis,Nemopsis bachei,NA,Meroplanktonic
+151860,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Coryne,Coryne eximia,NA,Meroplanktonic
+117070,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Sarsia,NA,NA,Meroplanktonic
+117491,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Sarsia,Sarsia tubulosa,NA,Meroplanktonic
+254368,Cnidaria,Hydrozoa,Anthoathecata,Corynidae,Stauridiosarsia,Stauridiosarsia producta,NA,Meroplanktonic
+117117,Cnidaria,Hydrozoa,Anthoathecata,Hydractiniidae,Hydractinia,NA,NA,Meroplanktonic
+117741,Cnidaria,Hydrozoa,Anthoathecata,Margelopsidae,Margelopsis,Margelopsis haeckelii,NA,Meroplanktonic
+13551,Cnidaria,Hydrozoa,Anthoathecata,NA,NA,NA,NA,Meroplanktonic
+117211,Cnidaria,Hydrozoa,Anthoathecata,Rathkeidae,Rathkea,NA,NA,Meroplanktonic
+117848,Cnidaria,Hydrozoa,Anthoathecata,Rathkeidae,Rathkea,Rathkea octopunctata,NA,Meroplanktonic
+117988,Cnidaria,Hydrozoa,Anthoathecata,Tubulariidae,Hybocodon,Hybocodon prolifer,NA,Meroplanktonic
+117368,Cnidaria,Hydrozoa,Leptothecata,Campanulariidae,Clytia,Clytia hemisphaerica,NA,Meroplanktonic
+117034,Cnidaria,Hydrozoa,Leptothecata,Campanulariidae,Obelia,NA,NA,Meroplanktonic
+117514,Cnidaria,Hydrozoa,Leptothecata,Eirenidae,Eutima,Eutima gegenbauri,NA,Meroplanktonic
+117535,Cnidaria,Hydrozoa,Leptothecata,Lovenellidae,Eucheilota,Eucheilota maculata,NA,Meroplanktonic
+117754,Cnidaria,Hydrozoa,Leptothecata,Mitrocomidae,Mitrocomella,Mitrocomella brownei,NA,Meroplanktonic
+13552,Cnidaria,Hydrozoa,Leptothecata,NA,NA,NA,NA,Meroplanktonic
+117804,Cnidaria,Hydrozoa,Leptothecata,Phialellidae,Phialella,Phialella quadrata,NA,Meroplanktonic
+1337,Cnidaria,Hydrozoa,NA,NA,NA,NA,NA,Meroplanktonic
+19494,Cnidaria,Hydrozoa,NA,NA,NA,NA,NA,Meroplanktonic
+1267,Cnidaria,NA,NA,NA,NA,NA,NA,Meroplanktonic
+135220,Cnidaria,Scyphozoa,NA,NA,NA,NA,NA,Meroplanktonic
+1248,Ctenophora,NA,NA,NA,NA,NA,NA,Holoplanktonic
+1434803,Ctenophora,Nuda,Beroida,Beroidae,Beroe,NA,NA,Holoplanktonic
+106386,Ctenophora,Tentaculata,Cydippida,Cydippidae,Pleurobrachia,Pleurobrachia pileus,NA,Holoplanktonic
+123776,Echinodermata,Asteroidea,Forcipulatida,Asteriidae,Asterias,Asterias rubens,NA,Meroplanktonic
+123080,Echinodermata,Asteroidea,NA,NA,NA,NA,NA,Meroplanktonic
+124287,Echinodermata,Echinoidea,Camarodonta,Echinidae,Echinus,Echinus esculentus,NA,Meroplanktonic
+123082,Echinodermata,Echinoidea,NA,NA,NA,NA,NA,Meroplanktonic
+124392,Echinodermata,Echinoidea,Spatangoida,Loveniidae,Echinocardium,Echinocardium cordatum,NA,Meroplanktonic
+123426,Echinodermata,Echinoidea,Spatangoida,Loveniidae,Echinocardium,NA,NA,Meroplanktonic
+148743,Echinodermata,NA,NA,NA,NA,NA,NA,Meroplanktonic
+125131,Echinodermata,Ophiuroidea,Amphilepidida,Ophiotrichidae,Ophiothrix,Ophiothrix fragilis,NA,Meroplanktonic
+123084,Echinodermata,Ophiuroidea,NA,NA,NA,NA,NA,Meroplanktonic
+123200,Echinodermata,Ophiuroidea,Ophiurida,Ophiuridae,NA,NA,NA,Meroplanktonic
+123574,Echinodermata,Ophiuroidea,Ophiurida,Ophiuridae,Ophiura,NA,NA,Meroplanktonic
+105,Mollusca,Bivalvia,NA,NA,NA,NA,Meroplanktonic,Meroplanktonic
+101,Mollusca,Gastropoda,NA,NA,NA,NA,NA,Meroplanktonic
