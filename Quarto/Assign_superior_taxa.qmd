@@ -1,0 +1,133 @@
+---
+title: Assign individual taxa to superior groups
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+fig-width: 12
+fig-height: 7
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(stringr)
+library(tidyr)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter()
+)
+```
+
+## Functions
+
+```{r}
+#| output: false
+
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
+```
+
+## Data
+
+```{r}
+zoo_groups <- read.csv(here("Data/Other/zoo_superior_taxa_assignment.csv"))
+zoo_traits <- read.csv(here("Data/Other/zooplancton_lifecycles.csv"))
+gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+```
+
+```{r}
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+```
+
+```{r}
+zoo_traits <- zoo_traits |>
+  select(taxo_id, Phylum:Species, lifecycle) |>
+  mutate(taxo_id = as.character(taxo_id))
+```
+
+# Assign taxa to superior groups
+
+```{r}
+zoo_traits <- zoo_traits |>
+  pivot_longer(Phylum:Species, names_to = "taxonomy", values_to = "name") |>
+  left_join(zoo_groups, by = join_by(name == taxon))
+```
+
+```{r}
+zoo_traits_present <- zoo_traits |>
+  na.omit()
+```
+
+```{r}
+zoo_traits_missing <- zoo_traits |>
+  select(taxo_id:name) |>
+  na.omit() |>
+  filter(
+    taxo_id %in% setdiff(zoo_traits$taxo_id, zoo_traits_present$taxo_id)
+  ) |>
+  group_by(taxo_id) |>
+  filter(row_number() == n()) |>
+  mutate(copepoda = NA, sup_taxon = NA) |>
+  rbind(zoo_traits_present)
+```
+
+```{r}
+zoo_traits_full <- zoo_traits_present |>
+  rbind(zoo_traits_missing) |>
+  select(-c(taxonomy, name))
+```
+
+```{r}
+head(zoo_traits_full)
+```
+
+# Combine with taxonomy data
+
+```{r}
+gravelines_zoo_traits_groups <- gravelines_zoo |>
+  select(taxo_id, Kingdom:Species) |>
+  group_by(across(everything())) |>
+  summarize() |>
+  left_join(zoo_traits_full, by = "taxo_id")
+```
+
+```{r}
+head(gravelines_zoo_traits_groups)
+```
+
+# Export dataframe
+
+```{r}
+write.csv(
+  gravelines_zoo_traits_groups,
+  here("Data/Processed/Functional-traits/zoo_traits_groups.csv"),
+  row.names = FALSE
+)
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
