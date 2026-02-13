@@ -1,0 +1,220 @@
+"taxo_id","Phylum","Class","Order","Family","Genus","Species","lifecycle"
+"101","Mollusca","Gastropoda",NA,NA,NA,NA,NA
+"101361","Arthropoda","Malacostraca","Amphipoda","Caprellidae",NA,NA,NA
+"101489","Arthropoda","Malacostraca","Amphipoda","Corophiidae","Corophium",NA,NA
+"101497","Arthropoda","Malacostraca","Amphipoda","Atylidae","Atylus",NA,NA
+"101569","Arthropoda","Malacostraca","Amphipoda","Ischyroceridae","Ischyrocerus",NA,NA
+"101742","Arthropoda","Malacostraca","Amphipoda","Bathyporeiidae","Bathyporeia",NA,NA
+"10194","Chordata",NA,NA,NA,NA,NA,"Meroplanktonic"
+"10194","Chordata",NA,NA,NA,NA,NA,NA
+"102139","Arthropoda","Malacostraca","Amphipoda","Atylidae","Nototropis","Nototropis falcatus",NA
+"102412","Arthropoda","Malacostraca","Amphipoda","Ischyroceridae","Ischyrocerus","Ischyrocerus anguipes",NA
+"103375","Chordata","Appendicularia","Copelata","Fritillariidae","Fritillaria","Fritillaria borealis",NA
+"103407","Chordata","Appendicularia","Copelata","Oikopleuridae","Oikopleura","Oikopleura (Vexillaria) dioica",NA
+"104108","Arthropoda","Copepoda","Calanoida","Acartiidae","Acartia",NA,"Holoplanktonic"
+"104152","Arthropoda","Copepoda","Calanoida","Calanidae","Calanus",NA,"Holoplanktonic"
+"104159","Arthropoda","Copepoda","Calanoida","Centropagidae","Centropages",NA,"Holoplanktonic"
+"104165","Arthropoda","Copepoda","Calanoida","Clausocalanidae","Pseudocalanus",NA,"Holoplanktonic"
+"104196","Arthropoda","Copepoda","Calanoida","Paracalanidae","Paracalanus",NA,"Holoplanktonic"
+"104208","Arthropoda","Copepoda","Calanoida","Pontellidae","Labidocera",NA,"Holoplanktonic"
+"104239","Arthropoda","Copepoda","Calanoida","Stephidae","Stephos",NA,NA
+"104241","Arthropoda","Copepoda","Calanoida","Temoridae","Temora",NA,NA
+"104251","Arthropoda","Copepoda","Calanoida","Acartiidae","Acartia","Acartia clausi",NA
+"104253","Arthropoda","Copepoda","Calanoida","Acartiidae","Acartia","Acartia discaudata",NA
+"104264","Arthropoda","Copepoda","Calanoida","Acartiidae","Paracartia","Paracartia grani",NA
+"104466","Arthropoda","Copepoda","Calanoida","Calanidae","Calanus","Calanus helgolandicus","Holoplanktonic"
+"104496","Arthropoda","Copepoda","Calanoida","Centropagidae","Centropages","Centropages hamatus","Holoplanktonic"
+"104499","Arthropoda","Copepoda","Calanoida","Centropagidae","Centropages","Centropages typicus","Holoplanktonic"
+"104501","Arthropoda","Copepoda","Calanoida","Centropagidae","Isias","Isias clavipes","Holoplanktonic"
+"104515","Arthropoda","Copepoda","Calanoida","Clausocalanidae","Pseudocalanus","Pseudocalanus elongatus",NA
+"104685","Arthropoda","Copepoda","Calanoida","Paracalanidae","Paracalanus","Paracalanus parvus",NA
+"104686","Arthropoda","Copepoda","Calanoida","Parapontellidae","Parapontella","Parapontella brevicornis","Holoplanktonic"
+"104736","Arthropoda","Copepoda","Calanoida","Pontellidae","Labidocera","Labidocera wollastoni","Holoplanktonic"
+"104869","Arthropoda","Copepoda","Calanoida","Stephidae","Stephos","Stephos minor",NA
+"104872","Arthropoda","Copepoda","Calanoida","Temoridae","Eurytemora","Eurytemora affinis",NA
+"104878","Arthropoda","Copepoda","Calanoida","Temoridae","Temora","Temora longicornis","Holoplanktonic"
+"105","Mollusca","Bivalvia",NA,NA,NA,NA,"Meroplanktonic"
+"105408","Chaetognatha","Sagittoidea","Aphragmophora","Sagittidae","Parasagitta",NA,NA
+"105410","Chaetognatha","Sagittoidea","Aphragmophora","Sagittidae","Sagitta",NA,NA
+"105440","Chaetognatha","Sagittoidea","Aphragmophora","Sagittidae","Parasagitta","Parasagitta elegans",NA
+"105443","Chaetognatha","Sagittoidea","Aphragmophora","Sagittidae","Parasagitta","Parasagitta setosa",NA
+"106264","Arthropoda","Branchiopoda","Onychopoda","Podonidae",NA,NA,NA
+"106267","Arthropoda","Branchiopoda","Onychopoda","Podonidae","Evadne",NA,"Holoplanktonic"
+"106272","Arthropoda","Branchiopoda","Ctenopoda","Sididae","Penilia","Penilia avirostris","Holoplanktonic"
+"106273","Arthropoda","Branchiopoda","Onychopoda","Podonidae","Evadne","Evadne nordmanni",NA
+"106276","Arthropoda","Branchiopoda","Onychopoda","Podonidae","Podon","Podon intermedius",NA
+"106277","Arthropoda","Branchiopoda","Onychopoda","Podonidae","Podon","Podon leuckartii",NA
+"106386","Ctenophora","Tentaculata","Cydippida","Cydippidae","Pleurobrachia","Pleurobrachia pileus",NA
+"106485","Arthropoda","Copepoda","Cyclopoida","Oithonidae","Oithona",NA,"Holoplanktonic"
+"106538","Arthropoda","Copepoda","Cyclopoida","Smirnovipinidae","Cyclopinoides","Cyclopinoides littoralis",NA
+"106651","Arthropoda","Copepoda","Cyclopoida","Oithonidae","Oithona","Oithona nana",NA
+"106656","Arthropoda","Copepoda","Cyclopoida","Oithonidae","Oithona","Oithona similis",NA
+"106671","Arthropoda","Malacostraca","Decapoda",NA,NA,NA,NA
+"106673","Arthropoda","Malacostraca","Decapoda",NA,NA,NA,NA
+"106674","Arthropoda","Malacostraca","Decapoda",NA,NA,NA,NA
+"106677","Arthropoda","Malacostraca","Decapoda",NA,NA,NA,NA
+"106733","Arthropoda","Malacostraca","Decapoda","Galatheidae",NA,NA,NA
+"106734","Arthropoda","Malacostraca","Decapoda","Porcellanidae",NA,NA,NA
+"106736","Arthropoda","Malacostraca","Decapoda","Diogenidae",NA,NA,NA
+"106738","Arthropoda","Malacostraca","Decapoda","Paguridae",NA,NA,NA
+"106777","Arthropoda","Malacostraca","Decapoda","Hippolytidae",NA,NA,NA
+"106782","Arthropoda","Malacostraca","Decapoda","Crangonidae",NA,NA,NA
+"106834","Arthropoda","Malacostraca","Decapoda","Galatheidae","Galathea",NA,NA
+"106901","Arthropoda","Malacostraca","Decapoda","Majidae","Eurynome",NA,NA
+"106925","Arthropoda","Malacostraca","Decapoda","Polybiidae","Liocarcinus",NA,NA
+"106986","Arthropoda","Malacostraca","Decapoda","Thoridae","Eualus",NA,NA
+"107054","Arthropoda","Malacostraca","Decapoda","Processidae","Processa",NA,NA
+"107154","Arthropoda","Malacostraca","Decapoda","Galatheidae","Galathea","Galathea squamifera",NA
+"107155","Arthropoda","Malacostraca","Decapoda","Galatheidae","Galathea","Galathea strigosa",NA
+"107188","Arthropoda","Malacostraca","Decapoda","Porcellanidae","Pisidia","Pisidia longicornis",NA
+"107190","Arthropoda","Malacostraca","Decapoda","Porcellanidae","Porcellana","Porcellana platycheles",NA
+"107199","Arthropoda","Malacostraca","Decapoda","Diogenidae","Diogenes","Diogenes pugilator",NA
+"107218","Arthropoda","Malacostraca","Decapoda","Paguridae","Anapagurus","Anapagurus laevis",NA
+"107232","Arthropoda","Malacostraca","Decapoda","Paguridae","Pagurus","Pagurus bernhardus",NA
+"107273","Arthropoda","Malacostraca","Decapoda","Atelecyclidae","Atelecyclus","Atelecyclus rotundatus",NA
+"107277","Arthropoda","Malacostraca","Decapoda","Corystidae","Corystes","Corystes cassivelaunus",NA
+"107278","Arthropoda","Malacostraca","Decapoda","Pirimelidae","Pirimela","Pirimela denticulata",NA
+"107281","Arthropoda","Malacostraca","Decapoda","Thiidae","Thia","Thia scutellata",NA
+"107346","Arthropoda","Malacostraca","Decapoda","Inachidae","Macropodia","Macropodia tenuirostris",NA
+"107347","Arthropoda","Malacostraca","Decapoda","Majidae","Maja","Maja brachydactyla",NA
+"107381","Arthropoda","Malacostraca","Decapoda","Carcinidae","Carcinus","Carcinus maenas",NA
+"107398","Arthropoda","Malacostraca","Decapoda","Polybiidae","Necora","Necora puber",NA
+"107400","Arthropoda","Malacostraca","Decapoda","Carcinidae","Portumnus","Portumnus latipes",NA
+"107418","Arthropoda","Malacostraca","Decapoda","Pilumnidae","Pilumnus","Pilumnus hirtellus",NA
+"107473","Arthropoda","Malacostraca","Decapoda","Pinnotheridae","Pinnotheres","Pinnotheres pisum",NA
+"107486","Arthropoda","Malacostraca","Decapoda","Alpheidae","Athanas","Athanas nitescens",NA
+"107506","Arthropoda","Malacostraca","Decapoda","Thoridae","Eualus","Eualus occultus",NA
+"107551","Arthropoda","Malacostraca","Decapoda","Crangonidae","Crangon","Crangon allmanni",NA
+"107552","Arthropoda","Malacostraca","Decapoda","Crangonidae","Crangon","Crangon crangon",NA
+"107562","Arthropoda","Malacostraca","Decapoda","Crangonidae","Philocheras","Philocheras trispinosus",NA
+"107739","Arthropoda","Malacostraca","Decapoda","Upogebiidae","Upogebia","Upogebia deltaura",NA
+"1078","Arthropoda","Ostracoda",NA,NA,NA,NA,"Holoplanktonic"
+"1080","Arthropoda","Copepoda",NA,NA,NA,NA,NA
+"1082","Arthropoda","Thecostraca",NA,NA,NA,NA,"Meroplanktonic"
+"1100","Arthropoda","Copepoda","Calanoida",NA,NA,NA,"Holoplanktonic"
+"1100","Arthropoda","Copepoda","Calanoida",NA,NA,NA,NA
+"1101","Arthropoda","Copepoda","Cyclopoida",NA,NA,NA,NA
+"1102","Arthropoda","Copepoda","Harpacticoida",NA,NA,NA,NA
+"110427","Arthropoda","Malacostraca","Cumacea","Pseudocumatidae","Pseudocuma",NA,NA
+"1106","Arthropoda","Copepoda","Monstrilloida",NA,NA,NA,"Meroplanktonic"
+"111355","Bryozoa","Gymnolaemata","Cheilostomatida","Electridae","Electra","Electra pilosa",NA
+"1130","Arthropoda","Malacostraca","Decapoda",NA,NA,NA,"Meroplanktonic"
+"1131","Arthropoda","Malacostraca","Isopoda",NA,NA,NA,NA
+"1135","Arthropoda","Malacostraca","Amphipoda",NA,NA,NA,NA
+"1137","Arthropoda","Malacostraca","Cumacea",NA,NA,NA,"Benthic"
+"115181","Arthropoda","Copepoda","Harpacticoida","Thalestridae",NA,NA,NA
+"115183","Arthropoda","Copepoda","Harpacticoida","Tisbidae",NA,NA,NA
+"115349","Arthropoda","Copepoda","Harpacticoida","Harpacticidae","Harpacticus",NA,NA
+"115351","Arthropoda","Copepoda","Harpacticoida","Harpacticidae","Tigriopus",NA,NA
+"115352","Arthropoda","Copepoda","Harpacticoida","Harpacticidae","Zaus",NA,NA
+"115374","Arthropoda","Copepoda","Harpacticoida","Laophontidae","Laophonte",NA,NA
+"115403","Arthropoda","Copepoda","Canuelloida","Longipediidae","Longipedia",NA,NA
+"115427","Arthropoda","Copepoda","Harpacticoida","Peltidiidae","Alteutha",NA,"Benthic"
+"115480","Arthropoda","Copepoda","Harpacticoida","Tisbidae","Sacodiscus",NA,NA
+"116162","Arthropoda","Copepoda","Harpacticoida","Tachidiidae","Euterpina","Euterpina acutifrons","Holoplanktonic"
+"116327","Arthropoda","Copepoda","Harpacticoida","Laophontopsidae","Laophontopsis","Laophontopsis lamellifera",NA
+"116498","Arthropoda","Copepoda","Harpacticoida","Tachidiidae","Microarthridion","Microarthridion littorale",NA
+"117015","Cnidaria","Hydrozoa","Anthoathecata","Bougainvilliidae","Bougainvillia",NA,NA
+"117034","Cnidaria","Hydrozoa","Leptothecata","Campanulariidae","Obelia",NA,NA
+"117070","Cnidaria","Hydrozoa","Anthoathecata","Corynidae","Sarsia",NA,NA
+"117117","Cnidaria","Hydrozoa","Anthoathecata","Hydractiniidae","Hydractinia",NA,NA
+"117211","Cnidaria","Hydrozoa","Anthoathecata","Rathkeidae","Rathkea",NA,NA
+"117348","Cnidaria","Hydrozoa","Anthoathecata","Bougainvilliidae","Nemopsis","Nemopsis bachei",NA
+"117368","Cnidaria","Hydrozoa","Leptothecata","Campanulariidae","Clytia","Clytia hemisphaerica",NA
+"117491","Cnidaria","Hydrozoa","Anthoathecata","Corynidae","Sarsia","Sarsia tubulosa",NA
+"117514","Cnidaria","Hydrozoa","Leptothecata","Eirenidae","Eutima","Eutima gegenbauri",NA
+"117535","Cnidaria","Hydrozoa","Leptothecata","Lovenellidae","Eucheilota","Eucheilota maculata",NA
+"117741","Cnidaria","Hydrozoa","Anthoathecata","Margelopsidae","Margelopsis","Margelopsis haeckelii",NA
+"117754","Cnidaria","Hydrozoa","Leptothecata","Mitrocomidae","Mitrocomella","Mitrocomella brownei",NA
+"117804","Cnidaria","Hydrozoa","Leptothecata","Phialellidae","Phialella","Phialella quadrata",NA
+"117848","Cnidaria","Hydrozoa","Anthoathecata","Rathkeidae","Rathkea","Rathkea octopunctata",NA
+"117988","Cnidaria","Hydrozoa","Anthoathecata","Tubulariidae","Hybocodon","Hybocodon prolifer",NA
+"118364","Arthropoda","Malacostraca","Isopoda","Janiridae","Jaera",NA,NA
+"119780","Arthropoda","Copepoda","Monstrilloida","Monstrillidae","Monstrilla",NA,NA
+"119804","Arthropoda","Copepoda","Monstrilloida","Monstrillidae","Monstrilla","Monstrilla longicornis",NA
+"119859","Arthropoda","Malacostraca","Mysida","Mysidae","Gastrosaccus",NA,NA
+"119892","Arthropoda","Malacostraca","Mysida","Mysidae","Paramysis",NA,NA
+"119905","Arthropoda","Malacostraca","Mysida","Mysidae","Schistomysis",NA,NA
+"119950","Arthropoda","Malacostraca","Mysida","Mysidae","Anchialina","Anchialina agilis",NA
+"120072","Arthropoda","Malacostraca","Mysida","Mysidae","Mesopodopsis","Mesopodopsis slabberi",NA
+"120136","Arthropoda","Malacostraca","Mysida","Mysidae","Neomysis","Neomysis integer",NA
+"120206","Arthropoda","Malacostraca","Mysida","Mysidae","Schistomysis","Schistomysis spiritus",NA
+"1207","Arthropoda","Malacostraca","Amphipoda",NA,NA,NA,"Benthic"
+"123080","Echinodermata","Asteroidea",NA,NA,NA,NA,NA
+"123082","Echinodermata","Echinoidea",NA,NA,NA,NA,NA
+"123084","Echinodermata","Ophiuroidea",NA,NA,NA,NA,NA
+"123200","Echinodermata","Ophiuroidea","Ophiurida","Ophiuridae",NA,NA,NA
+"123426","Echinodermata","Echinoidea","Spatangoida","Loveniidae","Echinocardium",NA,NA
+"123574","Echinodermata","Ophiuroidea","Ophiurida","Ophiuridae","Ophiura",NA,NA
+"123776","Echinodermata","Asteroidea","Forcipulatida","Asteriidae","Asterias","Asterias rubens",NA
+"124287","Echinodermata","Echinoidea","Camarodonta","Echinidae","Echinus","Echinus esculentus",NA
+"124392","Echinodermata","Echinoidea","Spatangoida","Loveniidae","Echinocardium","Echinocardium cordatum",NA
+"1248","Ctenophora",NA,NA,NA,NA,NA,NA
+"125131","Echinodermata","Ophiuroidea","Amphilepidida","Ophiotrichidae","Ophiothrix","Ophiothrix fragilis",NA
+"125464","Chordata","Teleostei","Clupeiformes","Clupeidae",NA,NA,NA
+"125470","Chordata","Teleostei","Gadiformes","Lotidae",NA,NA,NA
+"125516","Chordata","Teleostei","Perciformes","Ammodytidae",NA,NA,NA
+"125537","Chordata","Teleostei","Gobiiformes","Gobiidae",NA,NA,NA
+"125581","Chordata","Teleostei","Pleuronectiformes","Soleidae",NA,NA,NA
+"125743","Chordata","Teleostei","Gadiformes","Gaidropsaridae","Gaidropsarus",NA,NA
+"125909","Chordata","Teleostei","Perciformes","Ammodytidae","Ammodytes",NA,NA
+"125930","Chordata","Teleostei","Callionymiformes","Callionymidae","Callionymus",NA,NA
+"126417","Chordata","Teleostei","Clupeiformes","Clupeidae","Clupea","Clupea harengus",NA
+"126421","Chordata","Teleostei","Clupeiformes","Alosidae","Sardina","Sardina pilchardus",NA
+"126425","Chordata","Teleostei","Clupeiformes","Clupeidae","Sprattus","Sprattus sprattus",NA
+"126438","Chordata","Teleostei","Gadiformes","Gadidae","Merlangius","Merlangius merlangus",NA
+"1267","Cnidaria",NA,NA,NA,NA,NA,NA
+"126761","Chordata","Teleostei","Blenniiformes","Blenniidae","Blennius","Blennius ocellaris",NA
+"127139","Chordata","Teleostei","Pleuronectiformes","Pleuronectidae","Limanda","Limanda limanda",NA
+"127153","Chordata","Teleostei","Pleuronectiformes","Soleidae","Buglossidium","Buglossidium luteum",NA
+"127160","Chordata","Teleostei","Pleuronectiformes","Soleidae","Solea","Solea solea",NA
+"127204","Chordata","Teleostei","Perciformes","Cottidae","Taurulus","Taurulus bubalis",NA
+"128558","Arthropoda","Copepoda","Platycopioida","Platycopiidae","Platycopia","Platycopia perplexa",NA
+"128567","Arthropoda","Copepoda","Cyclopoida","Clausidiidae",NA,NA,NA
+"128634","Arthropoda","Copepoda","Cyclopoida","Corycaeidae","Corycaeus",NA,"Holoplanktonic"
+"128690","Arthropoda","Copepoda","Cyclopoida","Oncaeidae","Oncaea",NA,"Holoplanktonic"
+"128805","Arthropoda","Copepoda","Cyclopoida","Corycaeidae","Ditrichocorycaeus","Ditrichocorycaeus anglicus",NA
+"128957","Arthropoda","Copepoda","Cyclopoida","Oncaeidae","Triconia","Triconia conifera",NA
+"129659","Annelida","Polychaeta","Phyllodocida","Syllidae","Myrianida",NA,NA
+"130272","Annelida","Polychaeta",NA,"Magelonidae","Magelona","Magelona papillicornis",NA
+"130769","Annelida","Polychaeta","Phyllodocida","Polynoidae","Harmothoe","Harmothoe imbricata",NA
+"131141","Annelida","Polychaeta","Spionida","Spionidae","Polydora","Polydora ciliata",NA
+"131495","Annelida","Polychaeta","Terebellida","Terebellidae","Lanice","Lanice conchilega",NA
+"1337","Cnidaria","Hydrozoa",NA,NA,NA,NA,NA
+"134798","Arthropoda","Thecostraca",NA,"Peltogastridae","Peltogaster","Peltogaster paguri",NA
+"135220","Cnidaria","Scyphozoa",NA,NA,NA,NA,NA
+"13551","Cnidaria","Hydrozoa","Anthoathecata",NA,NA,NA,NA
+"135513","Arthropoda","Copepoda","Siphonostomatoida","Caligidae",NA,NA,NA
+"13552","Cnidaria","Hydrozoa","Leptothecata",NA,NA,NA,NA
+"135566","Arthropoda","Copepoda","Siphonostomatoida","Caligidae","Caligus",NA,NA
+"135645","Arthropoda","Copepoda","Siphonostomatoida","Pennellidae","Lernaeocera",NA,NA
+"135754","Arthropoda","Copepoda","Siphonostomatoida","Caligidae","Caligus","Caligus elongatus",NA
+"136135","Arthropoda","Malacostraca","Stomatopoda","Squillidae","Rissoides","Rissoides desmaresti",NA
+"137222","Chordata","Thaliacea","Doliolida","Doliolidae","Doliolum",NA,NA
+"1434803","Ctenophora","Nuda","Beroida","Beroidae","Beroe",NA,NA
+"146142","Bryozoa",NA,NA,NA,NA,NA,"Meroplanktonic"
+"146421","Chordata","Appendicularia",NA,NA,NA,NA,NA
+"148603","Arthropoda","Malacostraca","Amphipoda","Corophiidae","Monocorophium","Monocorophium sextonae",NA
+"148743","Echinodermata",NA,NA,NA,NA,NA,NA
+"149668","Arthropoda","Malacostraca","Mysida",NA,NA,NA,"Holoplanktonic"
+"150630","Chordata","Teleostei","Perciformes","Trachinidae","Echiichthys","Echiichthys vipera",NA
+"151860","Cnidaria","Hydrozoa","Anthoathecata","Corynidae","Coryne","Coryne eximia",NA
+"152367","Annelida","Polychaeta","Terebellida","Pectinariidae","Lagis","Lagis koreni",NA
+"1839","Chordata","Ascidiacea",NA,NA,NA,NA,NA
+"19494","Cnidaria","Hydrozoa",NA,NA,NA,NA,NA
+"205077","Arthropoda","Malacostraca","Decapoda","Inachidae","Macropodia",NA,NA
+"2081","Chaetognatha",NA,NA,NA,NA,NA,"Holoplanktonic"
+"238027","Arthropoda","Malacostraca","Decapoda","Callianassidae","Pestarella","Pestarella tyrrhena",NA
+"238194","Annelida","Polychaeta","Phyllodocida","Syllidae","Myrianida","Myrianida edwarsi",NA
+"247981","Arthropoda","Branchiopoda","Onychopoda","Podonidae","Pleopis","Pleopis polyphemoides",NA
+"254368","Cnidaria","Hydrozoa","Anthoathecata","Corynidae","Stauridiosarsia","Stauridiosarsia producta",NA
+"360352","Arthropoda","Copepoda","Calanoida","Pseudodiaptomidae","Pseudodiaptomus","Pseudodiaptomus marinus",NA
+"360987","Arthropoda","Copepoda","Cyclopoida","Smirnovipinidae","Cyclopinoides","Cyclopinoides dilatata",NA
+"488966","Arthropoda","Malacostraca","Amphipoda","Atylidae","Nototropis","Nototropis swammerdamei",NA
+"882","Annelida",NA,NA,NA,NA,NA,NA
+"883","Annelida","Polychaeta",NA,NA,NA,NA,"Meroplanktonic"
+"913","Annelida","Polychaeta","Spionida","Spionidae",NA,NA,NA
+"914","Annelida","Polychaeta",NA,"Magelonidae",NA,NA,NA
+"938","Annelida","Polychaeta","Phyllodocida","Aphroditidae",NA,NA,NA
+"948","Annelida","Polychaeta","Phyllodocida","Syllidae",NA,NA,NA
+"985","Annelida","Polychaeta","Sabellida","Sabellidae",NA,NA,NA

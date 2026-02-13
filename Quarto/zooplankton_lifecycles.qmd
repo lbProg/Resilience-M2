@@ -55,7 +55,7 @@ traits <- read.csv(
 ```
 
 ```{r}
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo, complete_taxo = TRUE)
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
 ```
 
 ```{r}
@@ -74,7 +74,7 @@ gravelines_zoo <- gravelines_zoo |>
 
 ```{r}
 zooplankton_lifecycles <- gravelines_zoo |>
-  select(taxo_id, Kingdom:Species, lifecycle) |>
+  select(taxo_id, Phylum:Species, lifecycle) |>
   group_by(across(everything())) |>
   summarize()
 ```
@@ -82,7 +82,8 @@ zooplankton_lifecycles <- gravelines_zoo |>
 ```{r}
 write.csv(
   zooplankton_lifecycles,
-  here("Output/Tables/zooplancton_lifecycles_CPR.csv")
+  here("Data/For_manual/zooplancton_lifecycles_CPR.csv"),
+  row.names = FALSE
 )
 ```
 
