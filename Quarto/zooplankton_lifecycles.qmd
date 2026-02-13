@@ -39,6 +39,8 @@ conflicted::conflicts_prefer(
 ## Functions
 
 ```{r}
+#| output: false
+
 sapply(list.files(here("R/Computation/"), full.names = TRUE), source)
 ```
 
@@ -47,13 +49,13 @@ sapply(list.files(here("R/Computation/"), full.names = TRUE), source)
 ```{r}
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
 traits <- read.csv(
-  here("Data/Processed/Functional-traits/Zoo_Traits.csv"),
+  here("Data/Processed/Functional-traits/zoo_traits_CPR.csv"),
   na.strings = ""
 )
 ```
 
 ```{r}
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo, complete_taxo = TRUE)
 ```
 
 ```{r}
@@ -72,9 +74,9 @@ gravelines_zoo <- gravelines_zoo |>
 
 ```{r}
 zooplankton_lifecycles <- gravelines_zoo |>
-  select(taxo_id, Phylum:Species, lifecycle) |>
-  group_by(taxo_id, Phylum, Class, Order, Family, Genus, Species, lifecycle) |>
-  count()
+  select(taxo_id, Kingdom:Species, lifecycle) |>
+  group_by(across(everything())) |>
+  summarize()
 ```
 
 ```{r}
