@@ -99,8 +99,7 @@ zoo_traits_missing <- zoo_traits |>
   ) |>
   group_by(taxo_id) |>
   filter(row_number() == n()) |>
-  mutate(copepoda = NA, sup_taxon = NA) |>
-  rbind(zoo_traits_present)
+  mutate(copepoda = NA, sup_taxon = NA)
 ```
 
 ```{r}
