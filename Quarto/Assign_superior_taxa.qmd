@@ -52,31 +52,42 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 
 ```{r}
 zoo_groups <- read.csv(here("Data/Other/zoo_superior_taxa_assignment.csv"))
-zoo_traits <- read.csv(here("Data/Other/zooplancton_lifecycles.csv"))
+zoo_traits <- read.csv(here(
+  "Data/Processed/Functional-traits/zooplancton_lifecycles.csv"
+))
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
 ```
 
 ```{r}
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo, complete_taxo = TRUE)
 ```
 
 ```{r}
 zoo_traits <- zoo_traits |>
-  select(taxo_id, Phylum:Species, lifecycle) |>
-  mutate(taxo_id = as.character(taxo_id))
+  mutate(taxo_id = as.character(taxo_id)) |>
+  select(taxo_id, lifecycle)
+```
+
+```{r}
+zoo_traits <- gravelines_zoo |>
+  group_by(taxo_id, across(Kingdom:Species)) |>
+  summarize() |>
+  left_join(zoo_traits, by = "taxo_id")
 ```
 
 # Assign taxa to superior groups
 
 ```{r}
 zoo_traits <- zoo_traits |>
-  pivot_longer(Phylum:Species, names_to = "taxonomy", values_to = "name") |>
+  pivot_longer(Kingdom:Species, names_to = "taxonomy", values_to = "name") |>
   left_join(zoo_groups, by = join_by(name == taxon))
 ```
 
 ```{r}
 zoo_traits_present <- zoo_traits |>
-  na.omit()
+  na.omit() |>
+  group_by(taxo_id) |>
+  filter(row_number() == n())
 ```
 
 ```{r}
@@ -109,7 +120,20 @@ gravelines_zoo_traits_groups <- gravelines_zoo |>
   select(taxo_id, Kingdom:Species) |>
   group_by(across(everything())) |>
   summarize() |>
-  left_join(zoo_traits_full, by = "taxo_id")
+  ungroup() |>
+  left_join(zoo_traits_full, by = "taxo_id") |>
+  select(
+    taxo_id,
+    Phylum,
+    Class,
+    Order,
+    Family,
+    Genus,
+    Species,
+    lifecycle,
+    copepoda,
+    sup_taxon
+  )
 ```
 
 ```{r}
@@ -121,7 +145,7 @@ head(gravelines_zoo_traits_groups)
 ```{r}
 write.csv(
   gravelines_zoo_traits_groups,
-  here("Data/Processed/Functional-traits/zoo_traits_groups.csv"),
+  here("Data/For_manual/zoo_traits_groups.csv"),
   row.names = FALSE
 )
 ```

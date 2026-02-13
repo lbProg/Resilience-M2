@@ -2277,7 +2277,7 @@ vertical-align: -.125em;
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>gravelines_zoo <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">here</span>(<span class="st">&quot;Data/Processed/Gravelines/gravelines_zoo.csv&quot;</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>gravelines_zoo <span class="ot">&lt;-</span> <span class="fu">clean_gravelines_data</span>(gravelines_zoo)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>gravelines_zoo <span class="ot">&lt;-</span> <span class="fu">clean_gravelines_data</span>(gravelines_zoo, <span class="at">complete_taxo =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>zoo_traits <span class="ot">&lt;-</span> zoo_traits <span class="sc">|&gt;</span></span>
@@ -2295,7 +2295,9 @@ vertical-align: -.125em;
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>zoo_traits_present <span class="ot">&lt;-</span> zoo_traits <span class="sc">|&gt;</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">na.omit</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">na.omit</span>() <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(taxo_id) <span class="sc">|&gt;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">row_number</span>() <span class="sc">==</span> <span class="fu">n</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>zoo_traits_missing <span class="ot">&lt;-</span> zoo_traits <span class="sc">|&gt;</span></span>
@@ -2377,7 +2379,20 @@ vertical-align: -.125em;
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(taxo_id, Kingdom<span class="sc">:</span>Species) <span class="sc">|&gt;</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(<span class="fu">across</span>(<span class="fu">everything</span>())) <span class="sc">|&gt;</span></span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>() <span class="sc">|&gt;</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(zoo_traits_full, <span class="at">by =</span> <span class="st">&quot;taxo_id&quot;</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(zoo_traits_full, <span class="at">by =</span> <span class="st">&quot;taxo_id&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    taxo_id,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    Phylum,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    Class,</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    Order,</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    Family,</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    Genus,</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>    Species,</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    lifecycle,</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>    copepoda,</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    sup_taxon</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(gravelines_zoo_traits_groups)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -2385,22 +2400,20 @@ vertical-align: -.125em;
 <div class="kable-table">
 <table class="caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 6%">
 <col style="width: 7%">
+<col style="width: 10%">
+<col style="width: 12%">
 <col style="width: 9%">
 <col style="width: 11%">
+<col style="width: 9%">
+<col style="width: 7%">
+<col style="width: 14%">
 <col style="width: 8%">
 <col style="width: 10%">
-<col style="width: 8%">
-<col style="width: 6%">
-<col style="width: 12%">
-<col style="width: 7%">
-<col style="width: 9%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">taxo_id</th>
-<th style="text-align: left;">Kingdom</th>
 <th style="text-align: left;">Phylum</th>
 <th style="text-align: left;">Class</th>
 <th style="text-align: left;">Order</th>
@@ -2415,7 +2428,6 @@ vertical-align: -.125em;
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">101</td>
-<td style="text-align: left;">Animalia</td>
 <td style="text-align: left;">Mollusca</td>
 <td style="text-align: left;">Gastropoda</td>
 <td style="text-align: left;">NA</td>
@@ -2428,7 +2440,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="even">
 <td style="text-align: left;">101</td>
-<td style="text-align: left;">Animalia</td>
 <td style="text-align: left;">Mollusca</td>
 <td style="text-align: left;">Gastropoda</td>
 <td style="text-align: left;">NA</td>
@@ -2441,7 +2452,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="odd">
 <td style="text-align: left;">101361</td>
-<td style="text-align: left;">Animalia</td>
 <td style="text-align: left;">Arthropoda</td>
 <td style="text-align: left;">Malacostraca</td>
 <td style="text-align: left;">Amphipoda</td>
@@ -2454,7 +2464,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="even">
 <td style="text-align: left;">101361</td>
-<td style="text-align: left;">Animalia</td>
 <td style="text-align: left;">Arthropoda</td>
 <td style="text-align: left;">Malacostraca</td>
 <td style="text-align: left;">Amphipoda</td>
@@ -2467,7 +2476,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="odd">
 <td style="text-align: left;">101489</td>
-<td style="text-align: left;">Animalia</td>
 <td style="text-align: left;">Arthropoda</td>
 <td style="text-align: left;">Malacostraca</td>
 <td style="text-align: left;">Amphipoda</td>
@@ -2480,7 +2488,6 @@ vertical-align: -.125em;
 </tr>
 <tr class="even">
 <td style="text-align: left;">101489</td>
-<td style="text-align: left;">Animalia</td>
 <td style="text-align: left;">Arthropoda</td>
 <td style="text-align: left;">Malacostraca</td>
 <td style="text-align: left;">Amphipoda</td>
@@ -2502,7 +2509,7 @@ vertical-align: -.125em;
 <div class="cell">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  gravelines_zoo_traits_groups,</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">here</span>(<span class="st">&quot;Data/Processed/Functional-traits/zoo_traits_groups.csv&quot;</span>),</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">here</span>(<span class="st">&quot;Data/For_manual/zoo_traits_groups.csv&quot;</span>),</span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span></span>
 <span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
