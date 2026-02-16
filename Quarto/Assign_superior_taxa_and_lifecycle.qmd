@@ -1,5 +1,5 @@
 ---
-title: Assign individual taxa to a lifecycle trait and to superior groups
+title: Assign zoo/phyto taxa to superior groups (+ zoo lifecycle)
 author: Lucien Bastin
 date: today
 format: html
@@ -13,7 +13,7 @@ embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
 toc-location: right-body
-df-print: kable
+df-print: default
 ---
 
 # Libraries, functions and data
@@ -51,103 +51,313 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 ## Data
 
 ```{r}
-zoo_groups <- read.csv(here("Data/Other/zoo_superior_taxa_assignment.csv"))
-zoo_traits <- read.csv(here(
-  "Data/Processed/Functional-traits/zooplancton_lifecycles.csv"
-))
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
 ```
 
 ```{r}
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo, complete_taxo = TRUE)
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+```
+
+# Zooplankton
+
+```{r}
+polychaete_larva <- tribble(
+  ~taxo_id , ~Phylum    , ~Class       , ~Order         , ~Family         , ~Genus      , ~Species                 , ~lifecycle       , ~superior_group   ,
+       882 , "Annelida" , "NA"         , "NA"           , "NA"            , "NA"        , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+    130272 , "Annelida" , "Polychaeta" , "NA"           , "Magelonidae"   , "Magelona"  , "Magelona papillicornis" , "Meroplanktonic" , "larve_polychete" ,
+       914 , "Annelida" , "Polychaeta" , "NA"           , "Magelonidae"   , "NA"        , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+       883 , "Annelida" , "Polychaeta" , "NA"           , "NA"            , "NA"        , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+       938 , "Annelida" , "Polychaeta" , "Phyllodocida" , "Aphroditidae"  , "NA"        , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+    130769 , "Annelida" , "Polychaeta" , "Phyllodocida" , "Polynoidae"    , "Harmothoe" , "Harmothoe imbricata"    , "Meroplanktonic" , "larve_polychete" ,
+    238194 , "Annelida" , "Polychaeta" , "Phyllodocida" , "Syllidae"      , "Myrianida" , "Myrianida edwarsi"      , "Meroplanktonic" , "larve_polychete" ,
+    129659 , "Annelida" , "Polychaeta" , "Phyllodocida" , "Syllidae"      , "Myrianida" , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+       948 , "Annelida" , "Polychaeta" , "Phyllodocida" , "Syllidae"      , "NA"        , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+       985 , "Annelida" , "Polychaeta" , "Sabellida"    , "Sabellidae"    , "NA"        , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+       913 , "Annelida" , "Polychaeta" , "Spionida"     , "Spionidae"     , "NA"        , "NA"                     , "Meroplanktonic" , "larve_polychete" ,
+    131141 , "Annelida" , "Polychaeta" , "Spionida"     , "Spionidae"     , "Polydora"  , "Polydora ciliata"       , "Meroplanktonic" , "larve_polychete" ,
+    152367 , "Annelida" , "Polychaeta" , "Terebellida"  , "Pectinariidae" , "Lagis"     , "Lagis koreni"           , "Meroplanktonic" , "larve_polychete" ,
+    131495 , "Annelida" , "Polychaeta" , "Terebellida"  , "Terebellidae"  , "Lanice"    , "Lanice conchilega"      , "Meroplanktonic" , "larve_polychete"
+)
 ```
 
 ```{r}
-zoo_traits <- zoo_traits |>
-  mutate(taxo_id = as.character(taxo_id)) |>
-  select(taxo_id, lifecycle)
+branchiopoda <- tribble(
+  ~taxo_id , ~Phylum      , ~Class         , ~Order       , ~Family     , ~Genus    , ~Species                , ~lifecycle       , ~superior_group ,
+    106272 , "Arthropoda" , "Branchiopoda" , "Ctenopoda"  , "Sididae"   , "Penilia" , "Penilia avirostris"    , "Holoplanktonic" , "Branchiopoda"  ,
+    106273 , "Arthropoda" , "Branchiopoda" , "Onychopoda" , "Podonidae" , "Evadne"  , "Evadne nordmanni"      , "Holoplanktonic" , "Branchiopoda"  ,
+    106267 , "Arthropoda" , "Branchiopoda" , "Onychopoda" , "Podonidae" , "Evadne"  , "NA"                    , "Holoplanktonic" , "Branchiopoda"  ,
+    106264 , "Arthropoda" , "Branchiopoda" , "Onychopoda" , "Podonidae" , "NA"      , "NA"                    , "Holoplanktonic" , "Branchiopoda"  ,
+    247981 , "Arthropoda" , "Branchiopoda" , "Onychopoda" , "Podonidae" , "Pleopis" , "Pleopis polyphemoides" , "Holoplanktonic" , "Branchiopoda"  ,
+    106276 , "Arthropoda" , "Branchiopoda" , "Onychopoda" , "Podonidae" , "Podon"   , "Podon intermedius"     , "Holoplanktonic" , "Branchiopoda"  ,
+    106277 , "Arthropoda" , "Branchiopoda" , "Onychopoda" , "Podonidae" , "Podon"   , "Podon leuckartii"      , "Holoplanktonic" , "Branchiopoda"
+)
 ```
 
 ```{r}
-zoo_traits <- gravelines_zoo |>
-  group_by(taxo_id, across(Kingdom:Species)) |>
-  summarize() |>
-  left_join(zoo_traits, by = "taxo_id")
-```
-
-# Assign taxa to superior groups
-
-```{r}
-zoo_traits <- zoo_traits |>
-  pivot_longer(Kingdom:Species, names_to = "taxonomy", values_to = "name") |>
-  left_join(zoo_groups, by = join_by(name == taxon))
+acartia <- tribble(
+  ~taxo_id , ~Phylum      , ~Class     , ~Order      , ~Family      , ~Genus    , ~Species             , ~lifecycle       , ~superior_group ,
+    104251 , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia" , "Acartia clausi"     , "Holoplanktonic" , "Acartia"       ,
+    104253 , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia" , "Acartia discaudata" , "Holoplanktonic" , "Acartia"       ,
+    104108 , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia" , "NA"                 , "Holoplanktonic" , "Acartia"
+)
 ```
 
 ```{r}
-zoo_traits_present <- zoo_traits |>
-  na.omit() |>
-  group_by(taxo_id) |>
-  filter(row_number() == n())
+calanoids <- tribble(
+  ~taxo_id , ~Phylum      , ~Class     , ~Order      , ~Family             , ~Genus            , ~Species                   , ~lifecycle       , ~superior_group            ,
+    104251 , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Acartia"         , "Acartia_clausi"           , "Holoplanktonic" , "Acartia"                  ,
+    104253 , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Acartia"         , "Acartia_discaudata"       , "Holoplanktonic" , "Acartia"                  ,
+    104108 , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Acartia"         , "NA"                       , "Holoplanktonic" , "Acartia"                  ,
+    104264 , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Paracartia"      , "Paracartia_grani"         , "Holoplanktonic" , "Paracartia"               ,
+    104466 , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "Calanus_helgolandicus"    , "Holoplanktonic" , "Calanus"                  ,
+    104152 , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "NA"                       , "Holoplanktonic" , "Calanus"                  ,
+    104496 , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "Centropages_hamatus"      , "Holoplanktonic" , "Centropages"              ,
+    104499 , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "Centropages_typicus"      , "Holoplanktonic" , "Centropages"              ,
+    104159 , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "NA"                       , "Holoplanktonic" , "Centropages"              ,
+    104501 , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Isias"           , "Isias_clavipes"           , "Holoplanktonic" , "Isias"                    ,
+    104165 , "Arthropoda" , "Copepoda" , "Calanoida" , "Clausocalanidae"   , "Pseudocalanus"   , "NA"                       , "Holoplanktonic" , "Pseudocalanus"            ,
+    104515 , "Arthropoda" , "Copepoda" , "Calanoida" , "Clausocalanidae"   , "Pseudocalanus"   , "Pseudocalanus_elongatus"  , "Holoplanktonic" , "Pseudocalanus"            ,
+      1100 , "Arthropoda" , "Copepoda" , "Calanoida" , "NA"                , "NA"              , "NA"                       , "Holoplanktonic" , "remove"                   ,
+    104196 , "Arthropoda" , "Copepoda" , "Calanoida" , "Paracalanidae"     , "Paracalanus"     , "NA"                       , "Holoplanktonic" , "Paracalanus"              ,
+    104685 , "Arthropoda" , "Copepoda" , "Calanoida" , "Paracalanidae"     , "Paracalanus"     , "Paracalanus_parvus"       , "Holoplanktonic" , "Paracalanus"              ,
+    104686 , "Arthropoda" , "Copepoda" , "Calanoida" , "Parapontellidae"   , "Parapontella"    , "Parapontella_brevicornis" , "Holoplanktonic" , "Parapontella brevicornis" ,
+    104736 , "Arthropoda" , "Copepoda" , "Calanoida" , "Pontellidae"       , "Labidocera"      , "Labidocera_wollastoni"    , "Holoplanktonic" , "Labidocera"               ,
+    104208 , "Arthropoda" , "Copepoda" , "Calanoida" , "Pontellidae"       , "Labidocera"      , "NA"                       , "Holoplanktonic" , "Labidocera"               ,
+    360352 , "Arthropoda" , "Copepoda" , "Calanoida" , "Pseudodiaptomidae" , "Pseudodiaptomus" , "Pseudodiaptomus_marinus"  , "Holoplanktonic" , "Pseudodiaptomus marinus"  ,
+    104239 , "Arthropoda" , "Copepoda" , "Calanoida" , "Stephidae"         , "Stephos"         , "NA"                       , "Holoplanktonic" , "Stephos"                  ,
+    104869 , "Arthropoda" , "Copepoda" , "Calanoida" , "Stephidae"         , "Stephos"         , "Stephos_minor"            , "Holoplanktonic" , "Stephos"                  ,
+    104872 , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Eurytemora"      , "Eurytemora_affinis"       , "Holoplanktonic" , "Eurytemora"               ,
+    104241 , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Temora"          , "NA"                       , "Holoplanktonic" , "Temora"                   ,
+    104878 , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Temora"          , "Temora_longicornis"       , "Holoplanktonic" , "Temora"
+)
 ```
 
 ```{r}
-zoo_traits_missing <- zoo_traits |>
-  select(taxo_id:name) |>
-  na.omit() |>
-  filter(
-    taxo_id %in% setdiff(zoo_traits$taxo_id, zoo_traits_present$taxo_id)
-  ) |>
-  group_by(taxo_id) |>
-  filter(row_number() == n()) |>
-  mutate(copepoda = NA, sup_taxon = NA)
+non_calanoids <- tribble(
+  ~taxo_id , ~Phylum      , ~Class     , ~Order              , ~Family           , ~Genus              , ~Species                     , ~lifecycle       , ~superior_group     ,
+    115403 , "Arthropoda" , "Copepoda" , "Canuelloida"       , "Longipediidae"   , "Longipedia"        , "NA"                         , "Holoplanktonic" , "Longipedia"        ,
+    128567 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Clausidiidae"    , "NA"                , "NA"                         , "parasitic"      , "Clausidiidae"      ,
+    128634 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Corycaeidae"     , "Corycaeus"         , "NA"                         , "Holoplanktonic" , "Corycaeidae"       ,
+    128805 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Corycaeidae"     , "Ditrichocorycaeus" , "Ditrichocorycaeus_anglicus" , "Holoplanktonic" , "Corycaeidae"       ,
+      1101 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "NA"              , "NA"                , "NA"                         , "Holoplanktonic" , "Cyclopoida"        ,
+    106485 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Oithonidae"      , "Oithona"           , "NA"                         , "Holoplanktonic" , "Oithona"           ,
+    106651 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Oithonidae"      , "Oithona"           , "Oithona_nana"               , "Holoplanktonic" , "Oithona"           ,
+    106656 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Oithonidae"      , "Oithona"           , "Oithona_similis"            , "Holoplanktonic" , "Oithona"           ,
+    128690 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Oncaeidae"       , "Oncaea"            , "NA"                         , "Holoplanktonic" , "Oncaeidae"         ,
+    128957 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Oncaeidae"       , "Triconia"          , "Triconia_conifera"          , "Holoplanktonic" , "Oncaeidae"         ,
+    360987 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Smirnovipinidae" , "Cyclopinoides"     , "Cyclopinoides_dilatata"     , "Holoplanktonic" , "Cyclopinoides"     ,
+    106538 , "Arthropoda" , "Copepoda" , "Cyclopoida"        , "Smirnovipinidae" , "Cyclopinoides"     , "Cyclopinoides_littoralis"   , "Holoplanktonic" , "Cyclopinoides"     ,
+    115349 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Harpacticidae"   , "Harpacticus"       , "NA"                         , "Holoplanktonic" , "Harpacticus"       ,
+    115351 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Harpacticidae"   , "Tigriopus"         , "NA"                         , "Benthic"        , "remove"            ,
+    115352 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Harpacticidae"   , "Zaus"              , "NA"                         , "Benthic"        , "remove"            ,
+    115374 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Laophontidae"    , "Laophonte"         , "NA"                         , "Benthic"        , "remove"            ,
+    116327 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Laophontopsidae" , "Laophontopsis"     , "Laophontopsis_lamellifera"  , "Benthic"        , "remove"            ,
+      1102 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "NA"              , "NA"                , "NA"                         , "Benthic"        , "remove"            ,
+    115427 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Peltidiidae"     , "Alteutha"          , "NA"                         , "Benthic"        , "remove"            ,
+    116162 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Tachidiidae"     , "Euterpina"         , "Euterpina_acutifrons"       , "Holoplanktonic" , "Euterpina"         ,
+    116498 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Tachidiidae"     , "Microarthridion"   , "Microarthridion_littorale"  , "Benthic"        , "remove"            ,
+    115181 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Thalestridae"    , "NA"                , "NA"                         , "Benthic"        , "remove"            ,
+    115183 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Tisbidae"        , "NA"                , "NA"                         , "Benthic"        , "remove"            ,
+    115480 , "Arthropoda" , "Copepoda" , "Harpacticoida"     , "Tisbidae"        , "Sacodiscus"        , "NA"                         , "Benthic"        , "remove"            ,
+    119804 , "Arthropoda" , "Copepoda" , "Monstrilloida"     , "Monstrillidae"   , "Monstrilla"        , "Monstrilla_longicornis"     , "parasitic"      , "Monstrilloida"     ,
+    119780 , "Arthropoda" , "Copepoda" , "Monstrilloida"     , "Monstrillidae"   , "Monstrilla"        , "NA"                         , "parasitic"      , "Monstrilloida"     ,
+      1106 , "Arthropoda" , "Copepoda" , "Monstrilloida"     , "NA"              , "NA"                , "NA"                         , "parasitic"      , "Monstrilloida"     ,
+      1080 , "Arthropoda" , "Copepoda" , "NA"                , "NA"              , "NA"                , "NA"                         , "Meroplanktonic" , "Copepoda"          ,
+    128558 , "Arthropoda" , "Copepoda" , "Platycopioida"     , "Platycopiidae"   , "Platycopia"        , "Platycopia_perplexa"        , "Holoplanktonic" , "Platycopioida"     ,
+    135754 , "Arthropoda" , "Copepoda" , "Siphonostomatoida" , "Caligidae"       , "Caligus"           , "Caligus_elongatus"          , "parasitic"      , "Siphonostomatoida" ,
+    135566 , "Arthropoda" , "Copepoda" , "Siphonostomatoida" , "Caligidae"       , "Caligus"           , "NA"                         , "parasitic"      , "Siphonostomatoida" ,
+    135513 , "Arthropoda" , "Copepoda" , "Siphonostomatoida" , "Caligidae"       , "NA"                , "NA"                         , "parasitic"      , "Siphonostomatoida" ,
+    135645 , "Arthropoda" , "Copepoda" , "Siphonostomatoida" , "Pennellidae"     , "Lernaeocera"       , "NA"                         , "parasitic"      , "Siphonostomatoida"
+)
 ```
 
 ```{r}
-zoo_traits_full <- zoo_traits_present |>
-  rbind(zoo_traits_missing) |>
-  select(-c(taxonomy, name))
+amphipods_cumaceans <- tribble(
+  ~taxo_id , ~Phylum      , ~Class         , ~Order      , ~Family           , ~Genus          , ~Species                  , ~lifecycle , ~superior_group ,
+    102139 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Atylidae"        , "Nototropis"    , "Nototropis_falcatus"     , "Benthic"  , "remove"        ,
+    488966 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Atylidae"        , "Nototropis"    , "Nototropis_swammerdamei" , "Benthic"  , "remove"        ,
+    101742 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Bathyporeiidae"  , "Bathyporeia"   , "NA"                      , "Benthic"  , "remove"        ,
+    101361 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Caprellidae"     , "NA"            , "NA"                      , "Benthic"  , "remove"        ,
+    101489 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Corophiidae"     , "Corophium"     , "NA"                      , "Benthic"  , "remove"        ,
+    148603 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Corophiidae"     , "Monocorophium" , "Monocorophium_sextonae"  , "Benthic"  , "remove"        ,
+    102412 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Ischyroceridae"  , "Ischyrocerus"  , "Ischyrocerus_anguipes"   , "Benthic"  , "remove"        ,
+    101569 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Ischyroceridae"  , "Ischyrocerus"  , "NA"                      , "Benthic"  , "remove"        ,
+      1135 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "NA"              , "NA"            , "NA"                      , "Benthic"  , "remove"        ,
+      1207 , "Arthropoda" , "Malacostraca" , "Amphipoda" , "NA"              , "NA"            , "NA"                      , "Benthic"  , "remove"        ,
+      1137 , "Arthropoda" , "Malacostraca" , "Cumacea"   , "NA"              , "NA"            , "NA"                      , "Benthic"  , "remove"        ,
+    110427 , "Arthropoda" , "Malacostraca" , "Cumacea"   , "Pseudocumatidae" , "Pseudocuma"    , "NA"                      , "Benthic"  , "remove"
+)
 ```
 
 ```{r}
-head(zoo_traits_full)
+decapod_larvae <- tribble(
+  ~taxo_id , ~Phylum      , ~Class         , ~Order     , ~Family          , ~Genus        , ~Species                  , ~lifecycle       , ~superior_group  ,
+    107486 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Alpheidae"      , "Athanas"     , "Athanas_nitescens"       , "Meroplanktonic" , "larve_decapode" ,
+    107273 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Atelecyclidae"  , "Atelecyclus" , "Atelecyclus_rotundatus"  , "Meroplanktonic" , "larve_decapode" ,
+    238027 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Callianassidae" , "Pestarella"  , "Pestarella_tyrrhena"     , "Meroplanktonic" , "larve_decapode" ,
+    107381 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Carcinidae"     , "Carcinus"    , "Carcinus_maenas"         , "Meroplanktonic" , "larve_decapode" ,
+    107400 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Carcinidae"     , "Portumnus"   , "Portumnus_latipes"       , "Meroplanktonic" , "larve_decapode" ,
+    107277 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Corystidae"     , "Corystes"    , "Corystes_cassivelaunus"  , "Meroplanktonic" , "larve_decapode" ,
+    107551 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Crangonidae"    , "Crangon"     , "Crangon_allmanni"        , "Meroplanktonic" , "larve_decapode" ,
+    107552 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Crangonidae"    , "Crangon"     , "Crangon_crangon"         , "Meroplanktonic" , "larve_decapode" ,
+    106782 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Crangonidae"    , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107562 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Crangonidae"    , "Philocheras" , "Philocheras_trispinosus" , "Meroplanktonic" , "larve_decapode" ,
+    107199 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Diogenidae"     , "Diogenes"    , "Diogenes_pugilator"      , "Meroplanktonic" , "larve_decapode" ,
+    106736 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Diogenidae"     , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107154 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Galatheidae"    , "Galathea"    , "Galathea_squamifera"     , "Meroplanktonic" , "larve_decapode" ,
+    107155 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Galatheidae"    , "Galathea"    , "Galathea_strigosa"       , "Meroplanktonic" , "larve_decapode" ,
+    106834 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Galatheidae"    , "Galathea"    , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    106733 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Galatheidae"    , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    106777 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Hippolytidae"   , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107346 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Inachidae"      , "Macropodia"  , "Macropodia_tenuirostris" , "Meroplanktonic" , "larve_decapode" ,
+    205077 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Inachidae"      , "Macropodia"  , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    106901 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Majidae"        , "Eurynome"    , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107347 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Majidae"        , "Maja"        , "Maja_brachydactyla"      , "Meroplanktonic" , "larve_decapode" ,
+      1130 , "Arthropoda" , "Malacostraca" , "Decapoda" , "NA"             , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    106671 , "Arthropoda" , "Malacostraca" , "Decapoda" , "NA"             , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    106673 , "Arthropoda" , "Malacostraca" , "Decapoda" , "NA"             , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    106674 , "Arthropoda" , "Malacostraca" , "Decapoda" , "NA"             , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    106677 , "Arthropoda" , "Malacostraca" , "Decapoda" , "NA"             , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107218 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Paguridae"      , "Anapagurus"  , "Anapagurus_laevis"       , "Meroplanktonic" , "larve_decapode" ,
+    106738 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Paguridae"      , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107232 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Paguridae"      , "Pagurus"     , "Pagurus_bernhardus"      , "Meroplanktonic" , "larve_decapode" ,
+    107418 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Pilumnidae"     , "Pilumnus"    , "Pilumnus_hirtellus"      , "Meroplanktonic" , "larve_decapode" ,
+    107473 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Pinnotheridae"  , "Pinnotheres" , "Pinnotheres_pisum"       , "Meroplanktonic" , "larve_decapode" ,
+    107278 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Pirimelidae"    , "Pirimela"    , "Pirimela_denticulata"    , "Meroplanktonic" , "larve_decapode" ,
+    106925 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Polybiidae"     , "Liocarcinus" , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107398 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Polybiidae"     , "Necora"      , "Necora_puber"            , "Meroplanktonic" , "larve_decapode" ,
+    106734 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Porcellanidae"  , "NA"          , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107188 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Porcellanidae"  , "Pisidia"     , "Pisidia_longicornis"     , "Meroplanktonic" , "larve_decapode" ,
+    107190 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Porcellanidae"  , "Porcellana"  , "Porcellana_platycheles"  , "Meroplanktonic" , "larve_decapode" ,
+    107054 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Processidae"    , "Processa"    , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107281 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Thiidae"        , "Thia"        , "Thia_scutellata"         , "Meroplanktonic" , "larve_decapode" ,
+    107506 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Thoridae"       , "Eualus"      , "Eualus_occultus"         , "Meroplanktonic" , "larve_decapode" ,
+    106986 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Thoridae"       , "Eualus"      , "NA"                      , "Meroplanktonic" , "larve_decapode" ,
+    107739 , "Arthropoda" , "Malacostraca" , "Decapoda" , "Upogebiidae"    , "Upogebia"    , "Upogebia_deltaura"       , "Meroplanktonic" , "larve_decapode"
+)
 ```
 
-# Combine with taxonomy data
-
 ```{r}
-gravelines_zoo_traits_groups <- gravelines_zoo |>
-  select(taxo_id, Kingdom:Species) |>
-  group_by(across(everything())) |>
-  summarize() |>
-  ungroup() |>
-  left_join(zoo_traits_full, by = "taxo_id") |>
-  select(
-    taxo_id,
-    Phylum,
-    Class,
-    Order,
-    Family,
-    Genus,
-    Species,
-    lifecycle,
-    copepoda,
-    sup_taxon
-  )
+other_arthropods <- tribble(
+  ~taxo_id , ~Phylum      , ~Class         , ~Order        , ~Family          , ~Genus         , ~Species                , ~lifecycle       , ~superior_group    ,
+    118364 , "Arthropoda" , "Malacostraca" , "Isopoda"     , "Janiridae"      , "Jaera"        , "NA"                    , "Benthic"        , "remove"           ,
+      1131 , "Arthropoda" , "Malacostraca" , "Isopoda"     , "NA"             , "NA"           , "NA"                    , "Holoplanktonic" , "remove"           ,
+    119950 , "Arthropoda" , "Malacostraca" , "Mysida"      , "Mysidae"        , "Anchialina"   , "Anchialina_agilis"     , "Benthic"        , "remove"           ,
+    119859 , "Arthropoda" , "Malacostraca" , "Mysida"      , "Mysidae"        , "Gastrosaccus" , "NA"                    , "Benthic"        , "remove"           ,
+    120072 , "Arthropoda" , "Malacostraca" , "Mysida"      , "Mysidae"        , "Mesopodopsis" , "Mesopodopsis_slabberi" , "Benthic"        , "remove"           ,
+    120136 , "Arthropoda" , "Malacostraca" , "Mysida"      , "Mysidae"        , "Neomysis"     , "Neomysis_integer"      , "Benthic"        , "remove"           ,
+    119892 , "Arthropoda" , "Malacostraca" , "Mysida"      , "Mysidae"        , "Paramysis"    , "NA"                    , "Benthic"        , "remove"           ,
+    119905 , "Arthropoda" , "Malacostraca" , "Mysida"      , "Mysidae"        , "Schistomysis" , "NA"                    , "Benthic"        , "remove"           ,
+    120206 , "Arthropoda" , "Malacostraca" , "Mysida"      , "Mysidae"        , "Schistomysis" , "Schistomysis_spiritus" , "Benthic"        , "remove"           ,
+    149668 , "Arthropoda" , "Malacostraca" , "Mysida"      , "NA"             , "NA"           , "NA"                    , "Benthic"        , "remove"           ,
+    136135 , "Arthropoda" , "Malacostraca" , "Stomatopoda" , "Squillidae"     , "Rissoides"    , "Rissoides_desmaresti"  , "Meroplanktonic" , "larve_decapode"   ,
+      1078 , "Arthropoda" , "Ostracoda"    , "NA"          , "NA"             , "NA"           , "NA"                    , "Holoplanktonic" , "ostracoda"        ,
+      1082 , "Arthropoda" , "Thecostraca"  , "NA"          , "NA"             , "NA"           , "NA"                    , "Meroplanktonic" , "larves_cirripede" ,
+    134798 , "Arthropoda" , "Thecostraca"  , "NA"          , "Peltogastridae" , "Peltogaster"  , "Peltogaster_paguri"    , "Meroplanktonic" , "larves_cirripede"
+)
 ```
 
 ```{r}
-head(gravelines_zoo_traits_groups)
+bryozoans_chaetognaths <- tribble(
+  ~taxo_id , ~Phylum        , ~Class         , ~Order            , ~Family      , ~Genus        , ~Species              , ~lifecycle       , ~superior_group      ,
+    111355 , "Bryozoa"      , "Gymnolaemata" , "Cheilostomatida" , "Electridae" , "Electra"     , "Electra_pilosa"      , "Meroplanktonic" , "larves_bryozoaires" ,
+    146142 , "Bryozoa"      , "NA"           , "NA"              , "NA"         , "NA"          , "NA"                  , "Meroplanktonic" , "larves_bryozoaires" ,
+      2081 , "Chaetognatha" , "NA"           , "NA"              , "NA"         , "NA"          , "NA"                  , "Holoplanktonic" , "Chaetognathe"       ,
+    105408 , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Parasagitta" , "NA"                  , "Holoplanktonic" , "Chaetognathe"       ,
+    105440 , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Parasagitta" , "Parasagitta_elegans" , "Holoplanktonic" , "Chaetognathe"       ,
+    105443 , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Parasagitta" , "Parasagitta_setosa"  , "Holoplanktonic" , "Chaetognathe"       ,
+    105410 , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Sagitta"     , "NA"                  , "Holoplanktonic" , "Chaetognathe"
+)
+```
+
+```{r}
+chordata <- tribble(
+  ~taxo_id , ~Phylum    , ~Class           , ~Order              , ~Family          , ~Genus         , ~Species                         , ~lifecycle       , ~superior_group  ,
+    103375 , "Chordata" , "Appendicularia" , "Copelata"          , "Fritillariidae" , "Fritillaria"  , "Fritillaria_borealis"           , "Holoplanktonic" , "Fritillaria"    ,
+    103407 , "Chordata" , "Appendicularia" , "Copelata"          , "Oikopleuridae"  , "Oikopleura"   , "Oikopleura_(Vexillaria)_dioica" , "Holoplanktonic" , "Oikopleura"     ,
+    146421 , "Chordata" , "Appendicularia" , "NA"                , "NA"             , "NA"           , "NA"                             , "Holoplanktonic" , "remove"         ,
+      1839 , "Chordata" , "Ascidiacea"     , "NA"                , "NA"             , "NA"           , "NA"                             , "Meroplanktonic" , "Ascidiaceae"    ,
+     10194 , "Chordata" , "NA"             , "NA"                , "NA"             , "NA"           , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    126761 , "Chordata" , "Teleostei"      , "Blenniiformes"     , "Blenniidae"     , "Blennius"     , "Blennius_ocellaris"             , "Meroplanktonic" , "larves_poisson" ,
+    125930 , "Chordata" , "Teleostei"      , "Callionymiformes"  , "Callionymidae"  , "Callionymus"  , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    126421 , "Chordata" , "Teleostei"      , "Clupeiformes"      , "Alosidae"       , "Sardina"      , "Sardina_pilchardus"             , "Meroplanktonic" , "larves_poisson" ,
+    126417 , "Chordata" , "Teleostei"      , "Clupeiformes"      , "Clupeidae"      , "Clupea"       , "Clupea_harengus"                , "Meroplanktonic" , "larves_poisson" ,
+    125464 , "Chordata" , "Teleostei"      , "Clupeiformes"      , "Clupeidae"      , "NA"           , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    126425 , "Chordata" , "Teleostei"      , "Clupeiformes"      , "Clupeidae"      , "Sprattus"     , "Sprattus_sprattus"              , "Meroplanktonic" , "larves_poisson" ,
+    126438 , "Chordata" , "Teleostei"      , "Gadiformes"        , "Gadidae"        , "Merlangius"   , "Merlangius_merlangus"           , "Meroplanktonic" , "larves_poisson" ,
+    125743 , "Chordata" , "Teleostei"      , "Gadiformes"        , "Gaidropsaridae" , "Gaidropsarus" , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    125470 , "Chordata" , "Teleostei"      , "Gadiformes"        , "Lotidae"        , "NA"           , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    125537 , "Chordata" , "Teleostei"      , "Gobiiformes"       , "Gobiidae"       , "NA"           , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    125909 , "Chordata" , "Teleostei"      , "Perciformes"       , "Ammodytidae"    , "Ammodytes"    , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    125516 , "Chordata" , "Teleostei"      , "Perciformes"       , "Ammodytidae"    , "NA"           , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    127204 , "Chordata" , "Teleostei"      , "Perciformes"       , "Cottidae"       , "Taurulus"     , "Taurulus_bubalis"               , "Meroplanktonic" , "larves_poisson" ,
+    150630 , "Chordata" , "Teleostei"      , "Perciformes"       , "Trachinidae"    , "Echiichthys"  , "Echiichthys_vipera"             , "Meroplanktonic" , "larves_poisson" ,
+    127139 , "Chordata" , "Teleostei"      , "Pleuronectiformes" , "Pleuronectidae" , "Limanda"      , "Limanda_limanda"                , "Meroplanktonic" , "larves_poisson" ,
+    127153 , "Chordata" , "Teleostei"      , "Pleuronectiformes" , "Soleidae"       , "Buglossidium" , "Buglossidium_luteum"            , "Meroplanktonic" , "larves_poisson" ,
+    125581 , "Chordata" , "Teleostei"      , "Pleuronectiformes" , "Soleidae"       , "NA"           , "NA"                             , "Meroplanktonic" , "larves_poisson" ,
+    127160 , "Chordata" , "Teleostei"      , "Pleuronectiformes" , "Soleidae"       , "Solea"        , "Solea_solea"                    , "Meroplanktonic" , "larves_poisson" ,
+    137222 , "Chordata" , "Thaliacea"      , "Doliolida"         , "Doliolidae"     , "Doliolum"     , "NA"                             , "Holoplanktonic" , "Doliolum"
+)
+```
+
+```{r}
+gelatinous_organisms <- tribble(
+  ~taxo_id , ~Phylum      , ~Class        , ~Order          , ~Family            , ~Genus            , ~Species                   , ~lifecycle       , ~superior_group    ,
+    117015 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Bougainvilliidae" , "Bougainvillia"   , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    117348 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Bougainvilliidae" , "Nemopsis"        , "Nemopsis_bachei"          , "Meroplanktonic" , "meduse"           ,
+    151860 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Corynidae"        , "Coryne"          , "Coryne_eximia"            , "Meroplanktonic" , "meduse"           ,
+    117070 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Corynidae"        , "Sarsia"          , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    117491 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Corynidae"        , "Sarsia"          , "Sarsia_tubulosa"          , "Meroplanktonic" , "meduse"           ,
+    254368 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Corynidae"        , "Stauridiosarsia" , "Stauridiosarsia_producta" , "Meroplanktonic" , "meduse"           ,
+    117117 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Hydractiniidae"   , "Hydractinia"     , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    117741 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Margelopsidae"    , "Margelopsis"     , "Margelopsis_haeckelii"    , "Meroplanktonic" , "meduse"           ,
+     13551 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "NA"               , "NA"              , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    117211 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Rathkeidae"       , "Rathkea"         , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    117848 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Rathkeidae"       , "Rathkea"         , "Rathkea_octopunctata"     , "Meroplanktonic" , "meduse"           ,
+    117988 , "Cnidaria"   , "Hydrozoa"    , "Anthoathecata" , "Tubulariidae"     , "Hybocodon"       , "Hybocodon_prolifer"       , "Meroplanktonic" , "meduse"           ,
+    117368 , "Cnidaria"   , "Hydrozoa"    , "Leptothecata"  , "Campanulariidae"  , "Clytia"          , "Clytia_hemisphaerica"     , "Meroplanktonic" , "meduse"           ,
+    117034 , "Cnidaria"   , "Hydrozoa"    , "Leptothecata"  , "Campanulariidae"  , "Obelia"          , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    117514 , "Cnidaria"   , "Hydrozoa"    , "Leptothecata"  , "Eirenidae"        , "Eutima"          , "Eutima_gegenbauri"        , "Meroplanktonic" , "meduse"           ,
+    117535 , "Cnidaria"   , "Hydrozoa"    , "Leptothecata"  , "Lovenellidae"     , "Eucheilota"      , "Eucheilota_maculata"      , "Meroplanktonic" , "meduse"           ,
+    117754 , "Cnidaria"   , "Hydrozoa"    , "Leptothecata"  , "Mitrocomidae"     , "Mitrocomella"    , "Mitrocomella_brownei"     , "Meroplanktonic" , "meduse"           ,
+     13552 , "Cnidaria"   , "Hydrozoa"    , "Leptothecata"  , "NA"               , "NA"              , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    117804 , "Cnidaria"   , "Hydrozoa"    , "Leptothecata"  , "Phialellidae"     , "Phialella"       , "Phialella_quadrata"       , "Meroplanktonic" , "meduse"           ,
+      1337 , "Cnidaria"   , "Hydrozoa"    , "NA"            , "NA"               , "NA"              , "NA"                       , "Meroplanktonic" , "meduse"           ,
+     19494 , "Cnidaria"   , "Hydrozoa"    , "NA"            , "NA"               , "NA"              , "NA"                       , "Meroplanktonic" , "meduse"           ,
+      1267 , "Cnidaria"   , "NA"          , "NA"            , "NA"               , "NA"              , "NA"                       , "Meroplanktonic" , "meduse"           ,
+    135220 , "Cnidaria"   , "Scyphozoa"   , "NA"            , "NA"               , "NA"              , "NA"                       , "Meroplanktonic" , "meduse"           ,
+      1248 , "Ctenophora" , "NA"          , "NA"            , "NA"               , "NA"              , "NA"                       , "Holoplanktonic" , "Grand ctenophore" ,
+   1434803 , "Ctenophora" , "Nuda"        , "Beroida"       , "Beroidae"         , "Beroe"           , "NA"                       , "Holoplanktonic" , "Grand ctenophore" ,
+    106386 , "Ctenophora" , "Tentaculata" , "Cydippida"     , "Cydippidae"       , "Pleurobrachia"   , "Pleurobrachia_pileus"     , "Holoplanktonic" , "Pleurobrachia"
+)
+```
+
+```{r}
+echinoderms <- tribble(
+  ~taxo_id , ~Phylum         , ~Class        , ~Order          , ~Family          , ~Genus          , ~Species                 , ~lifecycle       , ~superior_group     ,
+    123776 , "Echinodermata" , "Asteroidea"  , "Forcipulatida" , "Asteriidae"     , "Asterias"      , "Asterias_rubens"        , "Meroplanktonic" , "larve_echinoderme" ,
+    123080 , "Echinodermata" , "Asteroidea"  , "NA"            , "NA"             , "NA"            , "NA"                     , "Meroplanktonic" , "larve_echinoderme" ,
+    124287 , "Echinodermata" , "Echinoidea"  , "Camarodonta"   , "Echinidae"      , "Echinus"       , "Echinus_esculentus"     , "Meroplanktonic" , "larve_echinoderme" ,
+    123082 , "Echinodermata" , "Echinoidea"  , "NA"            , "NA"             , "NA"            , "NA"                     , "Meroplanktonic" , "larve_echinoderme" ,
+    124392 , "Echinodermata" , "Echinoidea"  , "Spatangoida"   , "Loveniidae"     , "Echinocardium" , "Echinocardium_cordatum" , "Meroplanktonic" , "larve_echinoderme" ,
+    123426 , "Echinodermata" , "Echinoidea"  , "Spatangoida"   , "Loveniidae"     , "Echinocardium" , "NA"                     , "Meroplanktonic" , "larve_echinoderme" ,
+    148743 , "Echinodermata" , "NA"          , "NA"            , "NA"             , "NA"            , "NA"                     , "Meroplanktonic" , "larve_echinoderme" ,
+    125131 , "Echinodermata" , "Ophiuroidea" , "Amphilepidida" , "Ophiotrichidae" , "Ophiothrix"    , "Ophiothrix_fragilis"    , "Meroplanktonic" , "larve_echinoderme" ,
+    123084 , "Echinodermata" , "Ophiuroidea" , "NA"            , "NA"             , "NA"            , "NA"                     , "Meroplanktonic" , "larve_echinoderme" ,
+    123200 , "Echinodermata" , "Ophiuroidea" , "Ophiurida"     , "Ophiuridae"     , "NA"            , "NA"                     , "Meroplanktonic" , "larve_echinoderme" ,
+    123574 , "Echinodermata" , "Ophiuroidea" , "Ophiurida"     , "Ophiuridae"     , "Ophiura"       , "NA"                     , "Meroplanktonic" , "larve_echinoderme"
+)
+```
+
+```{r}
+molluscs_bivalves <- tribble(
+  ~taxo_id , ~Phylum    , ~Class       , ~Order , ~Family , ~Genus , ~Species , ~lifecycle       , ~superior_group     ,
+    105 , "Mollusca" , "Bivalvia"   , "NA"   , "NA"    , "NA"   , "NA"     , "Meroplanktonic" , "larve_bivalve"     ,
+    101 , "Mollusca" , "Gastropoda" , "NA"   , "NA"    , "NA"   , "NA"     , "Meroplanktonic" , "larve_gasteropode"
+)
 ```
 
 # Export dataframe
-
-```{r}
-write.csv(
-  gravelines_zoo_traits_groups,
-  here("Data/For_manual/zoo_traits_groups.csv"),
-  row.names = FALSE
-)
-```
 
 # Session info
 
