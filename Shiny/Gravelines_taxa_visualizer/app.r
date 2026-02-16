@@ -141,7 +141,7 @@ server <- function(input, output, session) {
     columns_phyto() |>
       mutate(sum = rowSums(across(-date))) |>
       pivot_longer(-c(date, sum), names_to = "taxa", values_to = "val") |>
-      filter(val > 0) |>
+      # filter(val > 0) |>
       ggplot(aes(x = date)) +
       phyto_sum() +
       geom_point(aes(y = val**(1 / 4), color = taxa)) +
@@ -166,7 +166,7 @@ server <- function(input, output, session) {
     columns_zoo() |>
       mutate(sum = rowSums(across(-date))) |>
       pivot_longer(-c(date, sum), names_to = "taxa", values_to = "val") |>
-      filter(val > 0) |>
+      # filter(val > 0) |>
       ggplot(aes(x = date)) +
       zoo_sum() +
       geom_point(aes(y = val**(1 / 4), color = taxa)) +
