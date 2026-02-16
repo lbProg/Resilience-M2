@@ -1,5 +1,5 @@
 ---
-title: Assign individual taxa to superior groups
+title: Assign individual taxa to a lifecycle trait and to superior groups
 author: Lucien Bastin
 date: today
 format: html
