@@ -10,7 +10,7 @@ flowchart TD
   env4["Wimereux environmental data
   (wimereux_env.csv)"]
   env5["Select Point C - surface
-  O, S, SIOH, NH4, PO4, PHEO, pH
+  Keep O, S, SIOH, NH4, PO4, PHEO, pH
   Compute monthly mean"]
 	env6["Gravelines environmental data
   (Q2_IGA_GravA_ENV_SEANOE.csv)"]
