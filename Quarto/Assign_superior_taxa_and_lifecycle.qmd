@@ -558,6 +558,8 @@ all_groups <- polychaete_larva |>
   mutate(taxo_id = as.character(taxo_id))
 ```
 
+Number of different taxa in each group :
+
 ```{r}
 all_groups |>
   group_by(superior_group) |>
