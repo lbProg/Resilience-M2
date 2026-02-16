@@ -59,11 +59,24 @@ gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
 
 # Zooplankton
 
+Zooplankton taxa were grouped into several groups. Grouping was done by :
+
+  -  Aggregating at the Genus or Family level for most holoplanktonic taxa (such as copepods).
+  -  Aggregating at a higher level (such as Class) for meroplanktonic larvae
+  -  Removing benthic organisms
+  -  Removing taxa with low taxonomic precision and low number of occurrences/abundance.
+  -  Grouping together organisms whose time series seem to complete each other in time (they are probably the same species but were identified differently through time)
+  -  Grouping together taxonomically close organisms with one continuous series and one series that starts (meaning that it was counted as the other before) or stops (meaning that it is now counted as the other) suddenly.
+
+## Polychaete larvae
+
+All Annelids are grouped as "Polychaete_larva" with a meroplanktonic lifecycle.
+
 ```{r}
 #| echo: false
 
 polychaete_larva <- tribble(
-  ~taxo_id , ~lifecycle       , ~superior_group   , ~Phylum    , ~Class       , ~Order         , ~Family         , ~Genus      , ~Species                 ,
+  ~taxo_id , ~lifecycle       , ~superior_group    , ~Phylum    , ~Class       , ~Order         , ~Family         , ~Genus      , ~Species                 ,
        882 , "Meroplanktonic" , "Polychaete_larva" , "Annelida" , "NA"         , "NA"           , "NA"            , "NA"        , "NA"                     ,
     130272 , "Meroplanktonic" , "Polychaete_larva" , "Annelida" , "Polychaeta" , "NA"           , "Magelonidae"   , "Magelona"  , "Magelona papillicornis" ,
        914 , "Meroplanktonic" , "Polychaete_larva" , "Annelida" , "Polychaeta" , "NA"           , "Magelonidae"   , "NA"        , "NA"                     ,
@@ -85,6 +98,10 @@ polychaete_larva <- tribble(
 polychaete_larva
 ```
 
+## Branchiopods
+
+Branchiopods are grouped into "Branchiopoda" with a holoplanktonic lifecycle.
+
 ```{r}
 #| echo: false
 
@@ -104,6 +121,10 @@ branchiopoda <- tribble(
 branchiopoda
 ```
 
+## Acartia
+
+Copepods of th genus *Acartia* are grouped into "Acartia" with a holoplanktonic lifecycle.
+
 ```{r}
 #| echo: false
 
@@ -119,41 +140,61 @@ acartia <- tribble(
 acartia
 ```
 
+## Calanoids
+
+Non *Acartia* calanoids are grouped by Genus with a holoplanktonic lifecycle.
+1100-Calanoida is removed because of low taxonomic precision and because it has only two observations with low abundance.
+
 ```{r}
 #| echo: false
 
 calanoids <- tribble(
-  ~taxo_id , ~lifecycle       , ~superior_group            , ~Phylum      , ~Class     , ~Order      , ~Family             , ~Genus            , ~Species                   ,
-    104251 , "Holoplanktonic" , "Acartia"                  , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Acartia"         , "Acartia_clausi"           ,
-    104253 , "Holoplanktonic" , "Acartia"                  , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Acartia"         , "Acartia_discaudata"       ,
-    104108 , "Holoplanktonic" , "Acartia"                  , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Acartia"         , "NA"                       ,
-    104264 , "Holoplanktonic" , "Paracartia"               , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Paracartia"      , "Paracartia_grani"         ,
-    104466 , "Holoplanktonic" , "Calanus"                  , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "Calanus_helgolandicus"    ,
-    104152 , "Holoplanktonic" , "Calanus"                  , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "NA"                       ,
-    104496 , "Holoplanktonic" , "Centropages"              , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "Centropages_hamatus"      ,
-    104499 , "Holoplanktonic" , "Centropages"              , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "Centropages_typicus"      ,
-    104159 , "Holoplanktonic" , "Centropages"              , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "NA"                       ,
-    104501 , "Holoplanktonic" , "Isias"                    , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Isias"           , "Isias_clavipes"           ,
-    104165 , "Holoplanktonic" , "Pseudocalanus"            , "Arthropoda" , "Copepoda" , "Calanoida" , "Clausocalanidae"   , "Pseudocalanus"   , "NA"                       ,
-    104515 , "Holoplanktonic" , "Pseudocalanus"            , "Arthropoda" , "Copepoda" , "Calanoida" , "Clausocalanidae"   , "Pseudocalanus"   , "Pseudocalanus_elongatus"  ,
-      1100 , "Holoplanktonic" , "REMOVE"                   , "Arthropoda" , "Copepoda" , "Calanoida" , "NA"                , "NA"              , "NA"                       ,
-    104196 , "Holoplanktonic" , "Paracalanus"              , "Arthropoda" , "Copepoda" , "Calanoida" , "Paracalanidae"     , "Paracalanus"     , "NA"                       ,
-    104685 , "Holoplanktonic" , "Paracalanus"              , "Arthropoda" , "Copepoda" , "Calanoida" , "Paracalanidae"     , "Paracalanus"     , "Paracalanus_parvus"       ,
-    104686 , "Holoplanktonic" , "Parapontella brevicornis" , "Arthropoda" , "Copepoda" , "Calanoida" , "Parapontellidae"   , "Parapontella"    , "Parapontella_brevicornis" ,
-    104736 , "Holoplanktonic" , "Labidocera"               , "Arthropoda" , "Copepoda" , "Calanoida" , "Pontellidae"       , "Labidocera"      , "Labidocera_wollastoni"    ,
-    104208 , "Holoplanktonic" , "Labidocera"               , "Arthropoda" , "Copepoda" , "Calanoida" , "Pontellidae"       , "Labidocera"      , "NA"                       ,
-    360352 , "Holoplanktonic" , "Pseudodiaptomus marinus"  , "Arthropoda" , "Copepoda" , "Calanoida" , "Pseudodiaptomidae" , "Pseudodiaptomus" , "Pseudodiaptomus_marinus"  ,
-    104239 , "Holoplanktonic" , "Stephos"                  , "Arthropoda" , "Copepoda" , "Calanoida" , "Stephidae"         , "Stephos"         , "NA"                       ,
-    104869 , "Holoplanktonic" , "Stephos"                  , "Arthropoda" , "Copepoda" , "Calanoida" , "Stephidae"         , "Stephos"         , "Stephos_minor"            ,
-    104872 , "Holoplanktonic" , "Eurytemora"               , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Eurytemora"      , "Eurytemora_affinis"       ,
-    104241 , "Holoplanktonic" , "Temora"                   , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Temora"          , "NA"                       ,
-    104878 , "Holoplanktonic" , "Temora"                   , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Temora"          , "Temora_longicornis"       ,
+  ~taxo_id , ~lifecycle       , ~superior_group   , ~Phylum      , ~Class     , ~Order      , ~Family             , ~Genus            , ~Species                   ,
+    104264 , "Holoplanktonic" , "Paracartia"      , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Paracartia"      , "Paracartia_grani"         ,
+    104466 , "Holoplanktonic" , "Calanus"         , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "Calanus_helgolandicus"    ,
+    104152 , "Holoplanktonic" , "Calanus"         , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "NA"                       ,
+    104496 , "Holoplanktonic" , "Centropages"     , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "Centropages_hamatus"      ,
+    104499 , "Holoplanktonic" , "Centropages"     , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "Centropages_typicus"      ,
+    104159 , "Holoplanktonic" , "Centropages"     , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "NA"                       ,
+    104501 , "Holoplanktonic" , "Isias"           , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Isias"           , "Isias_clavipes"           ,
+    104165 , "Holoplanktonic" , "Pseudocalanus"   , "Arthropoda" , "Copepoda" , "Calanoida" , "Clausocalanidae"   , "Pseudocalanus"   , "NA"                       ,
+    104515 , "Holoplanktonic" , "Pseudocalanus"   , "Arthropoda" , "Copepoda" , "Calanoida" , "Clausocalanidae"   , "Pseudocalanus"   , "Pseudocalanus_elongatus"  ,
+      1100 , "Holoplanktonic" , "REMOVE"          , "Arthropoda" , "Copepoda" , "Calanoida" , "NA"                , "NA"              , "NA"                       ,
+    104196 , "Holoplanktonic" , "Paracalanus"     , "Arthropoda" , "Copepoda" , "Calanoida" , "Paracalanidae"     , "Paracalanus"     , "NA"                       ,
+    104685 , "Holoplanktonic" , "Paracalanus"     , "Arthropoda" , "Copepoda" , "Calanoida" , "Paracalanidae"     , "Paracalanus"     , "Paracalanus_parvus"       ,
+    104686 , "Holoplanktonic" , "Parapontella"    , "Arthropoda" , "Copepoda" , "Calanoida" , "Parapontellidae"   , "Parapontella"    , "Parapontella_brevicornis" ,
+    104736 , "Holoplanktonic" , "Labidocera"      , "Arthropoda" , "Copepoda" , "Calanoida" , "Pontellidae"       , "Labidocera"      , "Labidocera_wollastoni"    ,
+    104208 , "Holoplanktonic" , "Labidocera"      , "Arthropoda" , "Copepoda" , "Calanoida" , "Pontellidae"       , "Labidocera"      , "NA"                       ,
+    360352 , "Holoplanktonic" , "Pseudodiaptomus" , "Arthropoda" , "Copepoda" , "Calanoida" , "Pseudodiaptomidae" , "Pseudodiaptomus" , "Pseudodiaptomus_marinus"  ,
+    104239 , "Holoplanktonic" , "Stephos"         , "Arthropoda" , "Copepoda" , "Calanoida" , "Stephidae"         , "Stephos"         , "NA"                       ,
+    104869 , "Holoplanktonic" , "Stephos"         , "Arthropoda" , "Copepoda" , "Calanoida" , "Stephidae"         , "Stephos"         , "Stephos_minor"            ,
+    104872 , "Holoplanktonic" , "Eurytemora"      , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Eurytemora"      , "Eurytemora_affinis"       ,
+    104241 , "Holoplanktonic" , "Temora"          , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Temora"          , "NA"                       ,
+    104878 , "Holoplanktonic" , "Temora"          , "Arthropoda" , "Copepoda" , "Calanoida" , "Temoridae"         , "Temora"          , "Temora_longicornis"       ,
 )
 ```
 
 ```{r}
 calanoids
 ```
+
+## Non-calanoid copepods
+
+As for Calanoids, non-calanoids are grouped by Genus when possible, or by Family.
+
+Corycaeus and Ditrichocorycaeus are grouped into "Corycaeidae" because it looks like Corycaeus starts being identified as Ditrichocorycaeus in 2001.
+
+1101-Cyclopoida has low taxonomic precision but doesn't get removed because it has a high observations count and high abundance.
+
+128957-Triconia has only one observation so it gets grouped with 128690-Oncaea into the Family level "Oncaeidae".
+
+Most Harpacticoid taxa get removed because they are benthic (with the exception of Genuses Harpacticus and Euterpina).
+
+1106-Monstrilloida, 119780-Monstrilla and 119804-Monstrilla_longicornis get grouped together in "Monstrilloida" because they likely correspond to the same species (first identified at the Order level, then Genus, then Species level).
+
+1080-Copepoda has low taxonomic precision but doesn't get removed because it has a high observations count and high abundance.
+
+135754-Caligus_elongatus, 135566-Caligus, 135513-Caligidae and 135645-Lernaeocera are all parasitic and their time series seem to complete each other, so they get grouped into "Siphonostomatoida".
 
 ```{r}
 #| echo: false
@@ -188,7 +229,7 @@ non_calanoids <- tribble(
     119780 , "Parasitic"      , "Monstrilloida"     , "Arthropoda" , "Copepoda" , "Monstrilloida"     , "Monstrillidae"   , "Monstrilla"        , "NA"                         ,
       1106 , "Parasitic"      , "Monstrilloida"     , "Arthropoda" , "Copepoda" , "Monstrilloida"     , "NA"              , "NA"                , "NA"                         ,
       1080 , "Meroplanktonic" , "Copepoda"          , "Arthropoda" , "Copepoda" , "NA"                , "NA"              , "NA"                , "NA"                         ,
-    128558 , "Holoplanktonic" , "Platycopioida"     , "Arthropoda" , "Copepoda" , "Platycopioida"     , "Platycopiidae"   , "Platycopia"        , "Platycopia_perplexa"        ,
+    128558 , "Holoplanktonic" , "Platycopia"        , "Arthropoda" , "Copepoda" , "Platycopioida"     , "Platycopiidae"   , "Platycopia"        , "Platycopia_perplexa"        ,
     135754 , "Parasitic"      , "Siphonostomatoida" , "Arthropoda" , "Copepoda" , "Siphonostomatoida" , "Caligidae"       , "Caligus"           , "Caligus_elongatus"          ,
     135566 , "Parasitic"      , "Siphonostomatoida" , "Arthropoda" , "Copepoda" , "Siphonostomatoida" , "Caligidae"       , "Caligus"           , "NA"                         ,
     135513 , "Parasitic"      , "Siphonostomatoida" , "Arthropoda" , "Copepoda" , "Siphonostomatoida" , "Caligidae"       , "NA"                , "NA"                         ,
@@ -200,11 +241,16 @@ non_calanoids <- tribble(
 non_calanoids
 ```
 
+## Amphipods and cumaceans
+
+These taxa are all benthic, so they get removed.
+
 ```{r}
 #| echo: false
 
 amphipods_cumaceans <- tribble(
   ~taxo_id , ~lifecycle , ~superior_group , ~Phylum      , ~Class         , ~Order      , ~Family           , ~Genus          , ~Species                  ,
+    101497 , "Benthic"  , "REMOVE"        , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Atylidae"        , "Atylus"        , "NA"                      ,
     102139 , "Benthic"  , "REMOVE"        , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Atylidae"        , "Nototropis"    , "Nototropis_falcatus"     ,
     488966 , "Benthic"  , "REMOVE"        , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Atylidae"        , "Nototropis"    , "Nototropis_swammerdamei" ,
     101742 , "Benthic"  , "REMOVE"        , "Arthropoda" , "Malacostraca" , "Amphipoda" , "Bathyporeiidae"  , "Bathyporeia"   , "NA"                      ,
@@ -224,11 +270,15 @@ amphipods_cumaceans <- tribble(
 amphipods_cumaceans
 ```
 
+## Decapod_larvae
+
+All Decapods get grouped into "Decapod_larva" with a meroplanktonic lifecycle.
+
 ```{r}
 #| echo: false
 
 decapod_larvae <- tribble(
-  ~taxo_id , ~lifecycle       , ~superior_group  , ~Phylum      , ~Class         , ~Order     , ~Family          , ~Genus        , ~Species                  ,
+  ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum      , ~Class         , ~Order     , ~Family          , ~Genus        , ~Species                  ,
     107486 , "Meroplanktonic" , "Decapod_larva" , "Arthropoda" , "Malacostraca" , "Decapoda" , "Alpheidae"      , "Athanas"     , "Athanas_nitescens"       ,
     107273 , "Meroplanktonic" , "Decapod_larva" , "Arthropoda" , "Malacostraca" , "Decapoda" , "Atelecyclidae"  , "Atelecyclus" , "Atelecyclus_rotundatus"  ,
     238027 , "Meroplanktonic" , "Decapod_larva" , "Arthropoda" , "Malacostraca" , "Decapoda" , "Callianassidae" , "Pestarella"  , "Pestarella_tyrrhena"     ,
@@ -278,6 +328,16 @@ decapod_larvae <- tribble(
 decapod_larvae
 ```
 
+## Other Arthropods
+
+All benthic taxa get removed.
+
+1131-Isopoda gets removed because of low taxonomic precision.
+
+136135-Rissoides_desmaresti is not a Decapod but gets grouped into "Decapod_larva" because of functional similarity and low observation count (1).
+
+Thecostracans get grouped into "Cirriped_larva".
+
 ```{r}
 #| echo: false
 
@@ -304,24 +364,52 @@ other_arthropods <- tribble(
 other_arthropods
 ```
 
+## Bryozoans
+
+111355-Electra_pilosa gets grouped with 146142-Bryozoa.
+
 ```{r}
 #| echo: false
 
-bryozoans_chaetognaths <- tribble(
-  ~taxo_id , ~lifecycle       , ~superior_group  , ~Phylum        , ~Class         , ~Order            , ~Family      , ~Genus        , ~Species              ,
-    111355 , "Meroplanktonic" , "Bryozoan_larva" , "Bryozoa"      , "Gymnolaemata" , "Cheilostomatida" , "Electridae" , "Electra"     , "Electra_pilosa"      ,
-    146142 , "Meroplanktonic" , "Bryozoan_larva" , "Bryozoa"      , "NA"           , "NA"              , "NA"         , "NA"          , "NA"                  ,
-      2081 , "Holoplanktonic" , "Chaetognatha"   , "Chaetognatha" , "NA"           , "NA"              , "NA"         , "NA"          , "NA"                  ,
-    105408 , "Holoplanktonic" , "Chaetognatha"   , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Parasagitta" , "NA"                  ,
-    105440 , "Holoplanktonic" , "Chaetognatha"   , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Parasagitta" , "Parasagitta_elegans" ,
-    105443 , "Holoplanktonic" , "Chaetognatha"   , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Parasagitta" , "Parasagitta_setosa"  ,
-    105410 , "Holoplanktonic" , "Chaetognatha"   , "Chaetognatha" , "Sagittoidea"  , "Aphragmophora"   , "Sagittidae" , "Sagitta"     , "NA"                  ,
+bryozoans <- tribble(
+  ~taxo_id , ~lifecycle       , ~superior_group  , ~Phylum   , ~Class         , ~Order            , ~Family      , ~Genus    , ~Species         ,
+    111355 , "Meroplanktonic" , "Bryozoan_larva" , "Bryozoa" , "Gymnolaemata" , "Cheilostomatida" , "Electridae" , "Electra" , "Electra_pilosa" ,
+    146142 , "Meroplanktonic" , "Bryozoan_larva" , "Bryozoa" , "NA"           , "NA"              , "NA"         , "NA"      , "NA"             ,
 )
 ```
 
 ```{r}
-bryozoans_chaetognaths
+bryozoans
 ```
+
+## Chaetognaths
+
+Chaetognaths time series seem to complete each other so they get grouped into "Chaetognatha".
+
+```{r}
+#| echo: false
+
+chaetognaths <- tribble(
+  ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum        , ~Class        , ~Order          , ~Family      , ~Genus        , ~Species              ,
+      2081 , "Holoplanktonic" , "Chaetognatha"  , "Chaetognatha" , "NA"          , "NA"            , "NA"         , "NA"          , "NA"                  ,
+    105408 , "Holoplanktonic" , "Chaetognatha"  , "Chaetognatha" , "Sagittoidea" , "Aphragmophora" , "Sagittidae" , "Parasagitta" , "NA"                  ,
+    105440 , "Holoplanktonic" , "Chaetognatha"  , "Chaetognatha" , "Sagittoidea" , "Aphragmophora" , "Sagittidae" , "Parasagitta" , "Parasagitta_elegans" ,
+    105443 , "Holoplanktonic" , "Chaetognatha"  , "Chaetognatha" , "Sagittoidea" , "Aphragmophora" , "Sagittidae" , "Parasagitta" , "Parasagitta_setosa"  ,
+    105410 , "Holoplanktonic" , "Chaetognatha"  , "Chaetognatha" , "Sagittoidea" , "Aphragmophora" , "Sagittidae" , "Sagitta"     , "NA"                  ,
+)
+```
+
+```{r}
+chaetognaths
+```
+
+## Chordata
+
+Appendicularians and Thaliaceans get grouped by Genus.
+
+Teleosteans (including 10194, Actinopterygii) get grouped into "Fish_larva".
+
+146421-Appendicularia gets removed because of low taxonomic resolution and low observation count (1).
 
 ```{r}
 #| echo: false
@@ -331,7 +419,7 @@ chordata <- tribble(
     103375 , "Holoplanktonic" , "Fritillaria"   , "Chordata" , "Appendicularia" , "Copelata"          , "Fritillariidae" , "Fritillaria"  , "Fritillaria_borealis"           ,
     103407 , "Holoplanktonic" , "Oikopleura"    , "Chordata" , "Appendicularia" , "Copelata"          , "Oikopleuridae"  , "Oikopleura"   , "Oikopleura_(Vexillaria)_dioica" ,
     146421 , "Holoplanktonic" , "REMOVE"        , "Chordata" , "Appendicularia" , "NA"                , "NA"             , "NA"           , "NA"                             ,
-      1839 , "Meroplanktonic" , "Ascidiaceae"   , "Chordata" , "Ascidiacea"     , "NA"                , "NA"             , "NA"           , "NA"                             ,
+      1839 , "Meroplanktonic" , "Ascidiacea"    , "Chordata" , "Ascidiacea"     , "NA"                , "NA"             , "NA"           , "NA"                             ,
      10194 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "NA"             , "NA"                , "NA"             , "NA"           , "NA"                             ,
     126761 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "Teleostei"      , "Blenniiformes"     , "Blenniidae"     , "Blennius"     , "Blennius_ocellaris"             ,
     125930 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "Teleostei"      , "Callionymiformes"  , "Callionymidae"  , "Callionymus"  , "NA"                             ,
@@ -358,6 +446,14 @@ chordata <- tribble(
 ```{r}
 chordata
 ```
+
+## Gelatinous organisms
+
+All Cnidarians get grouped into "Jellyfish".
+
+1248-Ctenophora and 1434803-Beroe get grouped into "Large_Ctenophora" because their time series complete each other.
+
+106386-Pleurobrachia_pileus doesn't get grouped with them because it has a continuous presence and is well identified.
 
 ```{r}
 #| echo: false
@@ -397,11 +493,15 @@ gelatinous_organisms <- tribble(
 gelatinous_organisms
 ```
 
+## Echinoderms
+
+All echinoderms get grouped into "Echinoderm_larva".
+
 ```{r}
 #| echo: false
 
 echinoderms <- tribble(
-  ~taxo_id , ~lifecycle       , ~superior_group     , ~Phylum         , ~Class        , ~Order          , ~Family          , ~Genus          , ~Species                 ,
+  ~taxo_id , ~lifecycle       , ~superior_group    , ~Phylum         , ~Class        , ~Order          , ~Family          , ~Genus          , ~Species                 ,
     123776 , "Meroplanktonic" , "Echinoderm_larva" , "Echinodermata" , "Asteroidea"  , "Forcipulatida" , "Asteriidae"     , "Asterias"      , "Asterias_rubens"        ,
     123080 , "Meroplanktonic" , "Echinoderm_larva" , "Echinodermata" , "Asteroidea"  , "NA"            , "NA"             , "NA"            , "NA"                     ,
     124287 , "Meroplanktonic" , "Echinoderm_larva" , "Echinodermata" , "Echinoidea"  , "Camarodonta"   , "Echinidae"      , "Echinus"       , "Echinus_esculentus"     ,
@@ -420,18 +520,48 @@ echinoderms <- tribble(
 echinoderms
 ```
 
+## Molluscs and Bivalves
+
+These taxa go into "Gasteropod_larva" and "Bivalvia_larva".
+
 ```{r}
 #| echo: false
 
 molluscs_bivalves <- tribble(
   ~taxo_id , ~lifecycle       , ~superior_group    , ~Phylum    , ~Class       , ~Order , ~Family , ~Genus , ~Species ,
-       105 , "Meroplanktonic" , "Bivalva_larva"    , "Mollusca" , "Bivalvia"   , "NA"   , "NA"    , "NA"   , "NA"     ,
+       105 , "Meroplanktonic" , "Bivalvia_larva"   , "Mollusca" , "Bivalvia"   , "NA"   , "NA"    , "NA"   , "NA"     ,
        101 , "Meroplanktonic" , "Gasteropod_larva" , "Mollusca" , "Gastropoda" , "NA"   , "NA"    , "NA"   , "NA"     ,
 )
 ```
 
 ```{r}
 molluscs_bivalves
+```
+
+## Summary
+
+```{r}
+all_groups <- polychaete_larva |>
+  rbind(branchiopoda) |>
+  rbind(acartia) |>
+  rbind(calanoids) |>
+  rbind(non_calanoids) |>
+  rbind(amphipods_cumaceans) |>
+  rbind(decapod_larvae) |>
+  rbind(other_arthropods) |>
+  rbind(bryozoans) |>
+  rbind(chaetognaths) |>
+  rbind(chordata) |>
+  rbind(gelatinous_organisms) |>
+  rbind(echinoderms) |>
+  rbind(molluscs_bivalves) |>
+  mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+all_groups |>
+  group_by(superior_group) |>
+  count()
 ```
 
 # Export dataframe
