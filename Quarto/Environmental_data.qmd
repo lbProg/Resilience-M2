@@ -232,6 +232,20 @@ combined_env <- gravelines_filtered |>
   na.omit()
 ```
 
+-----
+
+```{r}
+combined_env |>
+  filter(parameter %in% c("S", "NO3")) |>
+  pivot_wider(names_from = parameter, values_from = c(gravelines, wimereux)) |>
+  group_by(year(month)) |>
+  summarize(across(gravelines_S:wimereux_NO3, mean)) |>
+  ggplot(aes(x = wimereux_S, y = wimereux_NO3)) +
+    geom_point()
+```
+
+-----
+
 ```{r}
 combined_env_test <- combined_env |>
   group_by(parameter) |>
@@ -376,6 +390,29 @@ imputed_values |>
   facet_wrap(vars(variable), scales = "free_y", nrow = 2) +
   labs(x = "Date", y = "Value", color = "Imputed value ?") +
   theme_bw()
+```
+
+```{r}
+#| lightbox:
+#|   group: imputed_plots
+#| layout-ncol: 10
+
+for (i in unique(imputed_values$variable)) {
+  plot <- imputed_values |>
+    filter(variable == i) |>
+    ggplot(aes(x = date, y = value)) +
+    geom_line() +
+    geom_point(aes(color = imputed)) +
+    scale_color_manual(
+      values = c("TRUE" = "red", "FALSE" = "black"),
+      labels = c("TRUE" = "yes", "FALSE" = "no")
+    ) +
+    facet_wrap(vars(variable), scales = "free_y", nrow = 2) +
+    labs(x = "Date", y = "Value", color = "Imputed value ?") +
+    theme_bw()
+
+  print(plot)
+}
 ```
 
 Some imputed values are < 0, which makes no sense for concentrations.
