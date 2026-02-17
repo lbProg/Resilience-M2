@@ -7,8 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
-fig-width: 12
-fig-height: 7
+fig-width: 16
+fig-height: 9
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -132,16 +132,17 @@ branchiopoda
 
 ### Acartia
 
-Copepods of th genus *Acartia* are grouped into "Acartia" with a holoplanktonic lifecycle.
+104264-Paracartia_grani has only one observation so it gets grouped with copepods of the genus *Acartia* into "Acartiidae", with a holoplanktonic lifecycle.
 
 ```{r}
 #| echo: false
 
 acartia <- tribble(
-  ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum      , ~Class     , ~Order      , ~Family      , ~Genus    , ~Species             ,
-    104251 , "Holoplanktonic" , "Acartia"       , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia" , "Acartia clausi"     ,
-    104253 , "Holoplanktonic" , "Acartia"       , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia" , "Acartia discaudata" ,
-    104108 , "Holoplanktonic" , "Acartia"       , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia" , "NA"                 ,
+  ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum      , ~Class     , ~Order      , ~Family      , ~Genus       , ~Species             ,
+    104251 , "Holoplanktonic" , "Acartiidae"    , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia"    , "Acartia clausi"     ,
+    104253 , "Holoplanktonic" , "Acartiidae"    , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia"    , "Acartia discaudata" ,
+    104108 , "Holoplanktonic" , "Acartiidae"    , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia"    , "NA"                 ,
+    104264 , "Holoplanktonic" , "Acartiidae"    , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Paracartia" , "Paracartia_grani"   ,
 )
 ```
 
@@ -159,7 +160,6 @@ Non *Acartia* calanoids are grouped by Genus with a holoplanktonic lifecycle.
 
 calanoids <- tribble(
   ~taxo_id , ~lifecycle       , ~superior_group   , ~Phylum      , ~Class     , ~Order      , ~Family             , ~Genus            , ~Species                   ,
-    104264 , "Holoplanktonic" , "Paracartia"      , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae"        , "Paracartia"      , "Paracartia_grani"         ,
     104466 , "Holoplanktonic" , "Calanus"         , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "Calanus_helgolandicus"    ,
     104152 , "Holoplanktonic" , "Calanus"         , "Arthropoda" , "Copepoda" , "Calanoida" , "Calanidae"         , "Calanus"         , "NA"                       ,
     104496 , "Holoplanktonic" , "Centropages"     , "Arthropoda" , "Copepoda" , "Calanoida" , "Centropagidae"     , "Centropages"     , "Centropages_hamatus"      ,
