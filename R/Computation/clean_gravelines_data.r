@@ -41,7 +41,7 @@ clean_gravelines_data <- function(
       taxo_id = SPECI,
       unit = MUNIT,
       quality_flag = VFLAG,
-      value = VALUE
+      abundance = VALUE
     ) |>
     mutate(
       date = as.Date(as.character(date), format = "%Y%m%d"),
@@ -50,7 +50,16 @@ clean_gravelines_data <- function(
 
   if (!complete_taxo) {
     df <- df |>
-      select(date:value, Kingdom, Phylum, Class, Order, Family, Genus, Species)
+      select(
+        date:abundance,
+        Kingdom,
+        Phylum,
+        Class,
+        Order,
+        Family,
+        Genus,
+        Species
+      )
   }
 
   if (good_quality) {
