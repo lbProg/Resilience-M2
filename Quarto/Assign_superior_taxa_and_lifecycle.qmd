@@ -23,7 +23,9 @@ df-print: paged
 ```{r}
 library(conflicted)
 library(dplyr)
+library(ggplot2)
 library(here)
+library(lubridate)
 library(stringr)
 library(tidyr)
 ```
@@ -68,7 +70,9 @@ Zooplankton taxa were grouped into several groups. Grouping was done by :
   -  Grouping together organisms whose time series seem to complete each other in time (they are probably the same species but were identified differently through time)
   -  Grouping together taxonomically close organisms with one continuous series and one series that starts (meaning that it was counted as the other before) or stops (meaning that it is now counted as the other) suddenly.
 
-## Polychaete larvae
+## Assign superior groups
+
+### Polychaete larvae
 
 All Annelids are grouped as "Polychaete_larva" with a meroplanktonic lifecycle.
 
@@ -98,7 +102,7 @@ polychaete_larva <- tribble(
 polychaete_larva
 ```
 
-## Branchiopods
+### Branchiopods
 
 Branchiopods are grouped into "Branchiopoda" with a holoplanktonic lifecycle.
 
@@ -121,7 +125,7 @@ branchiopoda <- tribble(
 branchiopoda
 ```
 
-## Acartia
+### Acartia
 
 Copepods of th genus *Acartia* are grouped into "Acartia" with a holoplanktonic lifecycle.
 
@@ -140,7 +144,7 @@ acartia <- tribble(
 acartia
 ```
 
-## Calanoids
+### Calanoids
 
 Non *Acartia* calanoids are grouped by Genus with a holoplanktonic lifecycle.
 1100-Calanoida is removed because of low taxonomic precision and because it has only two observations with low abundance.
@@ -178,7 +182,7 @@ calanoids <- tribble(
 calanoids
 ```
 
-## Non-calanoid copepods
+### Non-calanoid copepods
 
 As for Calanoids, non-calanoids are grouped by Genus when possible, or by Family.
 
@@ -241,7 +245,7 @@ non_calanoids <- tribble(
 non_calanoids
 ```
 
-## Amphipods and cumaceans
+### Amphipods and cumaceans
 
 These taxa are all benthic, so they get removed.
 
@@ -270,7 +274,7 @@ amphipods_cumaceans <- tribble(
 amphipods_cumaceans
 ```
 
-## Decapod_larvae
+### Decapod_larvae
 
 All Decapods get grouped into "Decapod_larva" with a meroplanktonic lifecycle.
 
@@ -328,7 +332,7 @@ decapod_larvae <- tribble(
 decapod_larvae
 ```
 
-## Other Arthropods
+### Other Arthropods
 
 All benthic taxa get removed.
 
@@ -364,7 +368,7 @@ other_arthropods <- tribble(
 other_arthropods
 ```
 
-## Bryozoans
+### Bryozoans
 
 111355-Electra_pilosa gets grouped with 146142-Bryozoa.
 
@@ -382,7 +386,7 @@ bryozoans <- tribble(
 bryozoans
 ```
 
-## Chaetognaths
+### Chaetognaths
 
 Chaetognaths time series seem to complete each other so they get grouped into "Chaetognatha".
 
@@ -403,7 +407,7 @@ chaetognaths <- tribble(
 chaetognaths
 ```
 
-## Chordata
+### Chordata
 
 Appendicularians and Thaliaceans get grouped by Genus.
 
@@ -447,7 +451,7 @@ chordata <- tribble(
 chordata
 ```
 
-## Gelatinous organisms
+### Gelatinous organisms
 
 All Cnidarians get grouped into "Jellyfish".
 
@@ -493,7 +497,7 @@ gelatinous_organisms <- tribble(
 gelatinous_organisms
 ```
 
-## Echinoderms
+### Echinoderms
 
 All echinoderms get grouped into "Echinoderm_larva".
 
@@ -520,7 +524,7 @@ echinoderms <- tribble(
 echinoderms
 ```
 
-## Molluscs and Bivalves
+### Molluscs and Bivalves
 
 These taxa go into "Gasteropod_larva" and "Bivalvia_larva".
 
@@ -555,8 +559,9 @@ all_groups <- polychaete_larva |>
   rbind(gelatinous_organisms) |>
   rbind(echinoderms) |>
   rbind(molluscs_bivalves) |>
+  as.data.frame() |>
   mutate(taxo_id = as.character(taxo_id)) |>
-  as.data.frame()
+  select(taxo_id, lifecycle, superior_group)
 ```
 
 Number of different taxa in each group :
@@ -566,6 +571,48 @@ all_groups |>
   group_by(superior_group) |>
   count()
 ```
+
+Plot time series for each group :
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  left_join(all_groups) |>
+  filter(superior_group != "REMOVE")
+```
+
+```{r}
+gravelines_zoo |>
+  group_by(date, superior_group) |>
+  mutate(mean_abund = mean(value**(1/4))) |>
+  ggplot(aes(x = date, y = value**(1/4))) +
+  geom_point(size = 0.5) +
+  geom_line(aes(y = mean_abund)) +
+  facet_wrap(vars(superior_group)) +
+  theme_bw()
+```
+
+```{r}
+#| lightbox:
+#|   group: timeseries
+#| layout-ncol: 7
+#| layout-nrow: 7
+
+for (group in unique(sort(gravelines_zoo$superior_group))) {
+  plot <- gravelines_zoo |>
+    filter(superior_group == group) |>
+    group_by(date, superior_group) |>
+    mutate(mean_abund = mean(value**(1/4))) |>
+    ggplot(aes(x = date, y = value**(1/4))) +
+    geom_point(size = 0.5) +
+    geom_line(aes(y = mean_abund)) +
+    facet_wrap(vars(superior_group)) +
+    theme_bw()
+
+  print(plot)
+}
+```
+
+Evolution of the abundances of each defined superior group. Points correspond to individual taxa observations (which may be different taxa at the same date). The black line is the mean abundance for the group at each date.
 
 # Export dataframe
 
