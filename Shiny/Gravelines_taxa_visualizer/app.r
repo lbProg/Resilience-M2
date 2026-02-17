@@ -60,7 +60,7 @@ zoo_commu_named <- zoo_commu |>
   rename(!!!zoo_species |> select(unique_name, taxo_id) |> deframe())
 
 zoo_commu_named <- zoo_commu_named |>
-  select(date, order(colnames(zoo_commu_named)))
+  select(date, sample_no, order(colnames(zoo_commu_named)))
 
 # Shiny app
 ui <- page_fluid(
@@ -101,7 +101,7 @@ ui <- page_fluid(
         "What taxa do you want to see ?",
         width = "1800",
         inline = TRUE,
-        colnames(zoo_commu_named |> select(-date))
+        colnames(zoo_commu_named |> select(-c(date, sample_no)))
       ),
       tags$style(
         "#taxa_zoo .shiny-options-group {
@@ -118,6 +118,8 @@ ui <- page_fluid(
       layout_columns(
         actionButton("deselect_all_zoo", label = "Deselect All"),
         checkboxInput("display_zoo_sum", "Display sum of abundances"),
+        checkboxInput("hide_non_borea", "Hide non-BOREA values"),
+        checkboxInput("divide_non_borea", "Divide non-BOREA values by 10"),
         numericInput("zoo_y_max", "y max", NA, width = "50%")
       ),
       plotOutput("zoo_plot")
@@ -127,7 +129,27 @@ ui <- page_fluid(
 
 server <- function(input, output, session) {
   columns_phyto <- reactive(phyto_commu_named |> select(date, input$taxa_phyto))
-  columns_zoo <- reactive(zoo_commu_named |> select(date, input$taxa_zoo))
+
+  columns_zoo <- reactive(
+    if (input$hide_non_borea) {
+      zoo_commu_named |>
+        filter(substr(sample_no, 1, 5) == "BOREA") |>
+        select(date, input$taxa_zoo)
+    } else if (input$divide_non_borea) {
+      zoo_commu_named |>
+        mutate_at(
+          vars(-c(date, sample_no)),
+          funs(ifelse(
+            (substr(zoo_commu_named$sample_no, 1, 5) == "BOREA"),
+            .,
+            . / 10
+          ))
+        ) |>
+        select(date, input$taxa_zoo)
+    } else {
+      zoo_commu_named |> select(date, input$taxa_zoo)
+    }
+  )
 
   phyto_sum <- reactive({
     if (input$display_phyto_sum) {
