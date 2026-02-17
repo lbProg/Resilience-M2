@@ -62,17 +62,27 @@ gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
 # Zooplankton
 
 Zooplankton taxa are assigned a "lifecycle" trait, with four modalities :
+
   -  Holoplanktonic
+
   -  Meroplanktonic
+
   -  Benthic
+
   -  Parasitic
 
 Zooplankton taxa are also grouped into several "superior" groups. Grouping is done by :
+
   -  Aggregating at the Genus or Family level for most holoplanktonic taxa (such as copepods).
+
   -  Aggregating at a higher level (such as Class) for meroplanktonic larvae
+
   -  Removing benthic organisms
+
   -  Removing taxa with low taxonomic precision and low number of occurrences/abundance.
+
   -  Grouping together organisms whose time series seem to complete each other in time (they are probably the same species but were identified differently through time)
+  
   -  Grouping together taxonomically close organisms with one continuous series and one series that starts (meaning that it was counted as the other before) or stops (meaning that it is now counted as the other) suddenly.
 
 ## Assign superior groups
@@ -130,14 +140,14 @@ branchiopoda <- tribble(
 branchiopoda
 ```
 
-### Acartia
+### Acartiidae
 
 104264-Paracartia_grani has only one observation so it gets grouped with copepods of the genus *Acartia* into "Acartiidae", with a holoplanktonic lifecycle.
 
 ```{r}
 #| echo: false
 
-acartia <- tribble(
+acartiidae <- tribble(
   ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum      , ~Class     , ~Order      , ~Family      , ~Genus       , ~Species             ,
     104251 , "Holoplanktonic" , "Acartiidae"    , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia"    , "Acartia clausi"     ,
     104253 , "Holoplanktonic" , "Acartiidae"    , "Arthropoda" , "Copepoda" , "Calanoida" , "Acartiidae" , "Acartia"    , "Acartia discaudata" ,
@@ -147,7 +157,7 @@ acartia <- tribble(
 ```
 
 ```{r}
-acartia
+acartiidae
 ```
 
 ### Calanoids
@@ -560,7 +570,7 @@ molluscs_bivalves
 ```{r}
 all_groups <- polychaete_larva |>
   rbind(branchiopoda) |>
-  rbind(acartia) |>
+  rbind(acartiidae) |>
   rbind(calanoids) |>
   rbind(non_calanoids) |>
   rbind(amphipods_cumaceans) |>
@@ -568,6 +578,7 @@ all_groups <- polychaete_larva |>
   rbind(other_arthropods) |>
   rbind(bryozoans) |>
   rbind(chaetognaths) |>
+  rbind(tunicata) |>
   rbind(chordata) |>
   rbind(gelatinous_organisms) |>
   rbind(echinoderms) |>
@@ -596,8 +607,8 @@ gravelines_zoo <- gravelines_zoo |>
 ```{r}
 gravelines_zoo |>
   group_by(date, superior_group) |>
-  mutate(mean_abund = mean(value**(1/4))) |>
-  ggplot(aes(x = date, y = value**(1/4))) +
+  mutate(mean_abund = mean(abundance**(1/4))) |>
+  ggplot(aes(x = date, y = abundance**(1/4))) +
   geom_point(size = 0.5) +
   geom_line(aes(y = mean_abund)) +
   facet_wrap(vars(superior_group)) +
@@ -614,8 +625,8 @@ for (group in unique(sort(gravelines_zoo$superior_group))) {
   plot <- gravelines_zoo |>
     filter(superior_group == group) |>
     group_by(date, superior_group) |>
-    mutate(mean_abund = mean(value**(1/4))) |>
-    ggplot(aes(x = date, y = value**(1/4))) +
+    mutate(mean_abund = mean(abundance**(1/4))) |>
+    ggplot(aes(x = date, y = abundance**(1/4))) +
     geom_point(size = 0.5) +
     geom_line(aes(y = mean_abund)) +
     facet_wrap(vars(superior_group)) +
