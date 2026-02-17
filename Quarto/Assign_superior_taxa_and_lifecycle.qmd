@@ -412,11 +412,22 @@ chaetognaths <- tribble(
 chaetognaths
 ```
 
+### Tunicata
+
+Appendicularians, Ascidiaceans and Thaliaceans get grouped into "Tunicata" with a holoplanktonic lifecycle. These all feed on the same community.
+
+```{r}
+tunicata <- tribble(
+  ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum    , ~Class           , ~Order      , ~Family          , ~Genus        , ~Species                         ,
+    103375 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Appendicularia" , "Copelata"  , "Fritillariidae" , "Fritillaria" , "Fritillaria_borealis"           ,
+    103407 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Appendicularia" , "Copelata"  , "Oikopleuridae"  , "Oikopleura"  , "Oikopleura_(Vexillaria)_dioica" ,
+    146421 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Appendicularia" , "NA"        , "NA"             , "NA"          , "NA"                             ,
+      1839 , "Meroplanktonic" , "Tunicata"      , "Chordata" , "Ascidiacea"     , "NA"        , "NA"             , "NA"          , "NA"                             ,
+    137222 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Thaliacea"      , "Doliolida" , "Doliolidae"     , "Doliolum"    , "NA"                             ,
+)
+```
+
 ### Chordata
-
-Appendicularians and Thaliaceans get grouped by Genus with a holoplanktonic lifecycle.
-
-146421-Appendicularia gets removed because of low taxonomic resolution and low observation count (1).
 
 Teleosteans (including 10194, Actinopterygii) get grouped into "Fish_larva" with a meroplanktonic lifecycle.
 
@@ -425,10 +436,6 @@ Teleosteans (including 10194, Actinopterygii) get grouped into "Fish_larva" with
 
 chordata <- tribble(
   ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum    , ~Class           , ~Order              , ~Family          , ~Genus         , ~Species                         ,
-    103375 , "Holoplanktonic" , "Fritillaria"   , "Chordata" , "Appendicularia" , "Copelata"          , "Fritillariidae" , "Fritillaria"  , "Fritillaria_borealis"           ,
-    103407 , "Holoplanktonic" , "Oikopleura"    , "Chordata" , "Appendicularia" , "Copelata"          , "Oikopleuridae"  , "Oikopleura"   , "Oikopleura_(Vexillaria)_dioica" ,
-    146421 , "Holoplanktonic" , "REMOVE"        , "Chordata" , "Appendicularia" , "NA"                , "NA"             , "NA"           , "NA"                             ,
-      1839 , "Meroplanktonic" , "Ascidiacea"    , "Chordata" , "Ascidiacea"     , "NA"                , "NA"             , "NA"           , "NA"                             ,
      10194 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "NA"             , "NA"                , "NA"             , "NA"           , "NA"                             ,
     126761 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "Teleostei"      , "Blenniiformes"     , "Blenniidae"     , "Blennius"     , "Blennius_ocellaris"             ,
     125930 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "Teleostei"      , "Callionymiformes"  , "Callionymidae"  , "Callionymus"  , "NA"                             ,
@@ -448,7 +455,6 @@ chordata <- tribble(
     127153 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "Teleostei"      , "Pleuronectiformes" , "Soleidae"       , "Buglossidium" , "Buglossidium_luteum"            ,
     125581 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "Teleostei"      , "Pleuronectiformes" , "Soleidae"       , "NA"           , "NA"                             ,
     127160 , "Meroplanktonic" , "Fish_larva"    , "Chordata" , "Teleostei"      , "Pleuronectiformes" , "Soleidae"       , "Solea"        , "Solea_solea"                    ,
-    137222 , "Holoplanktonic" , "Doliolum"      , "Chordata" , "Thaliacea"      , "Doliolida"         , "Doliolidae"     , "Doliolum"     , "NA"                             ,
 )
 ```
 
