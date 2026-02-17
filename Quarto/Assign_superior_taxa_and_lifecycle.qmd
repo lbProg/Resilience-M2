@@ -61,8 +61,13 @@ gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
 
 # Zooplankton
 
-Zooplankton taxa were grouped into several groups. Grouping was done by :
+Zooplankton taxa are assigned a "lifecycle" trait, with four modalities :
+  -  Holoplanktonic
+  -  Meroplanktonic
+  -  Benthic
+  -  Parasitic
 
+Zooplankton taxa are also grouped into several "superior" groups. Grouping is done by :
   -  Aggregating at the Genus or Family level for most holoplanktonic taxa (such as copepods).
   -  Aggregating at a higher level (such as Class) for meroplanktonic larvae
   -  Removing benthic organisms
@@ -340,7 +345,7 @@ All benthic taxa get removed.
 
 136135-Rissoides_desmaresti is not a Decapod but gets grouped into "Decapod_larva" because of functional similarity and low observation count (1).
 
-Thecostracans get grouped into "Cirriped_larva".
+Thecostracans get grouped into "Cirriped_larva" with a meroplanktonic lifecycle.
 
 ```{r}
 #| echo: false
@@ -370,7 +375,7 @@ other_arthropods
 
 ### Bryozoans
 
-111355-Electra_pilosa gets grouped with 146142-Bryozoa.
+111355-Electra_pilosa gets grouped with 146142-Bryozoa. These taxa are meroplanktonic.
 
 ```{r}
 #| echo: false
@@ -388,7 +393,7 @@ bryozoans
 
 ### Chaetognaths
 
-Chaetognaths time series seem to complete each other so they get grouped into "Chaetognatha".
+Chaetognaths time series seem to complete each other so they get grouped into "Chaetognatha". These taxa are all holoplanktonic.
 
 ```{r}
 #| echo: false
@@ -409,11 +414,11 @@ chaetognaths
 
 ### Chordata
 
-Appendicularians and Thaliaceans get grouped by Genus.
-
-Teleosteans (including 10194, Actinopterygii) get grouped into "Fish_larva".
+Appendicularians and Thaliaceans get grouped by Genus with a holoplanktonic lifecycle.
 
 146421-Appendicularia gets removed because of low taxonomic resolution and low observation count (1).
+
+Teleosteans (including 10194, Actinopterygii) get grouped into "Fish_larva" with a meroplanktonic lifecycle.
 
 ```{r}
 #| echo: false
@@ -453,11 +458,13 @@ chordata
 
 ### Gelatinous organisms
 
-All Cnidarians get grouped into "Jellyfish".
+All Cnidarians get grouped into "Jellyfish" with a meroplanktonic lifecycle.
 
 1248-Ctenophora and 1434803-Beroe get grouped into "Large_Ctenophora" because their time series complete each other.
 
 106386-Pleurobrachia_pileus doesn't get grouped with them because it has a continuous presence and is well identified.
+
+These taxa have a holoplanktonic lifecycle.
 
 ```{r}
 #| echo: false
@@ -499,7 +506,7 @@ gelatinous_organisms
 
 ### Echinoderms
 
-All echinoderms get grouped into "Echinoderm_larva".
+All echinoderms get grouped into "Echinoderm_larva", with a meroplanktonic lifecycle.
 
 ```{r}
 #| echo: false
@@ -526,7 +533,7 @@ echinoderms
 
 ### Molluscs and Bivalves
 
-These taxa go into "Gasteropod_larva" and "Bivalvia_larva".
+These taxa go into "Gasteropod_larva" and "Bivalvia_larva", with a meroplanktonic lifecycle.
 
 ```{r}
 #| echo: false
