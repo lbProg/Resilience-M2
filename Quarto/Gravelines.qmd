@@ -45,6 +45,8 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 
 ## Data import
 
+### Phytoplankton and zooplankton
+
 ```{r}
 gravelines_zoo <- read.csv(here(
   "Data/Processed/Gravelines/gravelines_zoo.csv"
@@ -53,7 +55,9 @@ gravelines_zoo <- read.csv(here(
 gravelines_phyto <- read.csv(here(
   "Data/Processed/Gravelines/gravelines_phyto.csv"
 ))
+```
 
+```{r}
 zoo_groups_traits <- read.csv(here(
   "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
 )) |> mutate(taxo_id = as.character(taxo_id))
@@ -81,6 +85,33 @@ gravelines_phyto <- gravelines_phyto |>
   filter(superior_group != "REMOVE") |>
   group_by(date, superior_group) |>
   summarize(across(abundance, mean))
+```
+
+### Environmental data
+
+```{r}
+gravelines_env <- read.csv(
+  here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv"),
+  sep = ";"
+)
+```
+
+```{r}
+gravelines_env <- gravelines_env |>
+  select(
+    Passage...Date,
+    Resultat...Code.parametre,
+    Resultat...Valeur.de.la.mesure,
+    Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
+  ) |>
+  rename(
+    date = Passage...Date,
+    measure = Resultat...Code.parametre,
+    value = Resultat...Valeur.de.la.mesure,
+    unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
+  ) |>
+  mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
+  filter(date >= "1998-01-01" & !(measure %in% c("NO2", "NO3+NO2")))
 ```
 
 # Time series exploration
@@ -349,6 +380,61 @@ plot_pca(
 
 plot_pca_axes(zoo_pca, zoo_commu, 6)
 ```
+
+# RDA of zooplankton by phytoplankton + T° + Chla
+
+## Original data
+
+```{r}
+zoo_commu_hell <- zoo_commu[-1] |>
+  decostand("hellinger") |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
+```{r}
+phyto_commu_hell <- phyto_commu[-1] |>
+  decostand("hellinger") |>
+  mutate(date = phyto_commu$date, .before = everything())
+```
+
+```{r}
+rda_env <- gravelines_env |>
+  select(-unit) |>
+  filter(measure %in% c("CHLOROA", "TEMP")) |>
+  pivot_wider(names_from = measure, values_from = value) |>
+  left_join(phyto_commu_hell) |>
+  group_by(date = floor_date(date, "month")) |>
+  summarize(across(everything(), .fns = mean, na.rm = TRUE)) |>
+  na.omit()
+```
+
+```{r}
+rda_zoo <- zoo_commu_hell |>
+  group_by(date = floor_date(date, "month")) |>
+  summarize(across(everything(), mean))
+```
+
+```{r}
+common_dates_rda <- intersect(rda_env$date, rda_zoo$date)
+```
+
+```{r}
+rda_env <- rda_env |>
+  filter(date %in% common_dates_rda)
+
+rda_zoo <- rda_zoo |>
+  filter(date %in% common_dates_rda)
+```
+
+```{r}
+rda <- rda(rda_zoo[-1] ~ ., rda_env[-1])
+```
+
+```{r}
+plot_rda(rda, rda_zoo, lubridate::month, "Month")
+```
+
+## De-seasonalized data
 
 # Session info
 
