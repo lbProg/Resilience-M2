@@ -71,7 +71,10 @@ gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
 ```{r}
 gravelines_zoo <- gravelines_zoo |>
   left_join(zoo_groups_traits) |>
-  filter(superior_group != "REMOVE")
+  filter(superior_group != "REMOVE") |>
+  group_by(date) |>
+  filter(!(all(superior_group == "Fish_larva"))) |>
+  ungroup()
 
 gravelines_phyto <- gravelines_phyto |>
   left_join(phyto_groups) |>
