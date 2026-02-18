@@ -1,8 +1,8 @@
 plot_rda <- function(
   rda,
   community_table,
-  time,
   time_grouping,
+  time_grouping_str,
   ax_1 = "RDA1",
   ax_2 = "RDA2",
   min_goodness = 0,
@@ -19,8 +19,7 @@ plot_rda <- function(
     mutate(date = community_table$date)
 
   rda_data$species_scores <- as.data.frame(rda_data$species_scores) |>
-    mutate(id = rownames(rda_data$species_scores)) |>
-    left_join(best_taxo |> select(id, best_taxo), by = join_by(id))
+    mutate(species = rownames(rda_data$species_scores))
 
   ggplot() +
     geom_point(
@@ -57,7 +56,7 @@ plot_rda <- function(
     ) +
     geom_label_repel(
       data = rda_data$species_scores,
-      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = best_taxo),
+      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = species),
       color = "red",
       size = label_size
     ) +
@@ -70,6 +69,7 @@ plot_rda <- function(
     labs(
       x = paste0(ax_1, " (", rda_data$var_perc[1], "%)"),
       y = paste0(ax_2, " (", rda_data$var_perc[2], "%)"),
+      color = time_grouping_str,
       subtitle = paste0(
         "F = ",
         rda_data$F,
@@ -80,6 +80,5 @@ plot_rda <- function(
       )
     ) +
     scale_color_viridis_d() +
-    labs(color = time) +
     theme_classic()
 }
