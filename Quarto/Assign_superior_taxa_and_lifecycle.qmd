@@ -53,10 +53,14 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 
 ```{r}
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
 ```
 
 ```{r}
 gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
 ```
 
 # Zooplankton
@@ -568,7 +572,7 @@ molluscs_bivalves
 ## Summary
 
 ```{r}
-all_groups <- polychaete_larva |>
+zoo_groups <- polychaete_larva |>
   rbind(branchiopoda) |>
   rbind(acartiidae) |>
   rbind(calanoids) |>
@@ -591,7 +595,7 @@ all_groups <- polychaete_larva |>
 Number of different taxa in each group :
 
 ```{r}
-all_groups |>
+zoo_groups |>
   group_by(superior_group) |>
   count()
 ```
@@ -600,7 +604,7 @@ Plot time series for each group :
 
 ```{r}
 gravelines_zoo <- gravelines_zoo |>
-  left_join(all_groups) |>
+  left_join(zoo_groups) |>
   filter(superior_group != "REMOVE")
 ```
 
@@ -617,7 +621,7 @@ gravelines_zoo |>
 
 ```{r}
 #| lightbox:
-#|   group: timeseries
+#|   group: timeseries_zoo
 #| layout-ncol: 7
 #| layout-nrow: 7
 
@@ -638,12 +642,252 @@ for (group in unique(sort(gravelines_zoo$superior_group))) {
 
 Evolution of the abundances of each defined superior group. Points correspond to individual taxa observations (which may be different taxa at the same date). The black line is the mean abundance for the group at each date.
 
-# Export dataframe
+# Phytoplankton
+
+## Assign superior groups
+
+Phytoplankton organisms get grouped by Class as a starting point.
+
+```{r}
+phyto_groups <- gravelines_phyto |>
+  group_by(taxo_id, Phylum, Class, Order, Family, Genus, Species) |>
+  summarise() |>
+  mutate(superior_group = Class)
+```
+
+### Bacillariophyceae
+
+```{r}
+phyto_groups |> filter(superior_group == "Bacillariophyceae")
+```
+
+### Chlorophyceae
+
+```{r}
+phyto_groups |> filter(superior_group == "Chlorophyceae")
+```
+
+### Chrysophyceae
+
+This Class has only one taxon with low number of occurrences (15) and a high abundance, but a short period of occurrence so it gets removed.
+
+```{r}
+# Use %in% instead of == to check equality while ignoring NAs
+
+phyto_groups <- phyto_groups |>
+  mutate(
+    superior_group = ifelse(
+      Class %in% "Chrysophyceae",
+      "REMOVE",
+      superior_group
+    )
+  )
+```
+
+```{r}
+phyto_groups |> filter(Class == "Chrysophyceae")
+```
+
+### Coccolithophyceae
+
+```{r}
+phyto_groups |> filter(superior_group == "Coccolithophyceae")
+```
+
+### Cryptophyceae
+
+```{r}
+phyto_groups |> filter(superior_group == "Cryptophyceae")
+```
+
+### Cyanophyceae
+
+There is only one Cyanophyceae taxon (Microcystis) with only one occurrence and low abundance so it gets removed.
+
+```{r}
+phyto_groups <- phyto_groups |>
+  mutate(
+    superior_group = ifelse(Class %in% "Cyanophyceae", "REMOVE", superior_group)
+  )
+```
+
+```{r}
+phyto_groups |> filter(Class == "Cyanophyceae")
+```
+
+### Dictyochophyceae
+
+```{r}
+phyto_groups |> filter(superior_group == "Dictyochophyceae")
+```
+
+### Dinophyceae
+
+```{r}
+phyto_groups |> filter(superior_group == "Dinophyceae")
+```
+
+### Euglenozoa
+
+Classes Euglenozoa and Euglenophyceae get grouped together in Phylum Euglenozoa since their time series complete each other.
+
+```{r}
+phyto_groups <- phyto_groups |>
+  mutate(
+    superior_group = ifelse(
+      Phylum %in% "Euglenozoa",
+      "Euglenozoa",
+      superior_group
+    )
+  )
+```
+
+```{r}
+phyto_groups |> filter(superior_group == "Euglenozoa")
+```
+
+### Mesodinium
+
+232069-Mesodinium_rubrum (Class Litostomatea) has low occurences and abundance so it gets removed.
+
+```{r}
+phyto_groups <- phyto_groups |>
+  mutate(
+    superior_group = ifelse(Class %in% "Litostomatea", "REMOVE", superior_group)
+  )
+```
+
+```{r}
+phyto_groups |> filter(Class == "Litostomatea")
+```
+
+### Pyramimonadophyceae
+
+```{r}
+phyto_groups |> filter(superior_group == "Pyramimonadophyceae")
+```
+
+### Raphidophyceae
+
+Raphidophyceae have low occurrences and abundances so they get removed.
+
+```{r}
+phyto_groups <- phyto_groups |>
+  mutate(
+    superior_group = ifelse(
+      Class %in% "Raphidophyceae",
+      "REMOVE",
+      superior_group
+    )
+  )
+```
+
+```{r}
+phyto_groups |> filter(Class == "Raphidophyceae")
+```
+
+### Ciliophora
+
+```{r}
+phyto_groups <- phyto_groups |>
+  mutate(
+    superior_group = ifelse(
+      Phylum %in% "Ciliophora",
+      "Ciliophora",
+      superior_group
+    )
+  )
+```
+
+```{r}
+phyto_groups |> filter(superior_group == "Ciliophora")
+```
+
+### Other groups (removal)
+
+Trebouxiophyceae, Myzozoa and Choanozoa all have low occurrences and abundances so they get removed.
+
+Taxonomic IDs 7 (Chromista) and 1 (very high abundances but no taxonomic info at all) also get removed.
+
+```{r}
+phyto_groups <- phyto_groups |>
+  mutate(
+    superior_group = ifelse(
+      taxo_id %in% c("178617", "146203", "562871", "7", "1"),
+      "REMOVE",
+      superior_group
+    )
+  )
+```
+
+```{r}
+phyto_groups |> filter(taxo_id %in% c("178617", "146203", "562871", "7", "1"))
+```
+
+## Summary
+
+Number of different taxa in each group :
+
+```{r}
+phyto_groups |>
+  group_by(superior_group) |>
+  count()
+```
+
+Plot time series for each group :
+
+```{r}
+gravelines_phyto <- gravelines_phyto |>
+  left_join(phyto_groups) |>
+  filter(superior_group != "REMOVE")
+```
+
+```{r}
+gravelines_phyto |>
+  group_by(date, superior_group) |>
+  mutate(mean_abund = mean(abundance**(1/4))) |>
+  ggplot(aes(x = date, y = abundance**(1/4))) +
+  geom_point(size = 0.5) +
+  geom_line(aes(y = mean_abund)) +
+  facet_wrap(vars(superior_group)) +
+  theme_bw()
+```
+
+```{r}
+#| lightbox:
+#|   group: timeseries_phyto
+#| layout-ncol: 3
+#| layout-nrow: 3
+
+for (group in unique(sort(gravelines_phyto$superior_group))) {
+  plot <- gravelines_phyto |>
+    filter(superior_group == group) |>
+    group_by(date, superior_group) |>
+    mutate(mean_abund = mean(abundance**(1/4))) |>
+    ggplot(aes(x = date, y = abundance**(1/4))) +
+    geom_point(size = 0.5) +
+    geom_line(aes(y = mean_abund)) +
+    facet_wrap(vars(superior_group)) +
+    theme_bw()
+
+  print(plot)
+}
+```
+
+Evolution of the abundances of each defined superior group. Points correspond to individual taxa observations (which may be different taxa at the same date). The black line is the mean abundance for the group at each date.
+
+# Export dataframes
 
 ```{r}
 write.csv(
-  all_groups,
+  zoo_groups,
   here("Data/Processed/Gravelines/zoo_groups_lifecycle.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  phyto_groups,
+  here("Data/Processed/Gravelines/phyto_groups.csv"),
   row.names = FALSE
 )
 ```
