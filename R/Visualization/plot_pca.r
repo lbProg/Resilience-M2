@@ -15,9 +15,6 @@ plot_pca <- function(
   pca_data$sites_scores <- pca_data$sites_scores |>
     mutate(date = community_table$date)
 
-  pca_data$species_scores <- as.data.frame(pca_data$species_scores) |>
-    left_join(best_taxo |> select(id, best_taxo), by = join_by(species == id))
-
   pca_var <- pca_data$percent_var
 
   ggplot() +
@@ -44,7 +41,7 @@ plot_pca <- function(
     ) +
     geom_label_repel(
       data = pca_data$species_scores,
-      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = best_taxo),
+      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = species),
       color = "red",
       size = 3
     ) +
