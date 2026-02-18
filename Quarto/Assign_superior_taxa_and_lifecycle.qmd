@@ -167,6 +167,7 @@ acartiidae
 ### Calanoids
 
 Non *Acartia* calanoids are grouped by Genus with a holoplanktonic lifecycle.
+
 1100-Calanoida is removed because of low taxonomic precision and because it has only two observations with low abundance.
 
 ```{r}
@@ -428,20 +429,22 @@ chaetognaths
 
 ### Tunicata
 
-Appendicularians, Ascidiaceans and Thaliaceans get grouped into "Tunicata" with a holoplanktonic lifecycle. These all feed on the same community.
+Appendicularians and Thaliaceans get grouped by Genus with a holoplanktonic lifecycle.
+
+146421-Appendicularia gets removed because of low taxonomic resolution and low observation count (1).
 
 ```{r}
 tunicata <- tribble(
   ~taxo_id , ~lifecycle       , ~superior_group , ~Phylum    , ~Class           , ~Order      , ~Family          , ~Genus        , ~Species                         ,
-    103375 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Appendicularia" , "Copelata"  , "Fritillariidae" , "Fritillaria" , "Fritillaria_borealis"           ,
-    103407 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Appendicularia" , "Copelata"  , "Oikopleuridae"  , "Oikopleura"  , "Oikopleura_(Vexillaria)_dioica" ,
-    146421 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Appendicularia" , "NA"        , "NA"             , "NA"          , "NA"                             ,
-      1839 , "Meroplanktonic" , "Tunicata"      , "Chordata" , "Ascidiacea"     , "NA"        , "NA"             , "NA"          , "NA"                             ,
-    137222 , "Holoplanktonic" , "Tunicata"      , "Chordata" , "Thaliacea"      , "Doliolida" , "Doliolidae"     , "Doliolum"    , "NA"                             ,
+    103375 , "Holoplanktonic" , "Fritillaria"   , "Chordata" , "Appendicularia" , "Copelata"  , "Fritillariidae" , "Fritillaria" , "Fritillaria_borealis"           ,
+    103407 , "Holoplanktonic" , "Oikopleura"    , "Chordata" , "Appendicularia" , "Copelata"  , "Oikopleuridae"  , "Oikopleura"  , "Oikopleura_(Vexillaria)_dioica" ,
+    146421 , "Holoplanktonic" , "REMOVE"        , "Chordata" , "Appendicularia" , "NA"        , "NA"             , "NA"          , "NA"                             ,
+      1839 , "Meroplanktonic" , "Ascidiacea"    , "Chordata" , "Ascidiacea"     , "NA"        , "NA"             , "NA"          , "NA"                             ,
+    137222 , "Holoplanktonic" , "Doliolum"      , "Chordata" , "Thaliacea"      , "Doliolida" , "Doliolidae"     , "Doliolum"    , "NA"                             ,
 )
 ```
 
-### Chordata
+### Teleosteans
 
 Teleosteans (including 10194, Actinopterygii) get grouped into "Fish_larva" with a meroplanktonic lifecycle.
 
