@@ -357,6 +357,7 @@ zoo_pca <- zoo_commu |>
 ```
 
 ```{r}
+#| fig-asp: 1
 #| fig-cap: PCA of the Hellinger-transformed zooplankton community. Each point corresponds to a sample and is colored according to the month.
 
 plot_pca(zoo_pca, zoo_commu, "Month", lubridate::month)
@@ -382,8 +383,6 @@ plot_pca_axes(zoo_pca, zoo_commu, 6)
 ```
 
 # RDA of zooplankton by phytoplankton + T° + Chla
-
-## Original data
 
 ```{r}
 zoo_commu_hell <- zoo_commu[-1] |>
@@ -434,7 +433,89 @@ rda <- rda(rda_zoo[-1] ~ ., rda_env[-1])
 plot_rda(rda, rda_zoo, lubridate::month, "Month")
 ```
 
-## De-seasonalized data
+# De-seasonalized data
+
+## Phytoplankton
+
+```{r}
+phyto_pca_reduced <- invert_pca(
+  phyto_pca,
+  phyto_commu[-1],
+  comps = 2:length(phyto_pca$CA$eig)
+)
+```
+
+```{r}
+phyto_pca_reduced |>
+  decostand("hellinger") |>
+  rda() |>
+  plot_pca(phyto_commu, "Year", lubridate::year) +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
+```
+
+## Zooplankton
+
+```{r}
+zoo_pca_reduced <- invert_pca(
+  zoo_pca,
+  zoo_commu[-1],
+  comps = 3:length(zoo_pca$CA$eig)
+)
+```
+
+```{r}
+zoo_pca_reduced |>
+  decostand("hellinger") |>
+  rda() |>
+  plot_pca(zoo_commu, "Year", lubridate::year) +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
+```
+
+## De-seasonalized RDA
+
+```{r}
+rda_zoo_deseason <- zoo_pca_reduced |>
+  decostand("hellinger") |>
+  mutate(date = zoo_commu$date) |>
+  group_by(date = floor_date(date, "month")) |>
+  summarize(across(everything(), mean))
+```
+
+```{r}
+rda_phyto_deseason <- phyto_pca_reduced |>
+  decostand("hellinger") |>
+  mutate(date = phyto_commu$date) |>
+  group_by(date = floor_date(date, "month")) |>
+  summarize(across(everything(), .fns = mean, na.rm = TRUE))
+```
+
+```{r}
+rda_deseason_dates <- intersect(rda_zoo_deseason$date, rda_phyto_deseason$date)
+```
+
+```{r}
+rda_zoo_deseason <- rda_zoo_deseason |>
+  filter(date %in% rda_deseason_dates)
+
+rda_phyto_deseason <- rda_phyto_deseason |>
+  filter(date %in% rda_deseason_dates)
+```
+
+```{r}
+rda_deseason <- rda_zoo_deseason[-1] |>
+  rda(rda_phyto_deseason[-1])
+```
+
+```{r}
+plot_rda(
+  rda_deseason,
+  rda_zoo_deseason,
+  lubridate::year,
+  "Year",
+  min_goodness = 0.1
+) +
+  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
+```
 
 # Session info
 
