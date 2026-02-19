@@ -1,12 +1,13 @@
 plot_rda <- function(
   rda,
   community_table,
+  time_str,
   time_grouping,
-  time_grouping_str,
   ax_1 = "RDA1",
   ax_2 = "RDA2",
   min_goodness = 0,
   label_size = 3,
+  ellipses = FALSE,
   ...
 ) {
   rda_data <- extract_rda_data(
@@ -27,7 +28,7 @@ plot_rda <- function(
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(time_grouping(date, ...))
+        color = as.factor(time_grouping)
       )
     ) +
     geom_segment(
@@ -69,7 +70,7 @@ plot_rda <- function(
     labs(
       x = paste0(ax_1, " (", rda_data$var_perc[1], "%)"),
       y = paste0(ax_2, " (", rda_data$var_perc[2], "%)"),
-      color = time_grouping_str,
+      color = time_str,
       subtitle = paste0(
         "F = ",
         rda_data$F,
@@ -79,6 +80,5 @@ plot_rda <- function(
         rda_data$r_sq_adj
       )
     ) +
-    scale_color_viridis_d() +
     theme_classic()
 }
