@@ -1,11 +1,10 @@
 plot_pca <- function(
   pca,
   community_table,
-  time,
+  time_str,
   time_grouping,
   ax_1 = "PC1",
-  ax_2 = "PC2",
-  ...
+  ax_2 = "PC2"
 ) {
   pca_data <- extract_pca_data(
     pca,
@@ -23,7 +22,7 @@ plot_pca <- function(
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(time_grouping(date, ...))
+        color = as.factor(time_grouping)
       ),
       size = 2
     ) +
@@ -45,11 +44,10 @@ plot_pca <- function(
       color = "red",
       size = 3
     ) +
-    scale_color_viridis_d() +
     labs(
       x = paste0(ax_1, " (", pca_var[as.integer(substr(ax_1, 3, 3))], " %)"),
       y = paste0(ax_2, " (", pca_var[as.integer(substr(ax_2, 3, 3))], " %)"),
-      color = time
+      color = time_str
     ) +
     theme_classic()
 }
