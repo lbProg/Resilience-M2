@@ -538,6 +538,33 @@ for (group in colnames(zoo_commu_monthly[-1])) {
 }
 ```
 
+```{r}
+zoo_commu_deseasonalized <- zoo_commu_monthly[-1] |>
+  mutate(across(
+    everything(),
+    ~ (stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 2] +
+      stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 3])
+  )) |>
+  mutate(date = zoo_commu_monthly$date, .before = everything())
+```
+
+```{r}
+zoo_deseasonalized_pca <- zoo_commu_deseasonalized[-1] |>
+  mutate(across(everything(), ~ . + 10)) |> # Does this mess up Hellinger dist ?
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data(scaling = 1)
+```
+
+```{r}
+grouping <- year(zoo_commu_deseasonalized$date)
+
+zoo_pca_monthly_plot <- plot_pca(zoo_deseasonalized_pca, "Year", grouping) +
+  scale_color_viridis_d()
+
+zoo_pca_monthly_plot
+```
+
 # Session info
 
 ```{r}
