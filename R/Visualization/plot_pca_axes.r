@@ -1,13 +1,11 @@
 plot_pca_axes <- function(pca, commu, n, expl_var = FALSE) {
-  pca_data <- extract_pca_data(pca)
-
-  variance <- pca_data$percent_var
+  variance <- pca$percent_var
 
   axis_labeller <- function(value) {
     list(paste(value[[1]], paste0("(", variance, " %)"), sep = " "))
   }
 
-  pca_data$sites_scores |>
+  pca$sites_scores |>
     mutate(date = commu$date) |>
     pivot_longer(2:(n + 1), names_to = "PC", values_to = "value") |>
     ggplot(aes(x = date, y = value)) +
