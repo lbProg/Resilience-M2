@@ -1,5 +1,5 @@
-plot_relative_abundances <- function(data, time_grouping_str) {
-  ggplot(data, aes(x = time_grouping, y = abundance)) +
+plot_relative_abundances <- function(data, time_grouping_str, value_col) {
+  ggplot(data, aes(x = time_grouping, y = !!sym(value_col))) +
     geom_bar(
       aes(fill = superior_group),
       stat = "identity",
