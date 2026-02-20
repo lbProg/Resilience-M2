@@ -1,33 +1,25 @@
 plot_pca <- function(
   pca,
-  community_table,
-  time_str,
-  time_grouping,
+  grouping_str,
+  grouping,
   ax_1 = "PC1",
   ax_2 = "PC2"
 ) {
-  pca_data <- extract_pca_data(
-    pca,
-    scaling = 1
-  )
 
-  pca_data$sites_scores <- pca_data$sites_scores |>
-    mutate(date = community_table$date)
-
-  pca_var <- pca_data$percent_var
+  pca_var <- pca$percent_var
 
   ggplot() +
     geom_point(
-      data = pca_data$sites_scores,
+      data = pca$sites_scores,
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(time_grouping)
+        color = as.factor(grouping)
       ),
       size = 2
     ) +
     geom_segment(
-      data = pca_data$species_scores,
+      data = pca$species_scores,
       aes(
         x = 0,
         y = 0,
@@ -39,7 +31,7 @@ plot_pca <- function(
       lwd = 0.3,
     ) +
     geom_label_repel(
-      data = pca_data$species_scores,
+      data = pca$species_scores,
       aes(x = !!sym(ax_1), y = !!sym(ax_2), label = species),
       color = "red",
       size = 3
@@ -47,7 +39,7 @@ plot_pca <- function(
     labs(
       x = paste0(ax_1, " (", pca_var[as.integer(substr(ax_1, 3, 3))], " %)"),
       y = paste0(ax_2, " (", pca_var[as.integer(substr(ax_2, 3, 3))], " %)"),
-      color = time_str
+      color = grouping_str
     ) +
     theme_classic()
 }
