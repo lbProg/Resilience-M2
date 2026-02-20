@@ -49,43 +49,43 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 ### Phytoplankton and zooplankton
 
 ```{r}
-gravelines_zoo <- read.csv(here(
-  "Data/Processed/Gravelines/gravelines_zoo.csv"
-))
-
 gravelines_phyto <- read.csv(here(
   "Data/Processed/Gravelines/gravelines_phyto.csv"
 ))
+
+gravelines_zoo <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_zoo.csv"
+))
 ```
 
 ```{r}
-zoo_groups_traits <- read.csv(here(
-  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
-)) |> mutate(taxo_id = as.character(taxo_id))
-
 phyto_groups <- read.csv(here(
   "Data/Processed/Gravelines/phyto_groups.csv"
 )) |> mutate(taxo_id = as.character(taxo_id))
+
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
 ```
 
 ```{r}
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
 gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
+gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
 ```
 
 ```{r}
+gravelines_phyto <- gravelines_phyto |>
+  left_join(phyto_groups) |>
+  filter(superior_group != "REMOVE") |>
+  group_by(date, superior_group) |>
+  summarize(across(abundance, mean))
+
 gravelines_zoo <- gravelines_zoo |>
   left_join(zoo_groups_traits) |>
   filter(superior_group != "REMOVE") |>
   group_by(date) |>
   filter(!(all(superior_group == "Fish_larva"))) |>
   ungroup()
-
-gravelines_phyto <- gravelines_phyto |>
-  left_join(phyto_groups) |>
-  filter(superior_group != "REMOVE") |>
-  group_by(date, superior_group) |>
-  summarize(across(abundance, mean))
 ```
 
 ### Environmental data
@@ -265,26 +265,26 @@ phyto_commu <- make_community_table(gravelines_phyto, "superior_group")
 ```
 
 ```{r}
+#| fig-cap: Relative abundances of each phytoplankton group during the year. Color bars represent the mean abundance of each group per week, computed over every year. The black bar shows the quadratic root transformed mean phytoplankton abundance for each week.
+
 phyto_commu |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
-  group_by(
-    time_grouping = week(date),
-    superior_group
-  ) |>
+  group_by(time_grouping = week(date), superior_group) |>
   summarize(across(abundance, mean)) |>
-  plot_relative_abundances("Week") |>
+  plot_relative_abundances("Week", "abundance") |>
   add_mean_abundance_line()
 ```
 
 ```{r}
+#| fig-cap: Relative abundances of each phytoplankton group for each year. Color bars represent the mean relative abundance of each group in each sample for a year. The black bar shows the quadratic root transformed total phytoplankton abundance for each year.
+
 phyto_commu |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
-  group_by(
-    time_grouping = year(date),
-    superior_group
-  ) |>
-  summarize(across(abundance, mean)) |>
-  plot_relative_abundances("Year") |>
+  group_by(date) |>
+  mutate(proportion = abundance / sum(abundance)) |>
+  group_by(time_grouping = year(date), superior_group) |>
+  summarize(across(proportion, mean), across(abundance, sum)) |>
+  plot_relative_abundances("Year", "proportion") |>
   add_mean_abundance_line()
 ```
 
@@ -292,33 +292,47 @@ phyto_commu |>
 phyto_pca <- phyto_commu |>
   select(-date) |>
   decostand("hellinger") |>
-  rda()
+  rda() |>
+  extract_pca_data(scaling = 1)
 ```
 
 ```{r}
-#| fig-cap: PCA of the Hellinger-transformed phytoplankton community. Each point corresponds to a sample and is colored according to the month.
+#| fig-cap: PCA (scaling type 1) of the Hellinger-transformed phytoplankton community. Each point corresponds to a sample and is colored according to the month.
 
-plot_pca(
-  phyto_pca,
-  phyto_commu,
-  "Month",
-  lubridate::month(phyto_commu$date, label = TRUE, locale = "en_US")
-) +
+grouping <- lubridate::month(phyto_commu$date, label = TRUE, locale = "en_US")
+
+phyto_pca_monthly_plot <- plot_pca(phyto_pca, "Month", grouping) +
   scale_color_manual(values = rev(cmocean("phase")(12)))
+
+insert_ggplot_layer(
+  phyto_pca_monthly_plot,
+  1,
+  stat_manual(
+    data = phyto_pca$sites_scores,
+    aes(x = PC1, y = PC2, group = grouping, label = grouping),
+    geom = "text",
+    fun = summarise,
+    args = vars(x = mean(x), y = mean(y)),
+    size = 3
+  )
+)
 ```
 
 ```{r}
 #| fig-cap: PCA of the Hellinger-transformed phytoplankton community. Each point corresponds to a sample and is colored according to the year.
 
-plot_pca(
+grouping <- lubridate::year(phyto_commu$date)
+
+phyto_pca_yearly_plot <- plot_pca(
   phyto_pca,
-  phyto_commu,
   "Year",
-  lubridate::year(phyto_commu$date),
+  grouping,
   ax_1 = "PC2",
   ax_2 = "PC3"
 ) +
   scale_color_viridis_d()
+
+phyto_pca_yearly_plot
 ```
 
 ```{r}
@@ -334,26 +348,26 @@ zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
 ```
 
 ```{r}
+#| fig-cap: Relative abundances of each zooplankton group during the year. Color bars represent the mean abundance of each group per week, computed over every year. The black bar shows the quadratic root transformed mean zooplankton abundance for each week.
+
 zoo_commu |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
-  group_by(
-    time_grouping = week(date),
-    superior_group
-  ) |>
+  group_by(time_grouping = week(date), superior_group) |>
   summarize(across(abundance, mean)) |>
-  plot_relative_abundances("Week") |>
+  plot_relative_abundances("Week", "abundance") |>
   add_mean_abundance_line()
 ```
 
 ```{r}
+#| fig-cap: Relative abundances of each zooplankton group for each year. Color bars represent the mean relative abundance of each group in each sample for a year. The black bar shows the quadratic root transformed total zooplankton abundance for each year.
+
 zoo_commu |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
-  group_by(
-    time_grouping = year(date),
-    superior_group
-  ) |>
-  summarize(across(abundance, mean)) |>
-  plot_relative_abundances("Year") |>
+  group_by(date) |>
+  mutate(proportion = abundance / sum(abundance)) |>
+  group_by(time_grouping = year(date), superior_group) |>
+  summarize(across(proportion, mean), across(abundance, sum)) |>
+  plot_relative_abundances("Year", "proportion") |>
   add_mean_abundance_line()
 ```
 
@@ -361,20 +375,31 @@ zoo_commu |>
 zoo_pca <- zoo_commu |>
   select(-date) |>
   decostand("hellinger") |>
-  rda()
+  rda() |>
+  extract_pca_data(scaling = 1)
 ```
 
 ```{r}
 #| fig-asp: 1
 #| fig-cap: PCA of the Hellinger-transformed zooplankton community. Each point corresponds to a sample and is colored according to the month.
 
-plot_pca(
-  zoo_pca,
-  zoo_commu,
-  "Month",
-  lubridate::month(zoo_commu$date, label = TRUE, locale = "en_US")
-) +
+grouping <- lubridate::month(zoo_commu$date, label = TRUE, locale = "en_US")
+
+zoo_pca_monthly_plot <- plot_pca(zoo_pca, "Month", grouping) +
   scale_color_manual(values = rev(cmocean("phase")(12)))
+
+insert_ggplot_layer(
+  zoo_pca_monthly_plot,
+  1,
+  stat_manual(
+    data = zoo_pca$sites_scores,
+    aes(x = PC1, y = PC2, group = grouping, label = grouping),
+    geom = "text",
+    fun = summarise,
+    args = vars(x = mean(x), y = mean(y)),
+    size = 3
+  )
+)
 ```
 
 ```{r}
@@ -382,7 +407,6 @@ plot_pca(
 
 plot_pca(
   zoo_pca,
-  zoo_commu,
   "Year",
   lubridate::year(zoo_commu$date),
   ax_1 = "PC2",
