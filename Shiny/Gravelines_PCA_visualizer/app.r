@@ -93,8 +93,35 @@ server <- function(input, output, session) {
       make_community_table("superior_group")
   })
 
+  stl_commu <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
+    all_dates <- data.frame(
+      date = seq(as.Date("1998-01-01"), as.Date("2024-12-01"), "1 month")
+    )
+    
+    zoo_commu_monthly <- filtered_zoo_commu() |>
+      group_by(date = floor_date(date, "month")) |>
+      summarize(across(everything(), mean)) |>
+      mutate(across(-date, ~ .**(1 / 4))) |>
+      right_join(all_dates) |>
+      arrange(date)
+
+    zoo_commu_monthly[is.na(zoo_commu_monthly)] <- 0
+
+    zoo_commu_monthly |>
+      mutate(across(
+        everything(),
+        ~ (
+          # stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 1] +
+          stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 2] +
+          stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 3]
+        )
+      )) |>
+      mutate(across(everything(), ~ . + 10)) |>
+      mutate(date = zoo_commu_monthly$date, .before = everything())
+  })
+
   zoo_pca <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    filtered_zoo_commu() |>
+    stl_commu() |>
       select(-date) |>
       decostand("hellinger") |>
       rda() |>
@@ -102,7 +129,7 @@ server <- function(input, output, session) {
   })
 
   grouping <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    year(filtered_zoo_commu()$date)
+    year(stl_commu()$date)
   })
 
   axis_1 <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
