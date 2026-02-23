@@ -26,50 +26,74 @@ gravelines_zoo <- clean_gravelines_data(gravelines_zoo)|>
   filter(!(all(superior_group == "Fish_larva"))) |>
   ungroup()
 
+zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
+zoo_contrib <- compute_taxa_contribution(zoo_commu)
+
+gravelines_zoo <- gravelines_zoo |>
+  left_join(zoo_contrib, by = join_by(superior_group == taxo_id)) |>
+  filter(percent_zero < 95) |>
+  filter(superior_group != "Cyclopinoides")
+
 # App --------------------------------------------------------------------
+
+zoo_groups_input <- checkboxGroupInput(
+  "zoo_groups",
+  "Zooplankton groups",
+  width = "1000",
+  inline = TRUE,
+  choiceNames = sort(unique(paste(
+    substr(gravelines_zoo$lifecycle, 1, 1),
+    gravelines_zoo$superior_group
+  ))),
+  choiceValues = unique(gravelines_zoo$superior_group)[order(unique(paste(
+    substr(gravelines_zoo$lifecycle, 1, 1),
+    gravelines_zoo$superior_group
+  )))]
+)
 
 ui <- page_fluid(
   theme = bs_theme(preset = "flatly"),
-  mainPanel(
-    width = 12,
-    column(
-      width = 12,
-      checkboxGroupInput(
-        "zoo_groups",
-        "Zooplankton groups",
-        width = "1000",
-        inline = TRUE,
-        choiceNames = sort(unique(paste(
-          substr(gravelines_zoo$lifecycle, 1, 1),
-          gravelines_zoo$superior_group
-        ))),
-        choiceValues = unique(gravelines_zoo$superior_group)[order(unique(paste(
-          substr(gravelines_zoo$lifecycle, 1, 1),
-          gravelines_zoo$superior_group
-        )))]
-      ),
-      actionButton("deselect_all_zoo", label = "Deselect All"),
-      actionButton("select_holo", label = "Select all holoplankton"),
-      actionButton("select_mero", label = "Select all meroplankton"),
-    ),
-    column(
-      width = 8,
-      fluidRow(
-        selectInput(
-          "axis_1",
-          "x axis",
-          choices = paste0("PC", seq(1:10)),
-          selected = "PC1"
-        ),
-        selectInput(
-          "axis_2",
-          "y axis",
-          choices = paste0("PC", seq(1:10)),
-          selected = "PC1"
+  navset_card_underline(
+    nav_panel(
+      "PCA visualization",
+      card(
+        column(
+          width = 12,
+          zoo_groups_input,
+          actionButton("deselect_all_zoo", label = "Deselect All"),
+          actionButton("select_holo", label = "Select all holoplankton"),
+          actionButton("select_mero", label = "Select all meroplankton"),
+          actionButton("select_copepods", label = "Select all copepods"),
         )
       ),
-      actionButton("compute_pca", "Compute PCA"),
-      plotOutput("zoo_pca", width = "600px", height = "600px"),
+      card(
+        fluidRow(
+          selectInput(
+            "axis_1",
+            "x axis",
+            choices = paste0("PC", seq(1:10)),
+            selected = "PC1"
+          ),
+          selectInput(
+            "axis_2",
+            "y axis",
+            choices = paste0("PC", seq(1:10)),
+            selected = "PC2"
+          )
+        ),
+        actionButton("compute_pca", "Compute PCA"),
+
+        fluidRow(
+          plotOutput("zoo_pca", width = "700px", height = "700px"),
+          plotOutput("pca_axes", width = "1000px", height = "700px")
+        ),
+        
+        col_widths = c(1, 1),
+        row_heights = c(1, 2)
+      )
+    ),
+    nav_panel(
+      "Time-constrained clustering"
     )
   ),
   tags$style(
@@ -93,7 +117,7 @@ server <- function(input, output, session) {
       make_community_table("superior_group")
   })
 
-  stl_commu <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
+  deseasonalized_commu <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
     all_dates <- data.frame(
       date = seq(as.Date("1998-01-01"), as.Date("2024-12-01"), "1 month")
     )
@@ -101,27 +125,18 @@ server <- function(input, output, session) {
     zoo_commu_monthly <- filtered_zoo_commu() |>
       group_by(date = floor_date(date, "month")) |>
       summarize(across(everything(), mean)) |>
-      mutate(across(-date, ~ .**(1 / 4))) |>
       right_join(all_dates) |>
       arrange(date)
 
     zoo_commu_monthly[is.na(zoo_commu_monthly)] <- 0
 
     zoo_commu_monthly |>
-      mutate(across(
-        everything(),
-        ~ (
-          # stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 1] +
-          stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 2] +
-          stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 3]
-        )
-      )) |>
-      mutate(across(everything(), ~ . + 10)) |>
-      mutate(date = zoo_commu_monthly$date, .before = everything())
+      mutate(date = zoo_commu_monthly$date, .before = everything()) |>
+      filter(!if_all(-1, ~ . == 0))
   })
 
   zoo_pca <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    stl_commu() |>
+    deseasonalized_commu() |>
       select(-date) |>
       decostand("hellinger") |>
       rda() |>
@@ -129,7 +144,7 @@ server <- function(input, output, session) {
   })
 
   grouping <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    year(stl_commu()$date)
+    year(deseasonalized_commu()$date)
   })
 
   axis_1 <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
@@ -151,9 +166,24 @@ server <- function(input, output, session) {
       ) +
         scale_color_viridis_d()
     )
+
+    output$pca_axes <- renderPlot(
+      plot_pca_axes(zoo_pca(), deseasonalized_commu(), 6)
+    )
   })
 
   # Selection buttons
+
+  zoo_buttons_names <- unique(gravelines_zoo$superior_group)[
+    order(
+      unique(
+        paste(
+          substr(gravelines_zoo$lifecycle, 1, 1),
+          gravelines_zoo$superior_group
+        )
+      )
+    )
+  ]
 
   observeEvent(
     eventExpr = input$deselect_all_zoo,
@@ -172,10 +202,7 @@ server <- function(input, output, session) {
       updateCheckboxGroupInput(
         session = session,
         inputId = "zoo_groups",
-        selected = unique(gravelines_zoo$superior_group)[order(unique(paste(
-          substr(gravelines_zoo$lifecycle, 1, 1),
-          gravelines_zoo$superior_group
-        )))][1:29]
+        selected = zoo_buttons_names[1:21]
       )
     }
   )
@@ -186,10 +213,20 @@ server <- function(input, output, session) {
       updateCheckboxGroupInput(
         session = session,
         inputId = "zoo_groups",
-        selected = unique(gravelines_zoo$superior_group)[order(unique(paste(
-          substr(gravelines_zoo$lifecycle, 1, 1),
-          gravelines_zoo$superior_group
-        )))][30:40]
+        selected = zoo_buttons_names[22:34]
+      )
+    }
+  )
+
+  observeEvent(
+    eventExpr = input$select_copepods,
+    handlerExpr = {
+      updateCheckboxGroupInput(
+        session = session,
+        inputId = "zoo_groups",
+        selected = unique(gravelines_zoo$superior_group[which(
+          gravelines_zoo$copepod == "cop"
+        )])
       )
     }
   )
