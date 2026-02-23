@@ -21,6 +21,7 @@ df-print: kable
 ## Libraries
 
 ```{r}
+library(adespatial)
 library(cmocean)
 library(data.table)
 library(dplyr)
@@ -86,6 +87,29 @@ gravelines_zoo <- gravelines_zoo |>
   group_by(date) |>
   filter(!(all(superior_group == "Fish_larva"))) |>
   ungroup()
+```
+
+Filter out zooplankton groups that have more than 95% of zeroes. Also remove superior group "Cyclopinoides" because it disappears suddenly in 2008 (most likely an identification problem).
+
+```{r}
+zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
+```
+
+```{r}
+zoo_contrib <- compute_taxa_contribution(zoo_commu)
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  left_join(zoo_contrib, by = join_by(superior_group == taxo_id)) |>
+  filter(percent_zero < 95) |>
+  filter(superior_group != "Cyclopinoides")
+```
+
+Remake community table
+
+```{r}
+zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
 ```
 
 ### Environmental data
@@ -344,10 +368,6 @@ plot_pca_axes(phyto_pca, phyto_commu, 6, expl_var = TRUE)
 ## Zooplankton
 
 ```{r}
-zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
-```
-
-```{r}
 #| fig-cap: Relative abundances of each zooplankton group during the year. Color bars represent the mean abundance of each group per week, computed over every year. The black bar shows the quadratic root transformed mean zooplankton abundance for each week.
 
 zoo_commu |>
@@ -517,11 +537,31 @@ for (group in colnames(phyto_commu_monthly[-1])) {
 zoo_commu_monthly <- zoo_commu |>
   group_by(date = floor_date(date, "month")) |>
   summarize(across(everything(), mean)) |>
-  mutate(across(-date, ~ .**(1 / 4))) |>
   right_join(all_dates) |>
   arrange(date)
 
 zoo_commu_monthly[is.na(zoo_commu_monthly)] <- 0
+```
+
+Compare different methods for deseasonalization :
+
+```{r}
+ts <- zoo_commu_monthly$Centropages
+
+showcase_series <- data.frame(
+  date = zoo_commu_monthly$date,
+  base = ts,
+  ma_12 = moving_average(ts, 12),
+  ma_log = 400 * moving_average(log1p(ts), 24),
+  log_ma = 400 * log1p(moving_average(ts, 12)),
+  mm = rollmedian(ts, 12, fill = NA),
+  trend = stl(ts(ts, frequency = 12, start = c(1998, 1)), "per")$time.series[, 2]
+) |>
+  pivot_longer(-date, names_to = "method", values_to = "value")
+
+ggplot(showcase_series, aes(x = date, y = value, color = method)) +
+  geom_line() +
+  theme_timeseries()
 ```
 
 ```{r}
@@ -531,10 +571,17 @@ zoo_commu_monthly[is.na(zoo_commu_monthly)] <- 0
 #| layout-nrow: 7
 
 for (group in colnames(zoo_commu_monthly[-1])) {
-  ts <- ts(zoo_commu_monthly[[group]], frequency = 12, start = c(1998, 1))
+  data <- data.frame(
+    date = zoo_commu_monthly$date,
+    ma = moving_average(zoo_commu_monthly[[group]], 12)
+  )
 
-  plot(stl(ts, "per"))
-  title(paste(group, "abundance^(1/4)"))
+  p <- ggplot(data, aes(x = date, y = ma)) +
+    geom_line() +
+    ggtitle(group) +
+    theme_timeseries()
+
+  plot(p)
 }
 ```
 
@@ -542,15 +589,15 @@ for (group in colnames(zoo_commu_monthly[-1])) {
 zoo_commu_deseasonalized <- zoo_commu_monthly[-1] |>
   mutate(across(
     everything(),
-    ~ (stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 2] +
-      stl(ts(., frequency = 12, start = c(1998, 1)), "per")$time.series[, 3])
+    ~ moving_average(., 12)
   )) |>
-  mutate(date = zoo_commu_monthly$date, .before = everything())
+  mutate(date = zoo_commu_monthly$date, .before = everything()) |>
+  na.omit()
 ```
 
 ```{r}
 zoo_deseasonalized_pca <- zoo_commu_deseasonalized[-1] |>
-  mutate(across(everything(), ~ . + 10)) |> # Does this mess up Hellinger dist ?
+  # mutate(across(everything(), ~ log1p(.))) |>
   decostand("hellinger") |>
   rda() |>
   extract_pca_data(scaling = 1)
@@ -563,6 +610,92 @@ zoo_pca_monthly_plot <- plot_pca(zoo_deseasonalized_pca, "Year", grouping) +
   scale_color_viridis_d()
 
 zoo_pca_monthly_plot
+```
+
+```{r}
+plot_pca_axes(
+  zoo_deseasonalized_pca,
+  zoo_commu_deseasonalized,
+  6,
+  expl_var = TRUE
+)
+```
+
+### Time constrained clustering
+
+We can try to cluster together samples that are continuous in time and have similar zooplankton communities.
+
+Find best agglomeration method :
+
+```{r}
+zoo_dist <- dist(zoo_deseasonalized_pca$sites_scores[2:3]) # Use PC1-PC4
+```
+
+```{r}
+clustering_methods <- data.frame(
+  method = c(
+    "ward.D",
+    "ward.D2",
+    "single",
+    "complete",
+    "average",
+    "mcquitty",
+    "median",
+    "centroid"
+  )
+)
+
+cophenetic_correlation <- function(clust) {
+  clust <- hclust(zoo_dist, method = clust)
+  cor(zoo_dist, cophenetic(clust))
+}
+
+clustering_methods$score <- apply(clustering_methods, 1, cophenetic_correlation)
+clustering_methods
+```
+
+Hirearchical clustering using the best method :
+
+```{r}
+clustering <- constr.hclust(
+  zoo_dist,
+  method = "complete",
+  chron = TRUE
+)
+```
+
+Now we need to find the optimal number of clusters.
+
+```{r}
+nb <- NbClust(
+  data = zoo_deseasonalized_pca$sites_scores[2:5],
+  distance = "euclidean",
+  min.nc = 2,
+  max.nc = 30,
+  method = "average",
+  index = "all"
+)
+```
+
+It looks like the best number of clusters is 5.
+
+```{r}
+zoo_cluster <- zoo_deseasonalized_pca$sites_scores[2:3] |>
+  mutate(
+    date = zoo_commu_deseasonalized$date,
+    cluster = as.character(cutree(clustering, 5)) # Number of clusters
+  )
+```
+
+```{r}
+zoo_cluster <- zoo_cluster |>
+  pivot_longer(starts_with("PC"), names_to = "PC", values_to = "value") |>
+  filter(PC %in% paste0("PC", seq(1:4)))
+
+ggplot(zoo_cluster, aes(x = date, y = value)) +
+  geom_path(color = zoo_cluster$cluster) +
+  facet_wrap(vars(PC)) +
+  theme_timeseries()
 ```
 
 # Session info
