@@ -598,7 +598,7 @@ zoo_groups <- polychaete_larva |>
   rbind(molluscs_bivalves) |>
   as.data.frame() |>
   mutate(taxo_id = as.character(taxo_id)) |>
-  select(taxo_id, lifecycle, superior_group)
+  select(taxo_id, lifecycle, superior_group, copepod)
 ```
 
 Number of different taxa in each group :
