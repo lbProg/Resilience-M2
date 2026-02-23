@@ -367,6 +367,8 @@ plot_pca_axes(phyto_pca, phyto_commu, 6, expl_var = TRUE)
 
 ## Zooplankton
 
+### All groups
+
 ```{r}
 #| fig-cap: Relative abundances of each zooplankton group during the year. Color bars represent the mean abundance of each group per week, computed over every year. The black bar shows the quadratic root transformed mean zooplankton abundance for each week.
 
@@ -439,6 +441,54 @@ plot_pca(
 #| fig-cap: First six PCA axes of the Hellinger-transformed zooplankton community.
 
 plot_pca_axes(zoo_pca, zoo_commu, 6, expl_var = TRUE)
+```
+
+### Only copepods (monthly)
+
+```{r}
+zoo_commu_copepods <- gravelines_zoo |>
+  filter(copepod == "cop") |>
+  make_community_table("superior_group") |>
+  select(-c(Corycaeidae, Clausidiidae, Siphonostomatoida)) |>
+  filter(!if_all(-1, ~ . == 0))
+```
+
+```{r}
+all_dates <- data.frame(
+  date = seq(as.Date("1998-01-01"), as.Date("2024-12-01"), "1 month")
+)
+
+zoo_commu_monthly <- zoo_commu_copepods |>
+  group_by(date = floor_date(date, "month")) |>
+  summarize(across(everything(), mean)) |>
+  right_join(all_dates) |>
+  arrange(date)
+
+zoo_commu_monthly[is.na(zoo_commu_monthly)] <- 0
+
+zoo_commu_monthly <- zoo_commu_monthly |>
+  mutate(date = zoo_commu_monthly$date, .before = everything())
+```
+
+```{r}
+zoo_pca_copepods <- zoo_commu_monthly |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data(scaling = 1)
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed copepod community. Each point corresponds to a sample and is colored according to the year.
+
+plot_pca(
+  zoo_pca_copepods,
+  "Year",
+  lubridate::year(zoo_commu_monthly$date),
+  ax_1 = "PC1",
+  ax_2 = "PC2"
+) +
+  scale_color_viridis_d()
 ```
 
 # RDA of zooplankton by phytoplankton + T° + Chla
