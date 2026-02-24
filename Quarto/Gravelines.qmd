@@ -30,10 +30,13 @@ library(ggrepel)
 library(here)
 library(hues)
 library(lubridate)
+library(NbClust)
+library(rioja)
 library(stringr)
 library(tibble)
 library(tidyr)
 library(vegan)
+library(zoo)
 ```
 
 ## Functions
@@ -671,81 +674,70 @@ plot_pca_axes(
 )
 ```
 
-### Time constrained clustering
+# Time constrained clustering
 
 We can try to cluster together samples that are continuous in time and have similar zooplankton communities.
 
-Find best agglomeration method :
+```{r}
+# zoo_dist <- dist(zoo_deseasonalized_pca$sites_scores[2:3]) # Use PC1-PC4
+zoo_yearly <- gravelines_zoo |>
+  mutate(
+    funct_group_id = paste(
+      substr(lifecycle, 1, 1),
+      substr(copepod, 1, 1),
+      superior_group
+    )
+  ) |>
+  make_community_table("funct_group_id") |>
+  group_by(year = year(date)) |>
+  summarize(across(-date, mean))
+
+zoo_dist <- dist(zoo_yearly[-1])
+```
+
+Hirearchical clustering using CONISS method :
 
 ```{r}
-zoo_dist <- dist(zoo_deseasonalized_pca$sites_scores[2:3]) # Use PC1-PC4
+clustering <- chclust(zoo_dist)
 ```
 
 ```{r}
-clustering_methods <- data.frame(
-  method = c(
-    "ward.D",
-    "ward.D2",
-    "single",
-    "complete",
-    "average",
-    "mcquitty",
-    "median",
-    "centroid"
-  )
-)
-
-cophenetic_correlation <- function(clust) {
-  clust <- hclust(zoo_dist, method = clust)
-  cor(zoo_dist, cophenetic(clust))
-}
-
-clustering_methods$score <- apply(clustering_methods, 1, cophenetic_correlation)
-clustering_methods
-```
-
-Hirearchical clustering using the best method :
-
-```{r}
-clustering <- constr.hclust(
-  zoo_dist,
-  method = "complete",
-  chron = TRUE
-)
+plot(clustering, hang = -1)
 ```
 
 Now we need to find the optimal number of clusters.
 
 ```{r}
-nb <- NbClust(
-  data = zoo_deseasonalized_pca$sites_scores[2:5],
-  distance = "euclidean",
-  min.nc = 2,
-  max.nc = 30,
-  method = "average",
-  index = "all"
-)
+bstick(clustering)
 ```
 
-It looks like the best number of clusters is 5.
+```{r}
+# nb <- NbClust(
+#   data = zoo_yearly[-1],
+#   distance = "euclidean",
+#   min.nc = 2,
+#   max.nc = 30,
+#   method = "single",
+#   index = "all"
+# )
+```
 
 ```{r}
-zoo_cluster <- zoo_deseasonalized_pca$sites_scores[2:3] |>
+zoo_cluster <- zoo_yearly |>
   mutate(
-    date = zoo_commu_deseasonalized$date,
-    cluster = as.character(cutree(clustering, 5)) # Number of clusters
+    cluster = as.character(cutree(clustering, 3)) # Number of clusters
   )
 ```
 
 ```{r}
-zoo_cluster <- zoo_cluster |>
-  pivot_longer(starts_with("PC"), names_to = "PC", values_to = "value") |>
-  filter(PC %in% paste0("PC", seq(1:4)))
-
-ggplot(zoo_cluster, aes(x = date, y = value)) +
-  geom_path(color = zoo_cluster$cluster) +
-  facet_wrap(vars(PC)) +
-  theme_timeseries()
+zoo_cluster |>
+  pivot_longer(-c(year, cluster), names_to = "group", values_to = "abund") |>
+  group_by(group) |>
+  # mutate(across(-c(year, cluster), ~ . / max(.))) |>
+  ggplot(aes(x = year, y = group, fill = log1p(abund))) +
+  geom_tile() +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_fill_viridis_c()
 ```
 
 # Session info
