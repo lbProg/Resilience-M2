@@ -740,6 +740,53 @@ zoo_cluster |>
   scale_fill_viridis_c()
 ```
 
+# NMDS on yearly-averaged zooplankton communities
+
+```{r}
+global_nmds <- metaMDS(zoo_yearly[-1], distance = "bray")
+ggplot() +
+  geom_text_repel(
+    data = global_nmds$points,
+    aes(
+      x = MDS1,
+      y = MDS2,
+      label = zoo_yearly$year,
+      color = zoo_cluster$cluster
+    )
+  ) +
+  theme_classic()
+```
+
+```{r}
+holo_nmds <- metaMDS(zoo_yearly[-1] |> select(starts_with("H")), distance = "bray")
+ggplot() +
+  geom_text_repel(
+    data = global_nmds$points,
+    aes(
+      x = MDS1,
+      y = MDS2,
+      label = zoo_yearly$year,
+      color = zoo_cluster$cluster
+    )
+  ) +
+  theme_classic()
+```
+
+```{r}
+mero_nmds <- metaMDS(zoo_yearly[-1] |> select(starts_with("M")), distance = "bray")
+ggplot() +
+  geom_text_repel(
+    data = global_nmds$points,
+    aes(
+      x = MDS1,
+      y = MDS2,
+      label = zoo_yearly$year,
+      color = zoo_cluster$cluster
+    )
+  ) +
+  theme_classic()
+```
+
 # Session info
 
 ```{r}
