@@ -72,47 +72,20 @@ zoo_groups_traits <- read.csv(here(
 )) |> mutate(taxo_id = as.character(taxo_id))
 ```
 
+Filter out zooplankton groups that have more than 95% of zeroes. Also remove superior group "Cyclopinoides" because it disappears suddenly in 2008 (most likely an identification problem).
+
 ```{r}
-gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
 ```
 
 ```{r}
 gravelines_phyto <- gravelines_phyto |>
-  left_join(phyto_groups) |>
-  filter(superior_group != "REMOVE") |>
-  group_by(date, superior_group) |>
-  summarize(across(abundance, mean))
-
-gravelines_zoo <- gravelines_zoo |>
-  left_join(zoo_groups_traits) |>
-  filter(superior_group != "REMOVE") |>
-  group_by(date) |>
-  filter(!(all(superior_group == "Fish_larva"))) |>
-  ungroup()
-```
-
-Filter out zooplankton groups that have more than 95% of zeroes. Also remove superior group "Cyclopinoides" because it disappears suddenly in 2008 (most likely an identification problem).
-
-```{r}
-zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
-```
-
-```{r}
-zoo_contrib <- compute_taxa_contribution(zoo_commu)
-```
-
-```{r}
-gravelines_zoo <- gravelines_zoo |>
-  left_join(zoo_contrib, by = join_by(superior_group == taxo_id)) |>
-  filter(percent_zero < 95) |>
-  filter(superior_group != "Cyclopinoides")
-```
-
-Remake community table
-
-```{r}
-zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
+  clean_gravelines_data() |>
+  join_group_data(phyto_groups) |>
+  filter_gravelines_data()
 ```
 
 ### Environmental data

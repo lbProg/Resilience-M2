@@ -1,8 +1,4 @@
-clean_gravelines_data <- function(
-  df,
-  complete_taxo = FALSE,
-  good_quality = TRUE
-) {
+clean_gravelines_data <- function(df, complete_taxo = FALSE) {
   df <- df |>
     select(
       SDATE:VALUE,
@@ -60,11 +56,6 @@ clean_gravelines_data <- function(
         Genus,
         Species
       )
-  }
-
-  if (good_quality) {
-    df <- df |>
-      filter(quality_flag == "A")
   }
 
   df
