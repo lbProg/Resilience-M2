@@ -32,241 +32,58 @@ library(vegan)
 ## Functions
 
 ```{r}
-source(here("R/make_community_table.r"))
-source(here("R/compute_taxa_contribution.r"))
+#| output: false
+
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 ```
 
 ## Data
 
 ```{r}
-gravelines_phyto <- read.csv(here("Data/Processed/Gravelines/gravelines_phyto.csv"))
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
 ```
 
 ```{r}
-clean_df <- function(df) {
-  df |>
-    select(SDATE:VALUE, Kingdom, Phylum, Class, Order, Family, Genus, Species) |>
-    rename(
-      date = SDATE,
-      sample_no = SMPNO,
-      taxo_id = SPECI,
-      unit = MUNIT,
-      quality_flag = VFLAG,
-      value = VALUE
-    ) |>
-    mutate(
-      date = as.Date(as.character(date), format = "%Y%m%d"),
-      taxo_id = as.character(taxo_id)
-    )
-}
+phyto_groups <- read.csv(here(
+  "Data/Processed/Gravelines/phyto_groups.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
 ```
 
 ```{r}
-gravelines_phyto <- clean_df(gravelines_phyto)
-gravelines_zoo <- clean_df(gravelines_zoo)
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
 ```
 
 # db-MEM analysis
 
-```{r}
-phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
-zoo_commu <- make_community_table(gravelines_zoo, "taxo_id")
-```
-
-Because of computing power limitations, select only phytoplankton species that contribute the most to the community.
+## Prepare data
 
 ```{r}
-phyto_contribution <- compute_taxa_contribution(phyto_commu)
+zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
 ```
 
 ```{r}
-keep_phyto_species <- phyto_contribution |>
-  filter(percent_zero < 95 & percent_abund_relative > 0.5) |>
-  select(taxo_id)
-```
-
-Select these species in the phytoplankton community :
-
-```{r}
-phyto_commu <- phyto_commu |>
-  select(date, any_of(as.character(keep_phyto_species$taxo_id))) |>
-  filter_at(vars(-date), any_vars(. > 0))
-```
-
-```{r}
-phyto_hell <- decostand(phyto_commu[-1], "hellinger") |>
-  mutate(date = phyto_commu$date, .before = everything())
-```
-
-```{r}
-phyto_times <- data.frame(
-  day = as.integer(phyto_hell$date - min(phyto_hell$date))
-)
-```
-
-```{r}
-times_matrix <- matrix(dist(phyto_hell$date), nrow = nrow(phyto_hell))
-```
-
-Look for trend in phytoplankton data
-
-```{r}
-anova(rda(phyto_hell, phyto_times))
-```
-
-There is a significant trend so we need to detrend the data :
-
-```{r}
-phyto_detrend <- resid(lm(as.matrix(phyto_hell[-1]) ~ ., data = phyto_times))
-```
-
-## Make MEMs from irregular time series
-
-```{r}
-phyto_dbmem <- as.data.frame(dbmem(phyto_times, silent = FALSE))
-```
-
-```{r}
-length(attributes(phyto_dbmem)$values)
-```
-
-```{r}
-phyto_dbmem |>
-  select(MEM1:MEM9) |>
-  mutate(date = phyto_hell$date) |>
-  pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
-  ggplot(aes(x = date, y = value)) +
-  geom_line() +
-  facet_wrap(vars(MEM), nrow = 3) +
-  theme_test()
-```
-
-```{r}
-phyto_dbmem_rda <- rda(phyto_detrend ~ ., phyto_dbmem)
-phyto_dbmem_rda_intercept <- rda(phyto_detrend ~ 1, phyto_dbmem)
-# anova(phyto_dbmem_rda, by = "terms", permutations = 999)
-```
-
-The full model is significant. Forward-select MEM variables to obtain the most parcimonious model :
-
-```{r}
-phyto_rsq_adj <- RsquareAdj(phyto_dbmem_rda)$adj.r.squared
-# phyto_dbmem_fwd <- forward.sel(phyto_detrend, as.matrix(phyto_dbmem), adjR2thresh = phyto_rsq_adj) # DEATH
-# phyto_dbmem_fwd <- ordiR2step(phyto_dbmem_rda_intercept, scope = formula(phyto_dbmem_rda)) # DEATH
-```
-
-The forward selection procedure selected 76 MEMs.
-
-```{r}
-selected_mems <- c(
-  "MEM53",
-  "MEM167",
-  "MEM102",
-  "MEM55",
-  "MEM59",
-  "MEM56",
-  "MEM17",
-  "MEM121",
-  "MEM52",
-  "MEM105",
-  "MEM160",
-  "MEM175",
-  "MEM146",
-  "MEM139",
-  "MEM151",
-  "MEM107",
-  "MEM47",
-  "MEM166",
-  "MEM75",
-  "MEM157",
-  "MEM108",
-  "MEM38",
-  "MEM156",
-  "MEM72",
-  "MEM61",
-  "MEM16",
-  "MEM13",
-  "MEM315",
-  "MEM159",
-  "MEM261",
-  "MEM251",
-  "MEM45",
-  "MEM31",
-  "MEM213",
-  "MEM129",
-  "MEM41",
-  "MEM135",
-  "MEM186",
-  "MEM184",
-  "MEM35",
-  "MEM340",
-  "MEM15",
-  "MEM92",
-  "MEM9",
-  "MEM322",
-  "MEM40",
-  "MEM78",
-  "MEM100",
-  "MEM330",
-  "MEM324",
-  "MEM22",
-  "MEM2",
-  "MEM115",
-  "MEM14",
-  "MEM79",
-  "MEM80",
-  "MEM101",
-  "MEM158",
-  "MEM179",
-  "MEM97",
-  "MEM253",
-  "MEM81",
-  "MEM10",
-  "MEM20",
-  "MEM190",
-  "MEM126",
-  "MEM131",
-  "MEM123",
-  "MEM277",
-  "MEM237",
-  "MEM84",
-  "MEM5",
-  "MEM161",
-  "MEM19",
-  "MEM48",
-  "MEM178"
-)
-```
-
-```{r}
-length(selected_mems)
-```
-
-```{r}
-selected_mems <- selected_mems |>
-  substring(4) |>
-  as.numeric() |>
-  sort()
-```
-
-```{r}
-phyto_dbmem |>
-  select(selected_mems) |>
-  mutate(date = phyto_commu$date) |>
-  pivot_longer(-date, names_to = "MEM", values_to = "value") |>
-  ggplot(aes(x = date, y = value)) +
-  geom_line() +
-  facet_wrap(~factor(MEM, levels = paste0("MEM", selected_mems))) +
-  theme_test()
+zoo_commu_hell <- decostand(zoo_commu[-1], "hellinger") |>
+  mutate(date = zoo_commu$date, .before = everything())
 ```
 
 ## Make MEMs from reconstructed regular time series
 
-Make one point per week. There are duplicate weeks in the data, so we compute mean abundances per week.
+Make one point per week. There may be duplicate weeks in the data, so we compute mean abundances per week.
 
 ```{r}
-phyto_week <- phyto_hell |>
+# Good practice but doesn't change anything for zooplankton
+
+zoo_week <- zoo_commu_hell |>
   group_by(
     week = lubridate::week(date) + (year(date) - min(year(date))) * 52
   ) |>
@@ -276,30 +93,30 @@ phyto_week <- phyto_hell |>
 Now there is no more than one sample per week, but there are some weeks without samples. We make a vector with all weeks from start to end to use for the dbmem.
 
 ```{r}
-phyto_times_regular <- seq(
-  min(phyto_week$week),
-  max(phyto_week$week),
-  1
-)
+zoo_times_regular <- seq(min(zoo_week$week), max(zoo_week$week), 1)
 ```
 
 ```{r}
-dist_times_regular <- dist(phyto_times_regular)
+dist_times_regular <- dist(zoo_times_regular)
 ```
 
 ```{r}
-phyto_dbmem_regular <- as.data.frame(dbmem(dist_times_regular, thresh = 1, silent = FALSE))
+zoo_dbmem_regular <- as.data.frame(dbmem(
+  dist_times_regular,
+  thresh = 1,
+  silent = FALSE
+))
 ```
 
-This dbmem returns 701 MEMs with poisitive eigenvalues.
+This dbmem returns 700 MEMs with poisitive eigenvalues.
 
 ```{r}
-phyto_dbmem_regular <- phyto_dbmem_regular |>
-  mutate(week = phyto_times_regular, .before = everything())
+zoo_dbmem_regular <- zoo_dbmem_regular |>
+  mutate(week = zoo_times_regular, .before = everything())
 ```
 
 ```{r}
-phyto_dbmem_regular |>
+zoo_dbmem_regular |>
   pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
   ggplot(aes(x = week, y = value)) +
   geom_line() +
@@ -310,30 +127,27 @@ phyto_dbmem_regular |>
 Now we need to remove the rows of the MEMs that correspond to the unsampled weeks.
 
 ```{r}
-phyto_dbmem_regular_corrected <- phyto_dbmem_regular |>
-  filter(week %in% phyto_week$week) |>
+zoo_dbmem_regular_corrected <- zoo_dbmem_regular |>
+  filter(week %in% zoo_week$week) |>
   select(-week)
 ```
 
-Look for trend in weekly meaned phytoplankton data
+Look for trend in weekly meaned data
 
 ```{r}
-anova(rda(phyto_week[-1], phyto_week[1]))
+anova(rda(zoo_week[-1], zoo_week[1]))
 ```
 
 There is a significant trend so we need to detrend the data :
 
 ```{r}
-phyto_week_detrend <- resid(lm(
-  as.matrix(phyto_week[-1]) ~ .,
-  data = phyto_week[1]
-))
+zoo_week_detrend <- resid(lm(as.matrix(zoo_week[-1]) ~ ., data = zoo_week[1]))
 ```
 
 Test the full model for significance :
 
 ```{r}
-dbmem_rda_regular <- rda(phyto_week_detrend ~ ., phyto_dbmem_regular_corrected)
+dbmem_rda_regular <- rda(zoo_week_detrend ~ ., zoo_dbmem_regular_corrected[1:330])
 anova(dbmem_rda_regular)
 ```
 
@@ -341,20 +155,94 @@ The full model is significant. Now we can forward-select the MEMs.
 
 ```{r}
 dbmem_rda_regular_intercept <- rda(
-  phyto_week_detrend ~ 1,
-  phyto_dbmem_regular_corrected
+  zoo_week_detrend ~ 1,
+  zoo_dbmem_regular_corrected[1:330]
 )
 ```
 
 ```{r}
-phyto_rsq_adj <- RsquareAdj(dbmem_rda_regular)$adj.r.squared
+zoo_rsq_adj <- RsquareAdj(dbmem_rda_regular)$adj.r.squared
 ```
 
 ```{r}
-# phyto_dbmem_regular_fwd <- ordiR2step(
-#   dbmem_rda_regular_intercept,
-#   scope = formula(dbmem_rda_regular)
-# ) # DEATH
+zoo_dbmem_regular_fwd <- ordiR2step(
+  dbmem_rda_regular_intercept,
+  scope = formula(dbmem_rda_regular)
+)
+```
+
+# Results
+
+```{r}
+rda_scores <- zoo_dbmem_regular_fwd$CCA$u[, 1:4] |>
+  as.data.frame() |>
+  mutate(
+    week = zoo_week$week, .before = everything()
+  )
+
+mem_correlations <- zoo_dbmem_regular_fwd$CCA$biplot[, 1:4] |>
+  as.data.frame() |>
+  rownames_to_column("MEM")
+
+variance <- round(summary(zoo_dbmem_regular_fwd)$cont$importance[2, ] * 100, 2)
+
+n_axes <- ncol(rda_scores[-1])
+```
+
+```{r}
+plot_mem_rda_axis <- function(axis) {
+  high_corr_mems <- mem_correlations |>
+    select(MEM, !!sym(axis)) |>
+    filter(abs(!!sym(axis)) > 0.2)
+
+  ggplot() +
+    geom_line(data = rda_scores, aes(x = week, y = !!sym(axis))) +
+    annotate(
+      "rect",
+      xmin = max(zoo_week$week) + 20,
+      xmax = max(zoo_week$week) + 300,
+      ymin = min(rda_scores[[axis]]),
+      ymax = max(rda_scores[[axis]]),
+      fill = "white"
+    ) +
+    annotate(
+      "text",
+      x = max(rda_scores$week) + 50,
+      y = max(rda_scores[[axis]]) - 0.01,
+      label = paste(
+        paste(
+          substr(high_corr_mems$MEM, 4, nchar(high_corr_mems$MEM)),
+          "(",
+          round(high_corr_mems[[axis]], 2),
+          ")"
+        ),
+        collapse = "\n"
+      ),
+      hjust = "left",
+      vjust = "top"
+    ) +
+    annotate(
+      "text",
+      x = max(rda_scores$week) + 50,
+      y = min(rda_scores$RDA1) + 0.01,
+      label = paste("Var :", variance[axis], "%"),
+      hjust = "left"
+    ) +
+    scale_x_continuous(
+      limits = c(0, max(zoo_week$week) + 300),
+      expand = c(0, 0)
+    ) +
+    scale_y_continuous(expand = c(0, 0)) +
+    theme_bw()
+}
+```
+
+```{r}
+plot_mem_rda_axis("RDA1")
+```
+
+```{r}
+plot_mem_rda_axis("RDA2")
 ```
 
 # Session info
