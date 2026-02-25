@@ -20,11 +20,16 @@ df-print: kable
 
 ```{r}
 library(adespatial)
+library(cmocean)
+library(data.table)
 library(dplyr)
 library(ggplot2)
+library(ggpubr)
+library(ggrepel)
 library(here)
 library(lubridate)
 library(stringr)
+library(tibble)
 library(tidyr)
 library(vegan)
 ```
@@ -35,6 +40,7 @@ library(vegan)
 #| output: false
 
 sapply(list.files(here("R/Computation"), full.names = TRUE), source)
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
 ```
 
 ## Data
@@ -63,13 +69,48 @@ gravelines_zoo <- gravelines_zoo |>
   filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
 ```
 
-# db-MEM analysis
-
-## Prepare data
-
 ```{r}
 zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
 ```
+
+# Sampling calendar
+
+```{r}
+zoo_sampling <- data.frame(date = zoo_commu$date, zoo = TRUE)
+```
+
+```{r}
+calendar <- data.frame(
+  date = seq(as.Date("1998-01-01"), as.Date("2024-12-31"), "days")
+) |>
+  left_join(zoo_sampling) |>
+  replace_na(list(zoo = FALSE))
+```
+
+```{r}
+calendar_palette <- c(
+  "FALSE" = "gray90",
+  "TRUE" = "#113289"
+)
+
+ggplot_calendar_heatmap(
+  calendar,
+  'date',
+  'zoo',
+  monthBorderSize = 0.75,
+  n_cols = 3
+) +
+  scale_fill_manual(
+    values = calendar_palette,
+    breaks = c("none", "phyto", "zoo", "phyto+zoo")
+  ) +
+  labs(x = "Month", y = "Day", fill = "Sampling") +
+  theme_test()
+```
+
+# db-MEM analysis
+
+## Prepare data
 
 ```{r}
 zoo_commu_hell <- decostand(zoo_commu[-1], "hellinger") |>
@@ -78,171 +119,186 @@ zoo_commu_hell <- decostand(zoo_commu[-1], "hellinger") |>
 
 ## Make MEMs from reconstructed regular time series
 
-Make one point per week. There may be duplicate weeks in the data, so we compute mean abundances per week.
+There are a lot of days without samples. We make a vector with all days from start to end to use for the db-MEM.
 
 ```{r}
-# Good practice but doesn't change anything for zooplankton
-
-zoo_week <- zoo_commu_hell |>
-  group_by(
-    week = lubridate::week(date) + (year(date) - min(year(date))) * 52
-  ) |>
-  summarize(across(-c(date), mean))
-```
-
-Now there is no more than one sample per week, but there are some weeks without samples. We make a vector with all weeks from start to end to use for the dbmem.
-
-```{r}
-zoo_times_regular <- seq(min(zoo_week$week), max(zoo_week$week), 1)
+zoo_daily_full <- seq(min(zoo_commu$date), max(zoo_commu$date), "1 day")
 ```
 
 ```{r}
-dist_times_regular <- dist(zoo_times_regular)
-```
-
-```{r}
-zoo_dbmem_regular <- as.data.frame(dbmem(
-  dist_times_regular,
+zoo_dbmem_full <- as.data.frame(dbmem(
+  zoo_daily_full,
   thresh = 1,
   silent = FALSE
 ))
 ```
 
-This dbmem returns 700 MEMs with poisitive eigenvalues.
-
 ```{r}
-zoo_dbmem_regular <- zoo_dbmem_regular |>
-  mutate(week = zoo_times_regular, .before = everything())
+zoo_dbmem_full <- zoo_dbmem_full |>
+  mutate(date = zoo_daily_full, .before = everything())
 ```
 
+Now we need to remove the rows of the MEMs that correspond to the unsampled days.
+
 ```{r}
-zoo_dbmem_regular |>
-  pivot_longer(MEM1:MEM9, names_to = "MEM", values_to = "value") |>
-  ggplot(aes(x = week, y = value)) +
-  geom_line() +
-  facet_wrap(vars(MEM), nrow = 3) +
-  theme_test()
+zoo_dbmem <- zoo_dbmem_full |>
+  filter(date %in% zoo_commu$date)
 ```
 
-Now we need to remove the rows of the MEMs that correspond to the unsampled weeks.
+Look for trend in the zooplankton data.
 
 ```{r}
-zoo_dbmem_regular_corrected <- zoo_dbmem_regular |>
-  filter(week %in% zoo_week$week) |>
-  select(-week)
-```
+zoo_commu_hell <- zoo_commu_hell |>
+  mutate(day = as.integer(date - as.Date("1998-01-07")), .before = everything())
 
-Look for trend in weekly meaned data
-
-```{r}
-anova(rda(zoo_week[-1], zoo_week[1]))
+anova(rda(zoo_commu_hell[-c(1, 2)], zoo_commu_hell$day))
 ```
 
 There is a significant trend so we need to detrend the data :
 
 ```{r}
-zoo_week_detrend <- resid(lm(as.matrix(zoo_week[-1]) ~ ., data = zoo_week[1]))
+zoo_detrend <- resid(lm(
+  as.matrix(zoo_commu_hell[, -c(1, 2)]) ~ .,
+  data = zoo_commu_hell[1]
+))
 ```
 
 Test the full model for significance :
 
 ```{r}
-dbmem_rda_regular <- rda(zoo_week_detrend ~ ., zoo_dbmem_regular_corrected[1:330])
-anova(dbmem_rda_regular)
+dbmem_rda <- rda(
+  zoo_detrend ~ .,
+  zoo_dbmem[1:330]
+)
+
+anova(dbmem_rda)
 ```
 
 The full model is significant. Now we can forward-select the MEMs.
 
 ```{r}
-dbmem_rda_regular_intercept <- rda(
-  zoo_week_detrend ~ 1,
-  zoo_dbmem_regular_corrected[1:330]
+dbmem_rda_intercept <- rda(
+  zoo_detrend ~ 1,
+  zoo_dbmem[1:330]
 )
 ```
 
 ```{r}
-zoo_rsq_adj <- RsquareAdj(dbmem_rda_regular)$adj.r.squared
+dbmem_rsq_adj <- RsquareAdj(dbmem_rda)$adj.r.squared
 ```
 
 ```{r}
-zoo_dbmem_regular_fwd <- ordiR2step(
-  dbmem_rda_regular_intercept,
-  scope = formula(dbmem_rda_regular)
+zoo_dbmem_fwd <- ordiR2step(
+  dbmem_rda_intercept,
+  scope = formula(dbmem_rda)
 )
 ```
 
 # Results
 
+## RDA plot
+
 ```{r}
-rda_scores <- zoo_dbmem_regular_fwd$CCA$u[, 1:4] |>
+##| fig-cap: RDA of the Hellinger-transformed, daily-resolved zooplankton community. The explanatory variables are the forward-selected MEMs obtained after running a db-MEM on a regular daily sampling scheme and then removing the MEM values corresponding to unsampled days.
+
+plot_rda(zoo_dbmem_fwd, zoo_commu_hell, "month", month(zoo_commu_hell$date)) +
+  scale_color_manual(values = rev(cmocean("phase")(12)))
+```
+
+## First four RDA axes
+
+```{r}
+rda_scores <- zoo_dbmem_fwd$CCA$u[, 1:4] |>
   as.data.frame() |>
   mutate(
-    week = zoo_week$week, .before = everything()
+    date = zoo_commu_hell$date
   )
 
-mem_correlations <- zoo_dbmem_regular_fwd$CCA$biplot[, 1:4] |>
+mem_correlations <- zoo_dbmem_fwd$CCA$biplot[, 1:4] |>
   as.data.frame() |>
   rownames_to_column("MEM")
 
-variance <- round(summary(zoo_dbmem_regular_fwd)$cont$importance[2, ] * 100, 2)
-
-n_axes <- ncol(rda_scores[-1])
+variance <- round(summary(zoo_dbmem_fwd)$cont$importance[2, ] * 100, 2)
 ```
 
 ```{r}
 plot_mem_rda_axis <- function(axis) {
+  y_range <- max(rda_scores[[axis]]) - min(rda_scores[[axis]])
+
   high_corr_mems <- mem_correlations |>
     select(MEM, !!sym(axis)) |>
-    filter(abs(!!sym(axis)) > 0.2)
+    filter(abs(!!sym(axis)) > 0.2) |>
+    arrange(desc(abs(!!sym(axis))))
 
   ggplot() +
-    geom_line(data = rda_scores, aes(x = week, y = !!sym(axis))) +
+    geom_line(data = rda_scores, aes(x = date, y = !!sym(axis))) +
     annotate(
       "rect",
-      xmin = max(zoo_week$week) + 20,
-      xmax = max(zoo_week$week) + 300,
+      xmin = as.Date("2025-01-01"),
+      xmax = max(rda_scores$date) + days(1500),
       ymin = min(rda_scores[[axis]]),
       ymax = max(rda_scores[[axis]]),
       fill = "white"
     ) +
     annotate(
+      "segment",
+      x = as.Date("2025-01-01"),
+      xend = as.Date("2025-01-01"),
+      y = min(rda_scores[[axis]]),
+      yend = max(rda_scores[[axis]]),
+    ) +
+    annotate(
       "text",
-      x = max(rda_scores$week) + 50,
-      y = max(rda_scores[[axis]]) - 0.01,
-      label = paste(
+      x = max(rda_scores$date) + days(200),
+      y = max(rda_scores[[axis]]) - 0.05 * y_range,
+      label = paste0(
+        "MEM\ncorrelations\n",
         paste(
-          substr(high_corr_mems$MEM, 4, nchar(high_corr_mems$MEM)),
-          "(",
-          round(high_corr_mems[[axis]], 2),
-          ")"
-        ),
-        collapse = "\n"
+          paste0(
+            substr(high_corr_mems$MEM, 4, nchar(high_corr_mems$MEM)),
+            " (",
+            round(high_corr_mems[[axis]], 2),
+            ")"
+          ),
+          collapse = "\n"
+        )
       ),
       hjust = "left",
       vjust = "top"
     ) +
     annotate(
       "text",
-      x = max(rda_scores$week) + 50,
-      y = min(rda_scores$RDA1) + 0.01,
-      label = paste("Var :", variance[axis], "%"),
-      hjust = "left"
+      x = max(rda_scores$date) + days(200),
+      y = min(rda_scores[[axis]]) + 0.05 * y_range,
+      label = paste0("Variance :\n", variance[axis], " %"),
+      hjust = "left",
+      vjust = "bottom"
     ) +
-    scale_x_continuous(
-      limits = c(0, max(zoo_week$week) + 300),
+    scale_x_date(
+      limits = c(min(rda_scores$date), max(rda_scores$date) + days(1500)),
+      breaks = seq(as.Date("1998-01-01"), as.Date("2025-01-01"), "1 year"),
+      date_label = "%Y",
       expand = c(0, 0)
     ) +
     scale_y_continuous(expand = c(0, 0)) +
-    theme_bw()
+    labs(x = "Date", y = paste0(axis, "\nsites scores")) +
+    theme_bw() +
+    theme(
+      axis.text.x = element_text(angle = 80, vjust = 0.5),
+      panel.grid.minor.x = element_blank()
+    )
 }
 ```
 
 ```{r}
-plot_mem_rda_axis("RDA1")
-```
+#| fig-cap: Site scores of the first four RDA axes. MEMs with a correlation to the axis stronger than 0.2 are displayed next to each plot.
 
-```{r}
-plot_mem_rda_axis("RDA2")
+ggarrange(
+  plot_mem_rda_axis("RDA1"),
+  plot_mem_rda_axis("RDA2"),
+  plot_mem_rda_axis("RDA3"),
+  plot_mem_rda_axis("RDA4")
+)
 ```
 
 # Session info
