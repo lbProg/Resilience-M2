@@ -81,7 +81,7 @@ plot_rda <- function(
       y = paste0(
         ax_2,
         " (",
-        rda_data$var_perc[as.integer(substr(ax_1, 4, nchar(ax_1)))],
+        rda_data$var_perc[as.integer(substr(ax_2, 4, nchar(ax_2)))],
         "%)"
       ),
       color = time_str,
