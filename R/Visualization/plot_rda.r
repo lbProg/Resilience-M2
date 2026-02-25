@@ -63,13 +63,27 @@ plot_rda <- function(
     ) +
     geom_label_repel(
       data = rda_data$env_scores,
-      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = rownames(rda_data$env_scores)),
+      aes(
+        x = !!sym(ax_1),
+        y = !!sym(ax_2),
+        label = rownames(rda_data$env_scores)
+      ),
       color = "blue",
       size = label_size
     ) +
     labs(
-      x = paste0(ax_1, " (", rda_data$var_perc[1], "%)"),
-      y = paste0(ax_2, " (", rda_data$var_perc[2], "%)"),
+      x = paste0(
+        ax_1,
+        " (",
+        rda_data$var_perc[as.integer(substr(ax_1, 4, nchar(ax_1)))],
+        "%)"
+      ),
+      y = paste0(
+        ax_2,
+        " (",
+        rda_data$var_perc[as.integer(substr(ax_1, 4, nchar(ax_1)))],
+        "%)"
+      ),
       color = time_str,
       subtitle = paste0(
         "F = ",

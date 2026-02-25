@@ -37,8 +37,18 @@ plot_pca <- function(
       size = 3
     ) +
     labs(
-      x = paste0(ax_1, " (", pca_var[as.integer(substr(ax_1, 3, 3))], " %)"),
-      y = paste0(ax_2, " (", pca_var[as.integer(substr(ax_2, 3, 3))], " %)"),
+      x = paste0(
+        ax_1,
+        " (",
+        pca_var[as.integer(substr(ax_1, 3, nchar(ax_1)))],
+        " %)"
+      ),
+      y = paste0(
+        ax_2,
+        " (",
+        pca_var[as.integer(substr(ax_2, 3, nchar(ax_2)))],
+        " %)"
+      ),
       color = grouping_str
     ) +
     theme_classic()
