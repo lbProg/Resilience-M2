@@ -7,6 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
+fig-width: 14
+fig-height: 8
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -88,6 +90,10 @@ calendar <- data.frame(
 ```
 
 ```{r}
+#| fig-width: 16
+#| fig-height: 10
+#| fig-cap: Calendar of the zooplankton sampling
+
 calendar_palette <- c(
   "FALSE" = "gray90",
   "TRUE" = "#113289"
@@ -102,7 +108,7 @@ ggplot_calendar_heatmap(
 ) +
   scale_fill_manual(
     values = calendar_palette,
-    breaks = c("none", "phyto", "zoo", "phyto+zoo")
+    breaks = c("none", "zoo")
   ) +
   labs(x = "Month", y = "Day", fill = "Sampling") +
   theme_test()
@@ -126,23 +132,28 @@ zoo_daily_full <- seq(min(zoo_commu$date), max(zoo_commu$date), "1 day")
 ```
 
 ```{r}
-zoo_dbmem_full <- as.data.frame(dbmem(
+dbmem_full <- as.data.frame(dbmem(
   zoo_daily_full,
   thresh = 1,
   silent = FALSE
 ))
-```
 
-```{r}
-zoo_dbmem_full <- zoo_dbmem_full |>
+dbmem_full <- dbmem_full |>
   mutate(date = zoo_daily_full, .before = everything())
 ```
 
 Now we need to remove the rows of the MEMs that correspond to the unsampled days.
 
 ```{r}
-zoo_dbmem <- zoo_dbmem_full |>
-  filter(date %in% zoo_commu$date)
+zoo_dbmem <- dbmem_full |>
+  filter(date %in% zoo_commu$date) |>
+  select(-date)
+```
+
+Because of this, there are now MEMs that are collinear. We need to remove those before moving on.
+
+```{r}
+zoo_dbmem <- zoo_dbmem[, 1:330]
 ```
 
 Look for trend in the zooplankton data.
@@ -166,10 +177,7 @@ zoo_detrend <- resid(lm(
 Test the full model for significance :
 
 ```{r}
-dbmem_rda <- rda(
-  zoo_detrend ~ .,
-  zoo_dbmem[1:330]
-)
+dbmem_rda <- rda(zoo_detrend ~ ., zoo_dbmem)
 
 anova(dbmem_rda)
 ```
@@ -177,21 +185,17 @@ anova(dbmem_rda)
 The full model is significant. Now we can forward-select the MEMs.
 
 ```{r}
-dbmem_rda_intercept <- rda(
-  zoo_detrend ~ 1,
-  zoo_dbmem[1:330]
-)
-```
+#| output: false
 
-```{r}
-dbmem_rsq_adj <- RsquareAdj(dbmem_rda)$adj.r.squared
-```
+adj_r_sq <- RsquareAdj(dbmem_rda)$adj.r.squared
 
-```{r}
-zoo_dbmem_fwd <- ordiR2step(
-  dbmem_rda_intercept,
-  scope = formula(dbmem_rda)
+dbmem_fwd <- forward.sel(
+  zoo_detrend,
+  as.matrix(zoo_dbmem),
+  adjR2thresh = adj_r_sq
 )
+
+zoo_dbmem_fwd <- rda(zoo_detrend ~ ., zoo_dbmem[, c(sort(dbmem_fwd[, 2]))])
 ```
 
 # Results
@@ -199,7 +203,7 @@ zoo_dbmem_fwd <- ordiR2step(
 ## RDA plot
 
 ```{r}
-##| fig-cap: RDA of the Hellinger-transformed, daily-resolved zooplankton community. The explanatory variables are the forward-selected MEMs obtained after running a db-MEM on a regular daily sampling scheme and then removing the MEM values corresponding to unsampled days.
+#| fig-cap: RDA of the Hellinger-transformed, daily-resolved zooplankton community. The explanatory variables are the forward-selected MEMs obtained after running a db-MEM on a regular daily sampling scheme and then removing the MEM values corresponding to unsampled days.
 
 plot_rda(zoo_dbmem_fwd, zoo_commu_hell, "month", month(zoo_commu_hell$date)) +
   scale_color_manual(values = rev(cmocean("phase")(12)))
@@ -208,21 +212,19 @@ plot_rda(zoo_dbmem_fwd, zoo_commu_hell, "month", month(zoo_commu_hell$date)) +
 ## First four RDA axes
 
 ```{r}
-rda_scores <- zoo_dbmem_fwd$CCA$u[, 1:4] |>
-  as.data.frame() |>
-  mutate(
-    date = zoo_commu_hell$date
-  )
+plot_mem_rda_axis <- function(dbmem, commu, axis) {
+  rda_scores <- dbmem$CCA$u[, 1:4] |>
+    as.data.frame() |>
+    mutate(
+      date = commu$date
+    )
 
-mem_correlations <- zoo_dbmem_fwd$CCA$biplot[, 1:4] |>
-  as.data.frame() |>
-  rownames_to_column("MEM")
+  mem_correlations <- dbmem$CCA$biplot[, 1:4] |>
+    as.data.frame() |>
+    rownames_to_column("MEM")
 
-variance <- round(summary(zoo_dbmem_fwd)$cont$importance[2, ] * 100, 2)
-```
+  variance <- round(summary(dbmem)$cont$importance[2, ] * 100, 2)
 
-```{r}
-plot_mem_rda_axis <- function(axis) {
   y_range <- max(rda_scores[[axis]]) - min(rda_scores[[axis]])
 
   high_corr_mems <- mem_correlations |>
@@ -291,13 +293,15 @@ plot_mem_rda_axis <- function(axis) {
 ```
 
 ```{r}
+#| fig-width: 16
+#| fig-height: 10
 #| fig-cap: Site scores of the first four RDA axes. MEMs with a correlation to the axis stronger than 0.2 are displayed next to each plot.
 
 ggarrange(
-  plot_mem_rda_axis("RDA1"),
-  plot_mem_rda_axis("RDA2"),
-  plot_mem_rda_axis("RDA3"),
-  plot_mem_rda_axis("RDA4")
+  plot_mem_rda_axis(zoo_dbmem_fwd, zoo_commu, "RDA1"),
+  plot_mem_rda_axis(zoo_dbmem_fwd, zoo_commu, "RDA2"),
+  plot_mem_rda_axis(zoo_dbmem_fwd, zoo_commu, "RDA3"),
+  plot_mem_rda_axis(zoo_dbmem_fwd, zoo_commu, "RDA4")
 )
 ```
 
