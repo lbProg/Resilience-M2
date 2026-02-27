@@ -1,0 +1,294 @@
+---
+title: Time-constrained clustering of the plankton communities
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+fig-width: 16
+fig-height: 10
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(data.table)
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+library(here)
+library(lubridate)
+library(pastecs)
+library(pheatmap)
+library(rioja)
+library(tibble)
+library(tidyr)
+library(vegan)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter(),
+  lubridate::month(),
+  lubridate::year()
+)
+```
+
+## Functions
+
+```{r}
+#| output: false
+
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
+```
+
+## Data
+
+```{r}
+gravelines_zoo <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_zoo.csv"
+))
+```
+
+```{r}
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+```
+
+# De-seasonalization of the taxa time series
+
+```{r}
+commu <- gravelines_zoo |>
+  group_by(date = floor_date(date, "month"), taxo_id) |>
+  summarize(across(abundance, mean)) |>
+  ungroup() |>
+  make_community_table("taxo_id") |>
+  mutate(
+    tot_month = month(date) + (year(date) - min(year(date))) * 12,
+    .before = everything()
+  )
+```
+
+```{r}
+commu_regul <- regul(
+  commu$tot_month,
+  commu[-c(1, 2)],
+  n = max(commu$tot_month),
+  units = "months",
+  frequency = 1
+)
+```
+
+```{r}
+commu_regul_df <- data.frame(
+  tot_month = commu_regul$x
+) |>
+  cbind(pastecs::extract(commu_regul, series = colnames(commu[-c(1, 2)]))) |>
+  mutate(
+    date = as.Date("1998-01-01") + months(tot_month - 1),
+    .before = tot_month
+  )
+```
+
+```{r}
+commu_ma <- commu_regul_df |>
+  mutate(across(
+    -c(date, tot_month),
+    ~ decaverage(ts(.), order = 6)$series[, 1]
+  ))
+```
+
+```{r}
+zoo_ma_taxa <- commu_ma |>
+  pivot_longer(
+    -c(date, tot_month),
+    names_to = "taxo_id",
+    values_to = "abundance"
+  ) |>
+  left_join(
+    gravelines_zoo |>
+      group_by(taxo_id, lifecycle, superior_group, copepod) |>
+      summarize()
+  ) |>
+  make_community_table("superior_group")
+```
+
+```{r}
+zoo_ma_taxa |>
+  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(superior_group), scales = "free_y") +
+  theme_bw()
+```
+
+# PCA of the deseasonalized time series
+
+```{r}
+zoo_ma_taxa[-1] |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca("year", year(zoo_ma_taxa$date)) +
+  scale_color_viridis_d()
+```
+
+```{r}
+nmds <- metaMDS(zoo_ma_taxa[-1])
+```
+
+```{r}
+nmds_data <- nmds$points |>
+  as.data.frame() |>
+  mutate(date = zoo_ma_taxa$date)
+```
+
+```{r}
+ggplot(nmds_data, aes(x = MDS1, y = MDS2, color = as.factor(year(date)))) +
+  geom_point() +
+  theme_bw()
+```
+
+# Compute time-constrained clustering
+
+```{r}
+dist <- vegdist(zoo_ma_taxa[-1])
+```
+
+Hirearchical clustering using CONISS method :
+
+```{r}
+clustering <- chclust(dist)
+```
+
+```{r}
+plot(clustering, hang = -1)
+```
+
+```{r}
+bstick(clustering)
+```
+
+```{r}
+zoo_pca <- zoo_ma_taxa[-1] |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
+zoo_pca |>
+  plot_pca("clustering", as.character(cutree(clustering, 2))) +
+  scale_color_viridis_d()
+```
+
+```{r}
+zoo_pca$sites_scores |>
+  mutate(
+    date = zoo_ma_taxa$date,
+    cluster = as.character(cutree(clustering, 4))
+  ) |>
+  pivot_longer(
+    2:7,
+    names_to = "PC",
+    values_to = "value"
+  ) |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line(aes(color = cluster, group = 1)) +
+  facet_wrap(vars(PC)) +
+  theme_bw()
+```
+
+```{r}
+anova(rda(zoo_ma_taxa[-1], as.factor(cutree(clustering, 4))))
+```
+
+```{r}
+calendar <- data.frame(
+  date = seq(
+    as.Date(min(zoo_ma_taxa$date)),
+    as.Date(max(zoo_ma_taxa$date)),
+    "1 day"
+  )
+) |>
+  left_join(
+    data.frame(
+      date = zoo_ma_taxa$date,
+      cluster = as.character(cutree(clustering, 4))
+    ),
+    by = join_by("date")
+  ) |>
+  fill(cluster)
+```
+
+```{r}
+#| fig-cap: Calendar of the clusters
+
+ggplot_calendar_heatmap(
+  calendar,
+  'date',
+  'cluster',
+  monthBorderSize = 0.75,
+  n_cols = 3
+) +
+  labs(x = "Month", y = "Day", fill = "Cluster") +
+  theme_test()
+```
+
+```{r}
+zoo_ma_taxa |>
+  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
+  ggplot(aes(
+    x = date,
+    y = superior_group,
+    fill = abundance**(1 / 4),
+    color = abundance**(1 / 4)
+  )) +
+  geom_tile() +
+  scale_fill_viridis_c() +
+  scale_color_viridis_c() +
+  scale_x_date(expand = c(0, 0)) +
+  theme_bw()
+```
+
+```{r}
+zoo_ma_taxa |>
+  column_to_rownames(var = "date") |>
+  mutate(across(everything(), ~ .**(1 / 4))) |>
+t() |>
+  pheatmap(
+    cluster_rows = FALSE,
+    cluster_cols = clustering,
+    cutree_cols = 4,
+    show_colnames = FALSE
+  )
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
