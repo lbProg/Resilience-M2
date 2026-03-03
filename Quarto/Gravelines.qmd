@@ -155,7 +155,10 @@ calendar <- data.frame(date = seq(min(combined_ts), max(combined_ts), "days"))
 samplings <- data.frame(
   date = combined_ts
 ) |>
-  left_join(data.frame(date = unique(gravelines_phyto$date), phyto_sampled = TRUE)) |>
+  left_join(data.frame(
+    date = unique(gravelines_phyto$date),
+    phyto_sampled = TRUE
+  )) |>
   left_join(data.frame(date = unique(gravelines_zoo$date), zoo_sampled = TRUE))
 ```
 
@@ -758,6 +761,196 @@ ggplot() +
     )
   ) +
   theme_classic()
+```
+
+# Long-term variation for each month
+
+```{r}
+zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
+```
+
+```{r}
+pca <- zoo_commu[-1] |>
+  decostand('hellinger') |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
+pca_sites <- pca$sites_scores |>
+  select(-sites) |>
+  mutate(date = zoo_commu$date)
+```
+
+```{r}
+pca_sites |>
+  pivot_longer(-date, names_to = "PC", values_to = "value") |>
+  filter(PC %in% c("PC1", "PC2")) |>
+  ggplot(aes(x = year(date), y = value, color = PC)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(vars(month(date, label = TRUE, locale = "en_US"))) +
+  theme_bw()
+```
+
+## Clustering of years for each month
+
+```{r}
+zoo_commu_monthly <- gravelines_zoo |>
+  # filter(copepod == "cop") |>
+  make_community_table("superior_group") |>
+  group_by(month = floor_date(date, "month")) |>
+  summarize(across(-date, mean)) |>
+  right_join(data.frame(
+    month = seq(as.Date("1998-01-01"), as.Date("2024-12-01"), "1 month")
+  )) |>
+  arrange(month)
+```
+
+```{r}
+months <- zoo_commu_monthly |>
+  split(month(zoo_commu_monthly$month, label = TRUE, locale = "en_US")) |>
+  lapply(na.omit)
+```
+
+```{r}
+months_dists <- months |>
+  lapply(select, ... = -month) |>
+  lapply(decostand, method = "hellinger") |>
+  lapply(dist)
+```
+
+```{r}
+months_trees <- lapply(months_dists, chclust)
+```
+
+```{r}
+plot(months_trees[[2]], hang = -1)
+```
+
+```{r}
+months_clusters <- mapply(cutree, months_trees, k = 4)
+```
+
+```{r}
+months_clusters <- Map(
+  function(cluster, date) {
+    data.frame(date = date, cluster = cluster)
+  },
+  months_clusters,
+  lapply(months, "[[", 1)
+)
+```
+
+```{r}
+months_clusters_df <- months_clusters |>
+  lapply(mutate, date = year(date)) |>
+  lapply(
+    right_join,
+    y = data.frame(
+      date = seq(1998, 2024, 1)
+    )
+  ) |>
+  lapply(arrange, date) |>
+  lapply(select, -date)
+
+months_clusters_df <- do.call(cbind, months_clusters_df)
+colnames(months_clusters_df) <- names(months_clusters)
+```
+
+```{r}
+months_clusters_df |>
+  mutate(date = seq(1998, 2024, 1)) |>
+  pivot_longer(-date, names_to = "month", values_to = "cluster") |>
+  mutate(
+    cluster = as.character(cluster),
+    month = factor(month, levels = unique(month))
+  ) |>
+  ggplot(aes(x = date, y = month, fill = cluster)) +
+  geom_tile() +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_discrete(expand = c(0, 0)) +
+  scale_fill_viridis_d() +
+  theme_bw()
+```
+
+## Clustering of months each year
+
+```{r}
+years <- zoo_commu_monthly |>
+  split(year(zoo_commu_monthly$month)) |>
+  lapply(na.omit)
+```
+
+```{r}
+years_dists <- years |>
+  lapply(mutate, month = month(month, label = TRUE, locale = "en_US")) |>
+  lapply(column_to_rownames, "month") |>
+  lapply(decostand, method = "hellinger") |>
+  lapply(dist)
+```
+
+```{r}
+years_trees <- lapply(years_dists, chclust)
+```
+
+```{r}
+plot(years_trees[[1]], hang = -1)
+```
+
+```{r}
+years_clusters <- mapply(cutree, years_trees, k = 4)
+```
+
+```{r}
+years_clusters <- Map(
+  function(cluster, date) {
+    data.frame(date = date, cluster = cluster)
+  },
+  years_clusters,
+  lapply(years, "[[", 1)
+)
+```
+
+```{r}
+years_clusters_df <- years_clusters |>
+  lapply(mutate, date = month(date, label = TRUE, locale = "en_US")) |>
+  lapply(
+    right_join,
+    y = data.frame(
+      date = month(
+        seq(as.Date("1008-01-01"), as.Date("1008-12-01"), "1 month"),
+        label = TRUE,
+        locale = "en_US"
+      )
+    )
+  ) |>
+  lapply(arrange, date) |>
+  lapply(select, -date)
+
+years_clusters_df <- do.call(cbind, years_clusters_df)
+colnames(years_clusters_df) <- names(years_clusters)
+```
+
+```{r}
+years_clusters_df |>
+  mutate(
+    date = month(
+      seq(as.Date("1008-01-01"), as.Date("1008-12-01"), "1 month"),
+      label = TRUE,
+      locale = "en_US"
+    )
+  ) |>
+  pivot_longer(-date, names_to = "year", values_to = "cluster") |>
+  mutate(
+    cluster = as.character(cluster)
+  ) |>
+  ggplot(aes(x = year, y = date, fill = cluster)) +
+  geom_tile() +
+  scale_x_discrete(expand = c(0, 0)) +
+  scale_y_discrete(expand = c(0, 0)) +
+  scale_fill_viridis_d() +
+  theme_bw()
 ```
 
 # Session info
