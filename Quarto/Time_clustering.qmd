@@ -175,7 +175,7 @@ ggplot(nmds_data, aes(x = MDS1, y = MDS2, color = as.factor(year(date)))) +
 # Compute time-constrained clustering
 
 ```{r}
-dist <- vegdist(zoo_ma_taxa[-1])
+dist <- vegdist(zoo_ma_taxa[-1], method = "hellinger")
 ```
 
 Hirearchical clustering using CONISS method :
@@ -200,8 +200,10 @@ zoo_pca <- zoo_ma_taxa[-1] |>
 ```
 
 ```{r}
+#| fig-asp: 1
+
 zoo_pca |>
-  plot_pca("clustering", as.character(cutree(clustering, 2))) +
+  plot_pca("clustering", as.character(cutree(clustering, 4))) +
   scale_color_viridis_d()
 ```
 
@@ -218,6 +220,7 @@ zoo_pca$sites_scores |>
   ) |>
   ggplot(aes(x = date, y = value)) +
   geom_line(aes(color = cluster, group = 1)) +
+  scale_color_viridis_d() +
   facet_wrap(vars(PC)) +
   theme_bw()
 ```
@@ -259,13 +262,15 @@ ggplot_calendar_heatmap(
 ```
 
 ```{r}
+#| eval: false
+
 zoo_ma_taxa |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
   ggplot(aes(
     x = date,
     y = superior_group,
-    fill = abundance**(1 / 4),
-    color = abundance**(1 / 4)
+    fill = log10(abundance + 1),
+    color = log10(abundance + 1)
   )) +
   geom_tile() +
   scale_fill_viridis_c() +
@@ -277,13 +282,18 @@ zoo_ma_taxa |>
 ```{r}
 zoo_ma_taxa |>
   column_to_rownames(var = "date") |>
-  mutate(across(everything(), ~ .**(1 / 4))) |>
-t() |>
+  mutate(across(everything(), ~ log10(. + 1))) |>
+  t() |>
   pheatmap(
     cluster_rows = FALSE,
     cluster_cols = clustering,
     cutree_cols = 4,
-    show_colnames = FALSE
+    labels_col = ifelse(
+      month(zoo_ma_taxa$date) == 6,
+      year(zoo_ma_taxa$date),
+      ""
+    ),
+    angle_col = "315"
   )
 ```
 
