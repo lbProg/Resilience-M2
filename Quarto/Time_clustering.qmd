@@ -22,14 +22,16 @@ df-print: kable
 
 ```{r}
 library(conflicted)
+library(cowplot)
 library(data.table)
 library(dplyr)
+library(ggdendro)
+library(ggh4x)
 library(ggplot2)
-library(ggrepel)
 library(here)
 library(lubridate)
 library(pastecs)
-library(pheatmap)
+library(RColorBrewer)
 library(rioja)
 library(tibble)
 library(tidyr)
@@ -137,7 +139,20 @@ zoo_ma_taxa <- commu_ma |>
 ```
 
 ```{r}
+centropages_plot <- gravelines_zoo |>
+  make_community_table("superior_group") |>
+  select(date, Centropages) |>
+  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = sqrt(abundance))) +
+  geom_line() +
+  facet_wrap(vars(superior_group), scales = "free_y") +
+  theme_bw() +
+  theme_timeseries()
+```
+
+```{r}
 zoo_ma_taxa |>
+  # select(date, Euterpina) |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
   ggplot(aes(x = date, y = abundance)) +
   geom_line() +
@@ -145,156 +160,184 @@ zoo_ma_taxa |>
   theme_bw()
 ```
 
-# PCA of the deseasonalized time series
-
-```{r}
-zoo_ma_taxa[-1] |>
-  decostand("hellinger") |>
-  rda() |>
-  extract_pca_data() |>
-  plot_pca("year", year(zoo_ma_taxa$date)) +
-  scale_color_viridis_d()
-```
-
-```{r}
-nmds <- metaMDS(zoo_ma_taxa[-1])
-```
-
-```{r}
-nmds_data <- nmds$points |>
-  as.data.frame() |>
-  mutate(date = zoo_ma_taxa$date)
-```
-
-```{r}
-ggplot(nmds_data, aes(x = MDS1, y = MDS2, color = as.factor(year(date)))) +
-  geom_point() +
-  theme_bw()
-```
-
 # Compute time-constrained clustering
 
 ```{r}
-dist <- vegdist(zoo_ma_taxa[-1], method = "hellinger")
+plot_clustering_heatmap <- function(
+  community,
+  n_clusters = 4,
+  method = "hellinger",
+  show_dates = TRUE
+) {
+  clustering <- chclust(vegdist(community[-1], method = method))
+
+  palette <- rev(brewer.pal(
+    n = 7,
+    name = "RdYlBu"
+  ))
+
+  community[-1] |>
+    decostand("hellinger") |>
+    mutate(date = community$date, cluster = cutree(clustering, n_clusters)) |>
+    pivot_longer(-c(date, cluster), names_to = "group", values_to = "value") |>
+    mutate(value = sqrt(value)) |>
+    ggplot(aes(x = date, y = group, fill = value, color = value)) +
+    geom_tile() +
+    scale_x_date(date_breaks = "1 year", date_label = "%Y", expand = c(0, 0)) +
+    scale_y_discrete(expand = c(0, 0), limits = rev) +
+    scale_fill_gradientn(
+      colours = palette,
+      values = seq(0, 1, length.out = 7)
+    ) +
+    scale_color_gradientn(
+      colours = palette,
+      values = seq(0, 1, length.out = 7)
+    ) +
+    facet_manual(
+      design = paste0(letters[1:n_clusters], collapse = ""),
+      vars(cluster),
+      scales = "free_x",
+      widths = rle(cutree(clustering, n_clusters))$lengths
+    ) +
+    theme_bw() +
+    theme(
+      strip.text.x = element_blank(),
+      axis.title.x = element_blank(),
+      axis.text.x = element_text(angle = 70, hjust = 1),
+      axis.title.y = element_blank(),
+      panel.spacing = unit(0, "cm"),
+      plot.margin = unit(c(0, 0, 0.5, 0.2), 'cm')
+    ) +
+    {
+      if (!show_dates) {
+        theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
+      }
+    }
+}
 ```
 
-Hirearchical clustering using CONISS method :
-
 ```{r}
-clustering <- chclust(dist)
+plot_dendrogram <- function(community) {
+  clustering <- chclust(vegdist(community[-1], method = "hellinger"))
+  hcdata <- dendro_data(clustering, type = "rectangle")
+  ggplot() +
+    geom_segment(
+      data = segment(hcdata),
+      aes(x = x, y = y, xend = xend, yend = yend)
+    ) +
+    scale_x_continuous(expand = c(0.001, 0)) +
+    scale_y_continuous(expand = c(0, 0)) +
+    theme_nothing() +
+    theme(
+      axis.title = element_blank(),
+      axis.text = element_blank(),
+      axis.ticks = element_blank(),
+      plot.margin = unit(c(0.5, 0, 0, 0), 'cm')
+    )
+}
 ```
 
-```{r}
-plot(clustering, hang = -1)
-```
+## Copepods
 
 ```{r}
-bstick(clustering)
-```
-
-```{r}
-zoo_pca <- zoo_ma_taxa[-1] |>
-  decostand("hellinger") |>
-  rda() |>
-  extract_pca_data()
-```
-
-```{r}
-#| fig-asp: 1
-
-zoo_pca |>
-  plot_pca("clustering", as.character(cutree(clustering, 4))) +
-  scale_color_viridis_d()
-```
-
-```{r}
-zoo_pca$sites_scores |>
-  mutate(
-    date = zoo_ma_taxa$date,
-    cluster = as.character(cutree(clustering, 4))
-  ) |>
-  pivot_longer(
-    2:7,
-    names_to = "PC",
-    values_to = "value"
-  ) |>
-  ggplot(aes(x = date, y = value)) +
-  geom_line(aes(color = cluster, group = 1)) +
-  scale_color_viridis_d() +
-  facet_wrap(vars(PC)) +
-  theme_bw()
-```
-
-```{r}
-anova(rda(zoo_ma_taxa[-1], as.factor(cutree(clustering, 4))))
-```
-
-```{r}
-calendar <- data.frame(
-  date = seq(
-    as.Date(min(zoo_ma_taxa$date)),
-    as.Date(max(zoo_ma_taxa$date)),
-    "1 day"
+copepod_commu <- zoo_ma_taxa |>
+  select(
+    date,
+    any_of(unique(
+      subset(gravelines_zoo, copepod == "cop")$superior_group
+    ))
   )
-) |>
-  left_join(
-    data.frame(
-      date = zoo_ma_taxa$date,
-      cluster = as.character(cutree(clustering, 4))
-    ),
-    by = join_by("date")
-  ) |>
-  fill(cluster)
+
+cop_heatmap <- plot_clustering_heatmap(copepod_commu)
+cop_dendr <- plot_dendrogram(copepod_commu)
 ```
 
 ```{r}
-#| fig-cap: Calendar of the clusters
-
-ggplot_calendar_heatmap(
-  calendar,
-  'date',
-  'cluster',
-  monthBorderSize = 0.75,
-  n_cols = 3
-) +
-  labs(x = "Month", y = "Day", fill = "Cluster") +
-  theme_test()
+plot_grid(
+  cop_dendr,
+  cop_heatmap,
+  rel_heights = c(0.2, 1),
+  ncol = 1,
+  align = "v",
+  axis = "lr"
+)
 ```
 
-```{r}
-#| eval: false
-
-zoo_ma_taxa |>
-  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
-  ggplot(aes(
-    x = date,
-    y = superior_group,
-    fill = log10(abundance + 1),
-    color = log10(abundance + 1)
-  )) +
-  geom_tile() +
-  scale_fill_viridis_c() +
-  scale_color_viridis_c() +
-  scale_x_date(expand = c(0, 0)) +
-  theme_bw()
-```
+## Non-copepod holoplankton
 
 ```{r}
-zoo_ma_taxa |>
-  column_to_rownames(var = "date") |>
-  mutate(across(everything(), ~ log10(. + 1))) |>
-  t() |>
-  pheatmap(
-    cluster_rows = FALSE,
-    cluster_cols = clustering,
-    cutree_cols = 4,
-    labels_col = ifelse(
-      month(zoo_ma_taxa$date) == 6,
-      year(zoo_ma_taxa$date),
-      ""
-    ),
-    angle_col = "315"
+holoplankton_commu <- zoo_ma_taxa |>
+  select(
+    date,
+    any_of(unique(
+      subset(
+        gravelines_zoo,
+        copepod == "non-cop" & lifecycle == "Holoplanktonic"
+      )$superior_group
+    ))
   )
+
+holo_heatmap <- plot_clustering_heatmap(holoplankton_commu)
+holo_dendr <- plot_dendrogram(holoplankton_commu)
+```
+
+```{r}
+plot_grid(
+  holo_dendr,
+  holo_heatmap,
+  rel_heights = c(0.2, 1),
+  ncol = 1,
+  align = "v",
+  axis = "lr"
+)
+```
+
+## Non-copepod meroplankton
+
+```{r}
+meroplankton_commu <- zoo_ma_taxa |>
+  select(
+    date,
+    any_of(unique(
+      subset(
+        gravelines_zoo,
+        copepod == "non-cop" & lifecycle == "Meroplanktonic"
+      )$superior_group
+    ))
+  )
+
+mero_heatmap <- plot_clustering_heatmap(meroplankton_commu)
+mero_dendr <- plot_dendrogram(meroplankton_commu)
+```
+
+```{r}
+plot_grid(
+  mero_dendr,
+  mero_heatmap,
+  rel_heights = c(0.2, 1),
+  ncol = 1,
+  align = "v",
+  axis = "lr"
+)
+```
+
+## Everything together
+
+```{r}
+#| fig-title: Heatmap showing the evolution of the Hellinger-transformed zooplankton abundances for the copepod, holoplanktonic and meroplanktonic compartments. These values were square-root transformed on the plot for better legibility. Vertical separation lines show the separation between cluesters obtained by performing time-constrained clustering on the Hellinger-transformed abundances with the CONISS method for each zooplankton compartment.
+
+plot_grid(
+  cop_dendr,
+  cop_heatmap,
+  holo_dendr,
+  holo_heatmap,
+  mero_dendr,
+  mero_heatmap,
+  rel_heights = rep(c(0.2, 1), 3),
+  ncol = 1,
+  align = "v",
+  axis = "lr"
+)
 ```
 
 # Session info
