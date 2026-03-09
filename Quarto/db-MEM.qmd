@@ -201,29 +201,32 @@ zoo_dbmem_fwd <- rda(zoo_detrend ~ ., zoo_dbmem[, c(sort(dbmem_fwd[, 2]))])
 Scalogram :
 
 ```{r}
-test <- anova(dbmem_rda, by = "terms")
-```
-
-```{r}
-scalogram_data <- test |>
-  na.omit() |>
+mem_lambdas <- data.frame(MEM = colnames(zoo_dbmem)) |>
   mutate(
-    R2 = Variance / sum(Variance),
-    p = `Pr(>F)` < 0.05
-  ) |>
-  rownames_to_column(var = "MEM")
+    MEM_number = as.numeric(substring(MEM, 4)),
+    lambda = 2 * (length(zoo_daily_full) + 1) / (MEM_number + 1)
+  )
 ```
 
 ```{r}
-ggplot(
-  scalogram_data,
-  aes(x = as.integer(substring(MEM, 4)), y = R2)
-) +
+#| fig-cap: Scalogram of the first 330 MEM variables. Forward-selected MEMs are shown in yellow.
+
+dbmem_fwd |>
+  select(variables, order, R2, pvalue) |>
+  right_join(data.frame(order = seq(1, ncol(zoo_dbmem)))) |>
+  left_join(mem_lambdas, by = join_by(order == MEM_number)) |>
+  replace_na(list(R2 = 0, pvalue = 1)) |>
+  mutate(signif = pvalue <= 0.05) |>
+  ggplot(aes(x = lambda, y = R2)) +
   geom_line() +
-  geom_point(aes(color = p)) +
-  scale_x_continuous(breaks = seq(0, 330, 10)) +
+  geom_point(aes(color = signif)) +
+  scale_x_log10(
+    breaks = rep(c(1, 2, 5), 4) * 10^(1:4),
+    minor_breaks = rep(1:9, 4) * (10^rep(1:4, each = 9))
+  ) +
+  annotation_logticks() +
   scale_color_viridis_d() +
-  labs(x = "MEM", y = "R²", color = "p < 0.05") +
+  labs(x = "MEM wavelength (days)", y = "R²", color = "p < 0.05") +
   theme_bw()
 ```
 
