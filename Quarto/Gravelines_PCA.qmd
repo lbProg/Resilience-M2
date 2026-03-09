@@ -56,6 +56,8 @@ sapply(list.files(here("R/Computation/"), full.names = TRUE), source)
 
 ## Data
 
+### Zooplankton
+
 ```{r}
 gravelines_zoo <- read.csv(here(
   "Data/Processed/Gravelines/gravelines_zoo.csv"
@@ -73,6 +75,27 @@ gravelines_zoo <- gravelines_zoo |>
   clean_gravelines_data() |>
   join_group_data(zoo_groups_traits) |>
   filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+```
+
+### Phytoplankton
+
+```{r}
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
+```
+
+```{r}
+phyto_groups <- read.csv(here(
+  "Data/Processed/Gravelines/phyto_groups.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_phyto <- gravelines_phyto |>
+  clean_gravelines_data() |>
+  join_group_data(phyto_groups) |>
+  filter_gravelines_data(max_zeros_percent = 95)
 ```
 
 # Zooplankton
@@ -104,6 +127,37 @@ plot_pca(
 #| fig-cap: First 6 PCA axes of the Hellinger-transformed phytoplankton community without commercial samples
 
 plot_pca_axes(zoo_pca, zoo_commu, n = 6, expl_var = TRUE)
+```
+
+# Phytoplankton
+
+```{r}
+phyto_commu <- make_community_table(gravelines_phyto, "superior_group")
+```
+
+```{r}
+phyto_pca <- phyto_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community
+
+plot_pca(
+  phyto_pca,
+  "Month",
+  lubridate::month(phyto_commu$date, label = TRUE, locale = "en_US")
+) +
+  scale_color_manual(values = rev(cmocean("phase")(12)))
+```
+
+```{r}
+#| fig-cap: First 6 PCA axes of the Hellinger-transformed phytoplankton community without commercial samples
+
+plot_pca_axes(phyto_pca, phyto_commu, n = 6, expl_var = TRUE)
 ```
 
 # Session info
