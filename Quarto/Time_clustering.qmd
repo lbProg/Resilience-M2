@@ -25,10 +25,13 @@ library(conflicted)
 library(cowplot)
 library(data.table)
 library(dplyr)
+library(fastDummies)
 library(ggdendro)
 library(ggh4x)
 library(ggplot2)
+library(ggrepel)
 library(here)
+library(hues)
 library(lubridate)
 library(pastecs)
 library(RColorBrewer)
@@ -39,12 +42,17 @@ library(vegan)
 ```
 
 ```{r}
+set.seed(1)
+```
+
+```{r}
 conflicted::conflict_scout()
 ```
 
 ```{r}
 conflicted::conflicts_prefer(
   dplyr::filter(),
+  lubridate::week(),
   lubridate::month(),
   lubridate::year()
 )
@@ -60,6 +68,8 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 ```
 
 ## Data
+
+### Zooplankton
 
 ```{r}
 gravelines_zoo <- read.csv(here(
@@ -78,6 +88,27 @@ gravelines_zoo <- gravelines_zoo |>
   clean_gravelines_data() |>
   join_group_data(zoo_groups_traits) |>
   filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+```
+
+### Phytoplankton
+
+```{r}
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
+```
+
+```{r}
+phyto_groups <- read.csv(here(
+  "Data/Processed/Gravelines/phyto_groups.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_phyto <- gravelines_phyto |>
+  clean_gravelines_data() |>
+  join_group_data(phyto_groups) |>
+  filter_gravelines_data(max_zeros_percent = 95)
 ```
 
 # De-seasonalization of the taxa time series
@@ -338,6 +369,150 @@ plot_grid(
   align = "v",
   axis = "lr"
 )
+```
+
+## All compartments at once
+
+```{r}
+zoo_heatmap <- plot_clustering_heatmap(zoo_ma_taxa)
+zoo_dendr <- plot_dendrogram(zoo_ma_taxa)
+```
+
+```{r}
+plot_grid(
+  zoo_dendr,
+  zoo_heatmap,
+  rel_heights = c(0.2, 1),
+  ncol = 1,
+  align = "v",
+  axis = "lr"
+)
+```
+
+### RDA by cluster
+
+```{r}
+clustering <- chclust(vegdist(zoo_ma_taxa[-1], method = "hellinger"))
+
+zoo_ma_clusters <- zoo_ma_taxa |>
+  mutate(cluster = cutree(clustering, 4), .before = everything())
+# clusters <- dummy_cols(cutree(clustering, 4))[-1]
+```
+
+```{r}
+phyto_commu <- make_community_table(gravelines_phyto, "superior_group")
+```
+
+```{r}
+phyto_monthly <- gravelines_phyto |>
+  group_by(date = floor_date(date, "month"), taxo_id) |>
+  summarize(across(abundance, mean)) |>
+  ungroup() |>
+  make_community_table("taxo_id") |>
+  mutate(
+    tot_month = month(date) + (year(date) - min(year(date))) * 12,
+    .before = everything()
+  )
+```
+
+```{r}
+phyto_regul <- regul(
+  phyto_monthly$tot_month,
+  phyto_monthly[-c(1, 2)],
+  n = max(phyto_monthly$tot_month),
+  units = "weeks",
+  frequency = 1
+)
+```
+
+```{r}
+phyto_ma <- data.frame(
+  tot_month = phyto_regul$x
+) |>
+  cbind(pastecs::extract(phyto_regul, series = colnames(phyto_monthly[-c(1, 2)]))) |>
+  mutate(
+    date = as.Date("1998-01-01") + months(tot_month - 1),
+    .before = tot_month,
+    across(
+      -c(date, tot_month),
+      ~ decaverage(ts(.), order = 12)$series[, 1]
+    )
+  ) |>
+  pivot_longer(
+    -c(date, tot_month),
+    names_to = "taxo_id",
+    values_to = "abundance"
+  ) |>
+  left_join(
+    gravelines_phyto |>
+      group_by(taxo_id, superior_group) |>
+      summarize()
+  ) |>
+  make_community_table("superior_group")
+```
+
+```{r}
+phyto_ma_clusters <- phyto_ma |>
+  mutate(cluster = cutree(clustering, 4), .before = everything())
+```
+
+```{r}
+rda_for_clusters <- function(clusters) {
+  cluster_rdas <- list()
+
+  for (i in clusters) {
+    cluster_rdas[[i]] <- rda(
+      zoo_ma_clusters |>
+        filter(cluster == i) |>
+        select(-c(date, cluster)) ~ .,
+      phyto_ma_clusters |>
+        filter(cluster == i) |>
+        select(-c(date, cluster))
+    )
+  }
+
+  cluster_rdas
+}
+
+cluster_rdas <- rda_for_clusters(unique(zoo_ma_clusters$cluster))
+```
+
+```{r}
+cluster_rdas <- lapply(cluster_rdas, anova, by = "terms")
+```
+
+```{r}
+cluster_rdas_df <- bind_rows(cluster_rdas, .id = "cluster") |>
+  rownames_to_column("phyto_group") |>
+  mutate(phyto_group = sub("\\.{3}\\d+", "", phyto_group)) |>
+  group_by(cluster) |>
+  mutate(R2 = Variance / sum(Variance))
+```
+
+```{r}
+ggplot(cluster_rdas_df, aes(x = cluster, y = R2, fill = phyto_group)) +
+  geom_bar(stat = "identity") +
+  scale_fill_manual(
+    values = iwanthue(length(unique(cluster_rdas_df$phyto_group)))
+  ) +
+  theme_bw()
+```
+
+```{r}
+phyto_pca <- phyto_ma[-1] |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
+phyto_pca |>
+  plot_pca("Year", year(phyto_ma$date)) +
+  scale_color_viridis_d()
+```
+
+```{r}
+phyto_pca |> plot_pca_axes(phyto_ma, 6, expl_var = TRUE)
 ```
 
 # Session info
