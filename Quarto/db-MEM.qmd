@@ -198,6 +198,35 @@ dbmem_fwd <- forward.sel(
 zoo_dbmem_fwd <- rda(zoo_detrend ~ ., zoo_dbmem[, c(sort(dbmem_fwd[, 2]))])
 ```
 
+Scalogram :
+
+```{r}
+test <- anova(dbmem_rda, by = "terms")
+```
+
+```{r}
+scalogram_data <- test |>
+  na.omit() |>
+  mutate(
+    R2 = Variance / sum(Variance),
+    p = `Pr(>F)` < 0.05
+  ) |>
+  rownames_to_column(var = "MEM")
+```
+
+```{r}
+ggplot(
+  scalogram_data,
+  aes(x = as.integer(substring(MEM, 4)), y = R2)
+) +
+  geom_line() +
+  geom_point(aes(color = p)) +
+  scale_x_continuous(breaks = seq(0, 330, 10)) +
+  scale_color_viridis_d() +
+  labs(x = "MEM", y = "R²", color = "p < 0.05") +
+  theme_bw()
+```
+
 # Results
 
 ## RDA plot
