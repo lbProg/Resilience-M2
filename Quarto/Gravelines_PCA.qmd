@@ -22,6 +22,7 @@ df-print: kable
 
 ```{r}
 library(adespatial)
+library(cmocean)
 library(conflicted)
 library(dplyr)
 library(ggplot2)
@@ -53,545 +54,56 @@ sapply(list.files(here("R/Visualization/"), full.names = TRUE), source)
 sapply(list.files(here("R/Computation/"), full.names = TRUE), source)
 ```
 
-```{r}
-compute_diversity_metrics <- function(data) {
-  data <- data |>
-    select(-date)
-
-  data |>
-    mutate(
-      H = diversity(data),
-      S = specnumber(data),
-      J = H / log(S)
-    )
-}
-```
-
-```{r}
-plot_relationship <- function(x, y, x_name, y_name) {
-  data.frame(x, y, check.names = FALSE) |>
-    ggplot(aes(x = x, y = y)) +
-    geom_point() +
-    labs(x = x_name, y = y_name) +
-    theme_bw()
-}
-```
-
 ## Data
 
 ```{r}
-gravelines_phyto <- read.csv(here(
-  "Data/Processed/Gravelines/gravelines_phyto.csv"
-))
 gravelines_zoo <- read.csv(here(
   "Data/Processed/Gravelines/gravelines_zoo.csv"
 ))
-wimereux_env <- read.csv(here("Data/Processed/Wimereux/wimereux_env.csv"))
 ```
 
 ```{r}
-gravelines_phyto <- clean_gravelines_data(gravelines_phyto)
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo)
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
 ```
 
 ```{r}
-wimereux_env <- wimereux_env |>
-  mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
-  select(-quality) |>
-  filter(site == "Point C" & depth == "S") |>
-  pivot_wider(names_from = parameter, values_from = value)
-```
-
-```{r}
-best_taxo <- data.frame(
-  id = unique(c(gravelines_phyto$taxo_id, gravelines_zoo$taxo_id))
-) |>
-  left_join(
-    rbind(gravelines_phyto, gravelines_zoo),
-    by = join_by(id == taxo_id),
-    multiple = "first"
-  )
-```
-
-```{r}
-best_taxo <- best_taxo |>
-  rowwise() |>
-  mutate(best_taxo = {
-    vals <- c_across(Kingdom:Species)
-    non_na_vals <- vals[!is.na(vals)]
-    if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
-  }) |>
-  ungroup() |>
-  select(id, best_taxo)
-```
-
-# Phytoplankton
-
-```{r}
-phyto_commu <- make_community_table(gravelines_phyto, "taxo_id")
-```
-
-```{r}
-phyto_pca <- phyto_commu |>
-  select(-date) |>
-  decostand("hellinger") |>
-  rda()
-```
-
-```{r}
-#| fig-cap: PCA of the Hellinger-transformed phytoplankton community
-
-plot_pca(
-  phyto_pca,
-  phyto_commu,
-  "Month",
-  lubridate::month,
-  label = TRUE,
-  locale = "en_US"
-)
-```
-
-```{r}
-#| fig-cap: First 12 PCA axes of the Hellinger-transformed phytoplankton community
-
-plot_pca_axes(phyto_pca, phyto_commu, n = 12, expl_var = TRUE)
-```
-
-## Relationships with diversity
-
-```{r}
-PC_div <- extract_pca_data(phyto_pca)$sites_scores |>
-  mutate(
-    date = phyto_commu$date,
-    richness = compute_diversity_metrics(phyto_commu)$S,
-    diversity = compute_diversity_metrics(phyto_commu)$J,
-    equitability = compute_diversity_metrics(phyto_commu)$H
-  )
-```
-
-```{r}
-#| fig-cap: Relationships between the first 12 axes of the PCA and taxonomic richness for the Hellinger-transformed phytoplankton community
-
-PC_div |>
-  pivot_longer(PC1:PC12, names_to = "PC", values_to = "value") |>
-  ggplot(aes(x = value, y = richness, color = as.factor(year(date)))) +
-  geom_point() +
-  geom_jitter(width = 0.01, height = 0.5) +
-  scale_color_viridis_d() +
-  facet_wrap(~factor(PC, levels = paste0("PC", 1:12))) +
-  labs(x = "Value", y = "Taxonomic richness", color = "Year") +
-  theme_timeseries() +
-  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
-```
-
-```{r}
-#| fig-cap: Evolution of the taxonomic richness (all taxonomic levels combined) of the phytoplankton community
-
-compute_diversity_metrics(phyto_commu) |>
-  mutate(date = phyto_commu$date) |>
-  ggplot(aes(x = date, y = S)) +
-  geom_line() +
-  theme_timeseries()
-```
-
-## Remove first two axes
-
-```{r}
-#| fig-cap: "PCA of the Hellinger-transformed phytoplankton community data obtained by inverting the whole-community PCA without its two first axes (PC1 : bloom/non-bloom and PC2 : seasonality)"
-
-invert_pca(
-  phyto_pca,
-  phyto_commu[-1],
-  comps = 3:length(phyto_pca$CA$eig)
-) |>
-  decostand("hellinger") |>
-  rda() |>
-  plot_pca(phyto_commu, "Year", lubridate::year) +
-  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
-```
-
-We can make an RDA with this new community table.
-
-```{r}
-rda_missing_data <- function(community, env) {
-  rda_data <- env |>
-    inner_join(community) |>
-    ungroup()
-
-  community_dates <- rda_data |>
-    select(-colnames(env))
-
-  community <- community_dates |>
-    select(-date)
-
-  env <- rda_data |>
-    select(colnames(env), -c(year, month))
-
-  sel_env <- forward.sel(community, env)
-
-  list(
-    rda(
-      as.formula(paste0(
-        "community ~ ",
-        paste(sel_env$variables, collapse = "+")
-      )),
-      env
-    ),
-    community_dates
-  )
-}
-```
-
-```{r}
-phyto_pca_reduced <- invert_pca(
-  phyto_pca,
-  phyto_commu[-1],
-  comps = 3:length(phyto_pca$CA$eig)
-) |>
-  decostand("hellinger") |>
-  mutate(date = phyto_commu$date) |>
-  group_by(year = year(date), month = month(date)) |>
-  summarize_all(mean)
-```
-
-```{r}
-wimereux_env_rda <- wimereux_env |>
-  select(-c(depth, site, PHEO, CN, DC13, DN15)) |>
-  group_by(year = year(date), month = month(date)) |>
-  select(-date) |>
-  summarize_all(mean, na.rm = TRUE) |>
-  na.omit()
-```
-
-```{r}
-phyto_rda <- rda_missing_data(phyto_pca_reduced, wimereux_env_rda)
-```
-
-```{r}
-#| fig-cap: "RDA of the monthly-meaned Hellinger-transformed phytoplankton community data obtained by inverting the whole-community PCA without its two first axes (PC1 : bloom/non-bloom and PC2 : seasonality), explained by the monthly-meaned environmental data from the Wimereux SOMLIT momnitoring program."
-
-plot_rda(
-  phyto_rda[[1]],
-  phyto_rda[[2]],
-  "Year",
-  lubridate::year,
-  min_goodness = 0.1,
-  label_size = 3
-) +
-  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
 ```
 
 # Zooplankton
 
 ```{r}
-gravelines_zoo_filtered <- gravelines_zoo |>
-  group_by(date) |>
-  filter(!(all(Genus %in% c("Crangon", "Solea", "Sprattus")))) |>
-  ungroup()
-```
-
-```{r}
-zoo_commu <- make_community_table(gravelines_zoo_filtered, "taxo_id")
+zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
 ```
 
 ```{r}
 zoo_pca <- zoo_commu |>
   select(-date) |>
   decostand("hellinger") |>
-  rda()
-```
-
-```{r}
-#| fig-cap: PCA of the Hellinger-transformed zooplankton community without commercial samples
-
-plot_pca(zoo_pca, zoo_commu, "Month", lubridate::month, label = TRUE)
-```
-
-```{r}
-#| fig-cap: First 12 PCA axes of the Hellinger-transformed phytoplankton community without commercial samples
-
-plot_pca_axes(zoo_pca, zoo_commu, n = 12, expl_var = FALSE)
-```
-
-## Relationships with diversity
-
-```{r}
-PC_div <- extract_pca_data(zoo_pca)$sites_scores |>
-  mutate(
-    date = zoo_commu$date,
-    richness = compute_diversity_metrics(zoo_commu)$S,
-    diversity = compute_diversity_metrics(zoo_commu)$J,
-    equitability = compute_diversity_metrics(zoo_commu)$H
-  )
-```
-
-```{r}
-#| fig-cap: "Relationships between the first 12 axes of the PCA and taxonomic richness for the Hellinger-transformed zooplankton community without commercial samples"
-
-PC_div |>
-  pivot_longer(PC1:PC12, names_to = "PC", values_to = "value") |>
-  ggplot(aes(x = value, y = richness, color = as.factor(year(date)))) +
-  geom_point() +
-  geom_jitter(width = 0.01, height = 0.5) +
-  scale_color_viridis_d() +
-  facet_wrap(~ factor(PC, levels = paste0("PC", 1:12))) +
-  labs(x = "Value", y = "Taxonomic richness", color = "Year") +
-  theme_bw() +
-  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
-```
-
-```{r}
-#| fig-cap: "Evolution of the taxonomic richness (all taxonomic levels combined) of the zooplankton community after removing the commercial samples"
-
-compute_diversity_metrics(zoo_commu) |>
-  mutate(date = zoo_commu$date) |>
-  ggplot(aes(x = date, y = S)) +
-  geom_line() +
-  theme_timeseries()
-```
-
-## Remove first axis
-
-```{r}
-#| fig-cap: "PCA of the Hellinger-transformed zooplankton community data obtained by inverting the whole-community PCA (without commercial samples) without its first axis (seasonality)"
-
-invert_pca(
-  zoo_pca,
-  zoo_commu[-1],
-  comps = 2:length(zoo_pca$CA$eig)
-) |>
-  decostand("hellinger") |>
   rda() |>
-  plot_pca(zoo_commu, "Year", lubridate::year) +
-  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
+  extract_pca_data()
 ```
 
-
 ```{r}
-zoo_pca_reduced <- invert_pca(
+#| fig-cap: PCA of the Hellinger-transformed zooplankton community
+
+plot_pca(
   zoo_pca,
-  zoo_commu[-1],
-  comps = 2:length(zoo_pca$CA$eig)
-) |>
-  mutate(date = zoo_commu$date, .before = everything())
-```
-
-```{r}
-zoo_pca_reduced_hellinger <- zoo_pca_reduced |>
-  select(-date) |>
-  decostand("hellinger") |>
-  mutate(date = zoo_commu$date, .before = everything())
-```
-
-```{r}
-zoo_rda <- zoo_pca_reduced_hellinger |>
-  group_by(year = year(date), month = month(date)) |>
-  summarize_all(mean) |>
-  ungroup() |>
-  rda_missing_data(wimereux_env_rda)
-```
-
-```{r}
-#| fig-cap: "RDA of the monthly-meaned Hellinger-transformed zooplankton community data obtained by inverting the whole-community PCA (without commercial samples) without its first axis (seasonality), explained by the monthly-meaned environmental data from the Wimereux SOMLIT momnitoring program"
-
-plot_rda(
-  zoo_rda[[1]],
-  zoo_rda[[2]],
-  "Year",
-  lubridate::year,
-  min_goodness = 0.1
+  "Month",
+  lubridate::month(zoo_commu$date, label = TRUE, locale = "en_US")
 ) +
-  guides(color = guide_legend(keyheight = unit(0.4, "cm"), ncol = 1))
-```
-
-## Webster method
-
-```{r}
-zoo_distances <- webster_method_date(
-  zoo_pca_reduced_hellinger |> select(-date),
-  zoo_pca_reduced_hellinger$date,
-  365 * 2
-)
+  scale_color_manual(values = rev(cmocean("phase")(12)))
 ```
 
 ```{r}
-zoo_pca_distances <- zoo_pca_reduced_hellinger |>
-  mutate(mahalanobis_distance = zoo_distances$dist)
-```
+#| fig-cap: First 6 PCA axes of the Hellinger-transformed phytoplankton community without commercial samples
 
-```{r}
-#| fig-cap: Mahalanobis distance computed between the samples that fall within a window of two years before, and two years after each point.
-
-ggplot(zoo_pca_distances, aes(x = date, y = mahalanobis_distance)) +
-  geom_line() +
-  labs(x = "Date", y = "Mahalanobis distance") +
-  theme_timeseries()
-```
-
-```{r}
-#| fig-cap: "First axis of the PCA done on Hellinger-transformed zooplankton data and reconstructed without the first axis (seasonality). The red line indicates the Mahalanobis distance computed between the samples that fall within a window of two years before, and two years after each point."
-
-plot_pca_axes(
-  zoo_pca_reduced_hellinger |> select(-date) |> rda(),
-  zoo_pca_reduced_hellinger,
-  1,
-  TRUE
-) +
-  geom_line(
-    zoo_distances,
-    mapping = aes(x = date, y = dist * 10),
-    color = "red"
-  ) +
-  scale_y_continuous(
-    sec.axis = sec_axis(~ . / 10, name = "Mahalanobis distance")
-  )
-```
-
-## Evolution of zooplankton abundances
-
-```{r}
-zoo_contribution <- compute_taxa_contribution(make_community_table(
-  gravelines_zoo,
-  "taxo_id"
-))
-```
-
-```{r}
-keep_zoo_species <- zoo_contribution |>
-  filter(percent_zero < 95 & percent_abund > 0.01) |>
-  select(taxo_id)
-```
-
-```{r}
-keep_zoo_species <- keep_zoo_species |>
-  as.data.frame() |>
-  left_join(best_taxo, by = join_by(taxo_id == id)) |>
-  mutate(unique_name = paste0(best_taxo, " (", taxo_id, ")"))
-```
-
-```{r}
-#| fig-cap: "Log-transformed abundances of the zooplankton taxa that have less than 99% of zeroes and contribute to more than 0.1% of total abundance. All sampling dates are displayed."
-
-zoo_commu |>
-  select(date, keep_zoo_species$taxo_id) |>
-  rename(!!! keep_zoo_species |> select(unique_name, taxo_id) |> deframe()) |>
-  pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
-  ggplot(aes(x = date, y = log1p(abundance))) +
-  geom_line() +
-  labs(x = "Date", y = "log(abundance + 1)") +
-  facet_wrap(vars(taxon)) +
-  theme_timeseries(breaks = "4 years")
-```
-
-```{r}
-#| fig-cap: "Log-transformed abundances of the zooplankton taxa that have less than 99% of zeroes and contribute to more than 0.1% of total abundance. Mean yearly abundances were computed prior to the log transformation."
-
-zoo_commu |>
-  select(date, keep_zoo_species$taxo_id) |>
-  group_by(year = year(date)) |>
-  summarize_all(mean) |>
-  rename(!!! keep_zoo_species |> select(unique_name, taxo_id) |> deframe()) |>
-  pivot_longer(-c(year, date), names_to = "taxon", values_to = "abundance") |>
-  ggplot(aes(x = year, y = log1p(abundance))) +
-  geom_line() +
-  geom_point() +
-  labs(x = "Date", y = "log(abundance + 1)") +
-  facet_wrap(vars(taxon), scales = "free_y") +
-  theme_timeseries(breaks = "4 years")
-```
-
-```{r}
-keep_zoo_species_barplot <- zoo_contribution |>
-  filter(percent_zero < 90 & percent_abund > 0.2) |>
-  select(taxo_id)
-```
-
-```{r}
-keep_zoo_species_barplot <- keep_zoo_species_barplot |>
-  as.data.frame() |>
-  left_join(best_taxo, by = join_by(taxo_id == id)) |>
-  mutate(unique_name = paste0(best_taxo, " (", taxo_id, ")"))
-```
-
-```{r}
-zoo_commu |>
-  select(date, keep_zoo_species_barplot$taxo_id) |>
-  group_by(year = year(date)) |>
-  summarize_all(mean) |>
-  rename(
-    !!!keep_zoo_species_barplot |> select(unique_name, taxo_id) |> deframe()
-  ) |>
-  pivot_longer(-c(year, date), names_to = "taxon", values_to = "abundance") |>
-  ggplot(aes(x = year, y = abundance, fill = taxon)) +
-  geom_bar(stat = "identity", position = position_fill()) +
-  scale_fill_manual(values = rainbow(26, s=.6, v=.9)[sample(1:26,26)])
-```
-
-After removing first PCA axis :
-
-```{r}
-#| fig-cap: "Log-transformed abundances of the zooplankton taxa that have less than 99% of zeroes and contribute to more than 0.1% of total abundance. Abundances were obtained from the zooplankton community reconstructed without PC1."
-
-zoo_pca_reduced |>
-  select(date, keep_zoo_species$taxo_id) |>
-  rename(!!! keep_zoo_species |> select(unique_name, taxo_id) |> deframe()) |>
-  pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
-  ggplot(aes(x = date, y = log1p(abundance))) +
-  geom_line() +
-  labs(x = "Date", y = "log(abundance + 1)") +
-  facet_wrap(vars(taxon), scales = "free_y") +
-  theme_timeseries(breaks = "4 years")
-```
-
-## Remove taxa with long periods of zero abundance
-
-```{r}
-max_zeros <- function(abundances) {
-  seqs <- rle(abundances)
-  max(seqs$lengths[seqs$values == 0]) / length(abundances)
-}
-
-max_zero_proportions <- zoo_commu |>
-  summarize(across(-date, max_zeros)) |>
-  pivot_longer(
-    everything(),
-    names_to = "taxo_id",
-    values_to = "zero_sequence_p"
-  ) |>
-  left_join(best_taxo, by = join_by("taxo_id" == "id")) |>
-  mutate(unique_name = paste0(best_taxo, " (", taxo_id, ")"))
-```
-
-```{r}
-keep_zoo_species_zero_sequences <- max_zero_proportions |>
-  filter(zero_sequence_p <= 0.3)
-```
-
-```{r}
-zoo_commu |>
-  select(date, keep_zoo_species_zero_sequences$taxo_id) |>
-  rename(
-    !!!keep_zoo_species_zero_sequences |>
-      select(unique_name, taxo_id) |>
-      deframe()
-  ) |>
-  pivot_longer(-date, names_to = "taxon", values_to = "abundance") |>
-  ggplot(aes(x = date, y = log1p(abundance))) +
-  geom_line() +
-  labs(x = "Date", y = "log(abundance + 1)") +
-  facet_wrap(vars(taxon)) +
-  theme_timeseries(breaks = "4 years")
-```
-
-```{r}
-zoo_zero_seq_pca <-zoo_commu |>
-  select(keep_zoo_species_zero_sequences$taxo_id) |>
-  decostand("hellinger") |>
-  rda()
-```
-
-```{r}
-plot_pca_axes(zoo_zero_seq_pca, zoo_commu, 12)
+plot_pca_axes(zoo_pca, zoo_commu, n = 6, expl_var = TRUE)
 ```
 
 # Session info
