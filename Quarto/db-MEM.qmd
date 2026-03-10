@@ -123,8 +123,7 @@ ggplot_calendar_heatmap(
 ## Prepare data
 
 ```{r}
-zoo_commu_hell <- decostand(zoo_commu[-1], "hellinger") |>
-  mutate(date = zoo_commu$date, .before = everything())
+zoo_commu_hell <- decostand(zoo_commu[-1], "hellinger")
 ```
 
 ## Make MEMs from reconstructed regular time series
@@ -160,28 +159,10 @@ Because of this, there are now MEMs that are collinear. We need to remove those 
 zoo_dbmem <- zoo_dbmem[, 1:330]
 ```
 
-Look for trend in the zooplankton data.
-
-```{r}
-zoo_commu_hell <- zoo_commu_hell |>
-  mutate(day = as.integer(date - as.Date("1998-01-07")), .before = everything())
-
-anova(rda(zoo_commu_hell[-c(1, 2)], zoo_commu_hell$day))
-```
-
-There is a significant trend so we need to detrend the data :
-
-```{r}
-zoo_detrend <- resid(lm(
-  as.matrix(zoo_commu_hell[, -c(1, 2)]) ~ .,
-  data = zoo_commu_hell[1]
-))
-```
-
 Test the full model for significance :
 
 ```{r}
-dbmem_rda <- rda(zoo_detrend ~ ., zoo_dbmem)
+dbmem_rda <- rda(zoo_commu_hell ~ ., zoo_dbmem)
 
 anova(dbmem_rda)
 ```
@@ -194,12 +175,12 @@ The full model is significant. Now we can forward-select the MEMs.
 adj_r_sq <- RsquareAdj(dbmem_rda)$adj.r.squared
 
 dbmem_fwd <- forward.sel(
-  zoo_detrend,
+  zoo_commu_hell,
   as.matrix(zoo_dbmem),
   adjR2thresh = adj_r_sq
 )
 
-zoo_dbmem_fwd <- rda(zoo_detrend ~ ., zoo_dbmem[, c(sort(dbmem_fwd[, 2]))])
+zoo_dbmem_fwd <- rda(zoo_commu_hell ~ ., zoo_dbmem[, c(sort(dbmem_fwd[, 2]))])
 ```
 
 Scalogram :
@@ -242,7 +223,11 @@ dbmem_fwd |>
 ```{r}
 #| fig-cap: RDA of the Hellinger-transformed, daily-resolved zooplankton community. The explanatory variables are the forward-selected MEMs obtained after running a db-MEM on a regular daily sampling scheme and then removing the MEM values corresponding to unsampled days.
 
-plot_rda(zoo_dbmem_fwd, zoo_commu_hell, "month", month(zoo_commu_hell$date)) +
+plot_rda(
+  zoo_dbmem_fwd,
+  "month",
+  month(zoo_commu$date, label = TRUE, locale = "en_US")
+) +
   scale_color_manual(values = rev(cmocean("phase")(12)))
 ```
 
@@ -346,29 +331,34 @@ ggarrange(
 
 ```{r}
 seasonal_mems <- dbmem_fwd |>
-  filter(order > 44 & order < 57)
+  filter(order > 44)
 ```
 
 ```{r}
-dbmem_seasonal <- rda(zoo_detrend ~ ., zoo_dbmem[, c(sort(seasonal_mems[, 2]))])
+dbmem_seasonal <- rda(
+  zoo_commu_hell ~ .,
+  zoo_dbmem[, c(sort(seasonal_mems[, 2]))]
+)
 ```
 
 ```{r}
-invert_rda <- function(rda, commu) {
-  comps <- 1:length(rda$CCA$eig)
-  sites <- rda$CCA$u %*%
-    diag(sqrt(nrow(commu) - 1) * sqrt(rda$CCA$eig))
+invert_ordination <- function(ord, commu) {
+  comps <- 1:length(ord$eig)
+  sites <- ord$u %*%
+    diag(sqrt(nrow(commu) - 1) * sqrt(ord$eig))
 
   sites[, comps] %*%
-    t(rda$CCA$v[, comps]) |>
+    t(ord$v[, comps]) |>
     scale(center = -colMeans(commu), scale = FALSE) |>
-    as.data.frame() |>
-    mutate(date = zoo_commu$date, .before = everything())
+    as.data.frame()
 }
 ```
 
+Seasonality modelled by MEMs > 44
+
 ```{r}
-invert_rda(dbmem_seasonal, zoo_detrend) |>
+invert_ordination(dbmem_seasonal$CCA, zoo_commu_hell) |>
+  mutate(date = zoo_commu$date, .before = everything()) |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
   ggplot(aes(x = date, y = abundance)) +
   geom_line() +
@@ -376,26 +366,29 @@ invert_rda(dbmem_seasonal, zoo_detrend) |>
   theme_bw()
 ```
 
+Remove the seasonality modelled by MEMs > 44 from the hellinger-transformed data.
+
 ```{r}
-invert_rda(dbmem_rda, zoo_detrend) |>
-  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
-  ggplot(aes(x = date, y = abundance)) +
-  geom_line() +
-  facet_wrap(vars(superior_group), scales = "free_y") +
-  theme_bw()
+deseasonalized_commu <- zoo_commu_hell -
+  invert_ordination(dbmem_seasonal$CCA, zoo_commu_hell)
 ```
 
 ```{r}
-deseasonalized_commu <- invert_rda(dbmem_rda, zoo_detrend) -
-  invert_rda(dbmem_seasonal, zoo_detrend)
-
 deseasonalized_commu |>
-  mutate(date = zoo_commu$date) |>
+  mutate(date = zoo_commu$date, .before = everything()) |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
   ggplot(aes(x = date, y = abundance)) +
   geom_line() +
   facet_wrap(vars(superior_group), scales = "free_y") +
   theme_bw()
+```
+
+```{r}
+write.csv(
+  deseasonalized_commu,
+  here("Data/Processed/db-mem/deseasonalized_zoo.csv"),
+  row.names = FALSE
+)
 ```
 
 # Session info
