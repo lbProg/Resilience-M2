@@ -1,34 +1,26 @@
 plot_rda <- function(
   rda,
-  community_table,
-  time_str,
-  time_grouping,
+  legend = NULL,
+  color = NULL,
   ax_1 = "RDA1",
   ax_2 = "RDA2",
+  scaling = 1,
   min_goodness = 0,
-  label_size = 3,
-  ellipses = FALSE,
-  ...
+  label_size = 3
 ) {
   rda_data <- extract_rda_data(
     rda,
-    scaling = 1,
+    scaling = scaling,
     select_spe = which(goodness(rda)[, 2] >= min_goodness)
   )
 
-  rda_data$site_scores <- as.data.frame(rda_data$site_scores) |>
-    mutate(date = community_table$date)
-
-  rda_data$species_scores <- as.data.frame(rda_data$species_scores) |>
-    mutate(species = rownames(rda_data$species_scores))
-
   ggplot() +
     geom_point(
-      data = rda_data$site_scores,
+      data = rda_data$sites_scores,
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(time_grouping)
+        color = color
       )
     ) +
     geom_segment(
@@ -66,7 +58,7 @@ plot_rda <- function(
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        label = rownames(rda_data$env_scores)
+        label = env
       ),
       color = "blue",
       size = label_size
@@ -84,7 +76,7 @@ plot_rda <- function(
         rda_data$var_perc[as.integer(substr(ax_2, 4, nchar(ax_2)))],
         "%)"
       ),
-      color = time_str,
+      color = legend,
       subtitle = paste0(
         "F = ",
         rda_data$F,

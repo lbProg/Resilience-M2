@@ -9,7 +9,13 @@ extract_rda_data <- function(
   plot_centr = TRUE,
   label_centr = TRUE
 ) {
-  'stretch' <- function(sites, mat, ax1 = 1, ax2 = 2, n) {
+  "format_rda_data" <- function(data, name) {
+    data %>%
+      as.data.frame() %>%
+      rownames_to_column(name)
+  }
+
+  "stretch" <- function(sites, mat, ax1 = 1, ax2 = 2, n) {
     # Compute stretching factor for the species or environmental arrows
     # First, compute the longest distance to centroid for the sites
     tmp1 <- rbind(c(0, 0), sites[, c(ax1, ax2)])
@@ -139,10 +145,10 @@ extract_rda_data <- function(
   anov <- anova(res_rda)
 
   list(
-    site_scores = sit_sc,
-    species_scores = spe_sc,
-    env_scores = BP_sc,
-    centroids = centroids,
+    sites_scores = format_rda_data(sit_sc, "site"),
+    species_scores = format_rda_data(spe_sc, "species"),
+    env_scores = format_rda_data(BP_sc, "env"),
+    centroids = format_rda_data(centroids, "centroid"),
     F = round(anov[1, 3], 2),
     p_value = round(anov[1, 4], 3),
     r_sq_adj = round(RsquareAdj(res_rda)$adj.r.squared, 3),
