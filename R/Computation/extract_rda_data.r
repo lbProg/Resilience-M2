@@ -99,6 +99,17 @@ extract_rda_data <- function(
     if (centroids_present) {
       centroids <- centroids_sc1
     }
+  } else {
+    if (site_sc == "lc") {
+      sit_sc <- Z_sc2
+    } else {
+      sit_sc <- F_sc2
+    }
+    spe_sc <- U_sc2[vec, ]
+    BP_sc <- BP_sc2
+    if (centroids_present) {
+      centroids <- centroids_sc2
+    }
   }
 
   fact_spe <- 1
