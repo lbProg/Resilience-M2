@@ -7,8 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
-fig-width: 14
-fig-height: 8
+fig-width: 16
+fig-height: 9
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -34,6 +34,10 @@ library(stringr)
 library(tibble)
 library(tidyr)
 library(vegan)
+```
+
+```{r}
+set.seed(1)
 ```
 
 ## Functions
@@ -220,6 +224,7 @@ dbmem_fwd |>
   ggplot(aes(x = lambda, y = R2)) +
   geom_line() +
   geom_point(aes(color = signif)) +
+  geom_text_repel(aes(label = substring(variables, 4)), size = 3) +
   scale_x_log10(
     breaks = rep(c(1, 2, 5), 4) * 10^(1:4),
     minor_breaks = rep(1:9, 4) * (10^rep(1:4, each = 9))
@@ -335,6 +340,62 @@ ggarrange(
   plot_mem_rda_axis(zoo_dbmem_fwd, zoo_commu, "RDA3"),
   plot_mem_rda_axis(zoo_dbmem_fwd, zoo_commu, "RDA4")
 )
+```
+
+## RDA with sesonal variation
+
+```{r}
+seasonal_mems <- dbmem_fwd |>
+  filter(order > 44 & order < 57)
+```
+
+```{r}
+dbmem_seasonal <- rda(zoo_detrend ~ ., zoo_dbmem[, c(sort(seasonal_mems[, 2]))])
+```
+
+```{r}
+invert_rda <- function(rda, commu) {
+  comps <- 1:length(rda$CCA$eig)
+  sites <- rda$CCA$u %*%
+    diag(sqrt(nrow(commu) - 1) * sqrt(rda$CCA$eig))
+
+  sites[, comps] %*%
+    t(rda$CCA$v[, comps]) |>
+    scale(center = -colMeans(commu), scale = FALSE) |>
+    as.data.frame() |>
+    mutate(date = zoo_commu$date, .before = everything())
+}
+```
+
+```{r}
+invert_rda(dbmem_seasonal, zoo_detrend) |>
+  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(superior_group), scales = "free_y") +
+  theme_bw()
+```
+
+```{r}
+invert_rda(dbmem_rda, zoo_detrend) |>
+  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(superior_group), scales = "free_y") +
+  theme_bw()
+```
+
+```{r}
+deseasonalized_commu <- invert_rda(dbmem_rda, zoo_detrend) -
+  invert_rda(dbmem_seasonal, zoo_detrend)
+
+deseasonalized_commu |>
+  mutate(date = zoo_commu$date) |>
+  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(superior_group), scales = "free_y") +
+  theme_bw()
 ```
 
 # Session info
