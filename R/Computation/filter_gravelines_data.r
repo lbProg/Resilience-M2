@@ -8,7 +8,7 @@ filter_gravelines_data <- function(
   if (remove_fish_samples) {
     data <- data |>
       group_by(date) |>
-      filter(!(all(superior_group == "Fish_larva"))) |>
+      filter(!(all(superior_group %in% c("Fish_larva", "Decapod_larva")))) |>
       ungroup()
   }
 
