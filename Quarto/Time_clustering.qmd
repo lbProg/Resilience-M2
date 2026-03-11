@@ -90,6 +90,18 @@ gravelines_zoo <- gravelines_zoo |>
   filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
 ```
 
+```{r}
+zoo_commu <- gravelines_zoo |>
+  make_community_table("superior_group")
+```
+
+```{r}
+zoo_deseasonalized <- read.csv(here(
+  "Data/Processed/db-mem/deseasonalized_zoo.csv"
+)) |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
 ### Phytoplankton
 
 ```{r}
@@ -111,84 +123,74 @@ gravelines_phyto <- gravelines_phyto |>
   filter_gravelines_data(max_zeros_percent = 95)
 ```
 
-# De-seasonalization of the taxa time series
+# Regularization of the time series
 
 ```{r}
-commu <- gravelines_zoo |>
-  group_by(date = floor_date(date, "month"), taxo_id) |>
-  summarize(across(abundance, mean)) |>
-  ungroup() |>
-  make_community_table("taxo_id") |>
-  mutate(
-    tot_month = month(date) + (year(date) - min(year(date))) * 12,
-    .before = everything()
+regularize_monthly <- function(community) {
+  monthly_ts <- community |>
+    group_by(year = year(date), month = month(date)) |>
+    summarize(across(everything(), mean)) |>
+    ungroup() |>
+    mutate(
+      tot_month = month(date) + (year(date) - min(year(date))) * 12,
+      .before = everything()
+    ) |>
+    select(-c(year, month, date))
+
+  regularized_monthly_ts <- regul(
+    monthly_ts$tot_month,
+    monthly_ts[-1],
+    n = max(monthly_ts$tot_month),
+    units = "months",
+    frequency = 1
   )
-```
 
-```{r}
-commu_regul <- regul(
-  commu$tot_month,
-  commu[-c(1, 2)],
-  n = max(commu$tot_month),
-  units = "months",
-  frequency = 1
-)
-```
-
-```{r}
-commu_regul_df <- data.frame(
-  tot_month = commu_regul$x
-) |>
-  cbind(pastecs::extract(commu_regul, series = colnames(commu[-c(1, 2)]))) |>
-  mutate(
-    date = as.Date("1998-01-01") + months(tot_month - 1),
-    .before = tot_month
-  )
-```
-
-```{r}
-commu_ma <- commu_regul_df |>
-  mutate(across(
-    -c(date, tot_month),
-    ~ decaverage(ts(.), order = 6)$series[, 1]
-  ))
-```
-
-```{r}
-zoo_ma_taxa <- commu_ma |>
-  pivot_longer(
-    -c(date, tot_month),
-    names_to = "taxo_id",
-    values_to = "abundance"
+  data.frame(
+    tot_month = regularized_monthly_ts$x
   ) |>
-  left_join(
-    gravelines_zoo |>
-      group_by(taxo_id, lifecycle, superior_group, copepod) |>
-      summarize()
-  ) |>
-  make_community_table("superior_group")
+    cbind(pastecs::extract(
+      regularized_monthly_ts,
+      series = colnames(monthly_ts[-1])
+    )) |>
+    mutate(
+      date = as.Date("1998-01-01") + months(tot_month - 1),
+      .before = tot_month
+    ) |>
+    select(-tot_month)
+}
+```
+
+## Deseasonalized zooplankton
+
+```{r}
+zoo_deseasonalized_regul <- regularize_monthly(zoo_deseasonalized)
 ```
 
 ```{r}
-centropages_plot <- gravelines_zoo |>
-  make_community_table("superior_group") |>
-  select(date, Centropages) |>
-  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
-  ggplot(aes(x = date, y = sqrt(abundance))) +
-  geom_line() +
-  facet_wrap(vars(superior_group), scales = "free_y") +
-  theme_bw() +
-  theme_timeseries()
-```
-
-```{r}
-zoo_ma_taxa |>
-  # select(date, Euterpina) |>
+zoo_deseasonalized_regul |>
   pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
   ggplot(aes(x = date, y = abundance)) +
   geom_line() +
   facet_wrap(vars(superior_group), scales = "free_y") +
   theme_bw()
+```
+
+## Seasonalized zooplankton and phytoplankton
+
+```{r}
+zoo_regul <- regularize_monthly(zoo_commu)
+```
+
+```{r}
+zoo_regul_hell <- zoo_regul[-1] |>
+  decostand("hellinger")
+
+phyto_commu <- gravelines_phyto |>
+  make_community_table("superior_group")
+```
+
+```{r}
+phyto_regul <- regularize_monthly(phyto_commu)
 ```
 
 # Compute time-constrained clustering
@@ -200,7 +202,7 @@ plot_clustering_heatmap <- function(
   method = "hellinger",
   show_dates = TRUE
 ) {
-  clustering <- chclust(vegdist(community[-1], method = method))
+  clustering <- chclust(vegdist(community[-1], method = "euclidean"))
 
   palette <- rev(brewer.pal(
     n = 7,
@@ -208,10 +210,9 @@ plot_clustering_heatmap <- function(
   ))
 
   community[-1] |>
-    decostand("hellinger") |>
+    mutate(across(everything(), ~ (. - min(.)) / (max(.) - min(.)))) |>
     mutate(date = community$date, cluster = cutree(clustering, n_clusters)) |>
     pivot_longer(-c(date, cluster), names_to = "group", values_to = "value") |>
-    mutate(value = sqrt(value)) |>
     ggplot(aes(x = date, y = group, fill = value, color = value)) +
     geom_tile() +
     scale_x_date(date_breaks = "1 year", date_label = "%Y", expand = c(0, 0)) +
@@ -249,7 +250,7 @@ plot_clustering_heatmap <- function(
 
 ```{r}
 plot_dendrogram <- function(community) {
-  clustering <- chclust(vegdist(community[-1], method = "hellinger"))
+  clustering <- chclust(vegdist(community[-1], method = "euclidean"))
   hcdata <- dendro_data(clustering, type = "rectangle")
   ggplot() +
     geom_segment(
@@ -268,114 +269,13 @@ plot_dendrogram <- function(community) {
 }
 ```
 
-## Copepods
+# Results
+
+## Heatmap
 
 ```{r}
-copepod_commu <- zoo_ma_taxa |>
-  select(
-    date,
-    any_of(unique(
-      subset(gravelines_zoo, copepod == "cop")$superior_group
-    ))
-  )
-
-cop_heatmap <- plot_clustering_heatmap(copepod_commu)
-cop_dendr <- plot_dendrogram(copepod_commu)
-```
-
-```{r}
-plot_grid(
-  cop_dendr,
-  cop_heatmap,
-  rel_heights = c(0.2, 1),
-  ncol = 1,
-  align = "v",
-  axis = "lr"
-)
-```
-
-## Non-copepod holoplankton
-
-```{r}
-holoplankton_commu <- zoo_ma_taxa |>
-  select(
-    date,
-    any_of(unique(
-      subset(
-        gravelines_zoo,
-        copepod == "non-cop" & lifecycle == "Holoplanktonic"
-      )$superior_group
-    ))
-  )
-
-holo_heatmap <- plot_clustering_heatmap(holoplankton_commu)
-holo_dendr <- plot_dendrogram(holoplankton_commu)
-```
-
-```{r}
-plot_grid(
-  holo_dendr,
-  holo_heatmap,
-  rel_heights = c(0.2, 1),
-  ncol = 1,
-  align = "v",
-  axis = "lr"
-)
-```
-
-## Non-copepod meroplankton
-
-```{r}
-meroplankton_commu <- zoo_ma_taxa |>
-  select(
-    date,
-    any_of(unique(
-      subset(
-        gravelines_zoo,
-        copepod == "non-cop" & lifecycle == "Meroplanktonic"
-      )$superior_group
-    ))
-  )
-
-mero_heatmap <- plot_clustering_heatmap(meroplankton_commu)
-mero_dendr <- plot_dendrogram(meroplankton_commu)
-```
-
-```{r}
-plot_grid(
-  mero_dendr,
-  mero_heatmap,
-  rel_heights = c(0.2, 1),
-  ncol = 1,
-  align = "v",
-  axis = "lr"
-)
-```
-
-## Everything together
-
-```{r}
-#| fig-title: Heatmap showing the evolution of the Hellinger-transformed zooplankton abundances for the copepod, holoplanktonic and meroplanktonic compartments. These values were square-root transformed on the plot for better legibility. Vertical separation lines show the separation between cluesters obtained by performing time-constrained clustering on the Hellinger-transformed abundances with the CONISS method for each zooplankton compartment.
-
-plot_grid(
-  cop_dendr,
-  cop_heatmap,
-  holo_dendr,
-  holo_heatmap,
-  mero_dendr,
-  mero_heatmap,
-  rel_heights = rep(c(0.2, 1), 3),
-  ncol = 1,
-  align = "v",
-  axis = "lr"
-)
-```
-
-## All compartments at once
-
-```{r}
-zoo_heatmap <- plot_clustering_heatmap(zoo_ma_taxa)
-zoo_dendr <- plot_dendrogram(zoo_ma_taxa)
+zoo_heatmap <- plot_clustering_heatmap(zoo_deseasonalized_regul, n_clusters = 5)
+zoo_dendr <- plot_dendrogram(zoo_deseasonalized_regul)
 ```
 
 ```{r}
@@ -389,83 +289,33 @@ plot_grid(
 )
 ```
 
-### RDA by cluster
+## RDA on seasonal data by cluster
 
 ```{r}
-clustering <- chclust(vegdist(zoo_ma_taxa[-1], method = "hellinger"))
+clustering <- chclust(vegdist(
+  zoo_deseasonalized_regul[-1],
+  method = "euclidean"
+))
 
-zoo_ma_clusters <- zoo_ma_taxa |>
-  mutate(cluster = cutree(clustering, 4), .before = everything())
-# clusters <- dummy_cols(cutree(clustering, 4))[-1]
+zoo_clusters <- zoo_regul |>
+  mutate(cluster = cutree(clustering, 5), .before = everything())
 ```
 
 ```{r}
-phyto_commu <- make_community_table(gravelines_phyto, "superior_group")
+phyto_clusters <- phyto_regul |>
+  mutate(cluster = cutree(clustering, 5), .before = everything())
 ```
 
 ```{r}
-phyto_monthly <- gravelines_phyto |>
-  group_by(date = floor_date(date, "month"), taxo_id) |>
-  summarize(across(abundance, mean)) |>
-  ungroup() |>
-  make_community_table("taxo_id") |>
-  mutate(
-    tot_month = month(date) + (year(date) - min(year(date))) * 12,
-    .before = everything()
-  )
-```
-
-```{r}
-phyto_regul <- regul(
-  phyto_monthly$tot_month,
-  phyto_monthly[-c(1, 2)],
-  n = max(phyto_monthly$tot_month),
-  units = "weeks",
-  frequency = 1
-)
-```
-
-```{r}
-phyto_ma <- data.frame(
-  tot_month = phyto_regul$x
-) |>
-  cbind(pastecs::extract(phyto_regul, series = colnames(phyto_monthly[-c(1, 2)]))) |>
-  mutate(
-    date = as.Date("1998-01-01") + months(tot_month - 1),
-    .before = tot_month,
-    across(
-      -c(date, tot_month),
-      ~ decaverage(ts(.), order = 12)$series[, 1]
-    )
-  ) |>
-  pivot_longer(
-    -c(date, tot_month),
-    names_to = "taxo_id",
-    values_to = "abundance"
-  ) |>
-  left_join(
-    gravelines_phyto |>
-      group_by(taxo_id, superior_group) |>
-      summarize()
-  ) |>
-  make_community_table("superior_group")
-```
-
-```{r}
-phyto_ma_clusters <- phyto_ma |>
-  mutate(cluster = cutree(clustering, 4), .before = everything())
-```
-
-```{r}
-rda_for_clusters <- function(clusters) {
+rda_for_clusters <- function(clusters, zoo, phyto) {
   cluster_rdas <- list()
 
   for (i in clusters) {
     cluster_rdas[[i]] <- rda(
-      zoo_ma_clusters |>
+      zoo |>
         filter(cluster == i) |>
         select(-c(date, cluster)) ~ .,
-      phyto_ma_clusters |>
+      phyto |>
         filter(cluster == i) |>
         select(-c(date, cluster))
     )
@@ -473,8 +323,14 @@ rda_for_clusters <- function(clusters) {
 
   cluster_rdas
 }
+```
 
-cluster_rdas <- rda_for_clusters(unique(zoo_ma_clusters$cluster))
+```{r}
+cluster_rdas <- rda_for_clusters(
+  unique(zoo_clusters$cluster),
+  zoo_clusters,
+  phyto_clusters
+)
 ```
 
 ```{r}
@@ -496,23 +352,6 @@ ggplot(cluster_rdas_df, aes(x = cluster, y = R2, fill = phyto_group)) +
     values = iwanthue(length(unique(cluster_rdas_df$phyto_group)))
   ) +
   theme_bw()
-```
-
-```{r}
-phyto_pca <- phyto_ma[-1] |>
-  decostand("hellinger") |>
-  rda() |>
-  extract_pca_data()
-```
-
-```{r}
-phyto_pca |>
-  plot_pca("Year", year(phyto_ma$date)) +
-  scale_color_viridis_d()
-```
-
-```{r}
-phyto_pca |> plot_pca_axes(phyto_ma, 6, expl_var = TRUE)
 ```
 
 # Session info
