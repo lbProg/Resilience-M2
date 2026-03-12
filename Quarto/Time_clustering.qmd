@@ -38,6 +38,7 @@ library(RColorBrewer)
 library(rioja)
 library(tibble)
 library(tidyr)
+library(tidytext)
 library(vegan)
 ```
 
@@ -123,6 +124,20 @@ gravelines_phyto <- gravelines_phyto |>
   filter_gravelines_data(max_zeros_percent = 95)
 ```
 
+### Environmental data
+
+```{r}
+gravelines_env <- read.csv(here(
+  "Data/Processed/Environmental-data/gravelines_env.csv"
+))
+```
+
+```{r}
+gravelines_env <- gravelines_env[-4] |>
+  mutate(date = as.Date(date)) |>
+  pivot_wider(names_from = "measure", values_from = "value")
+```
+
 # Regularization of the time series
 
 ```{r}
@@ -193,17 +208,12 @@ phyto_commu <- gravelines_phyto |>
 phyto_regul <- regularize_monthly(phyto_commu)
 ```
 
-# Compute time-constrained clustering
+# Results
+
+## Plotting functions
 
 ```{r}
-plot_clustering_heatmap <- function(
-  community,
-  n_clusters = 4,
-  method = "hellinger",
-  show_dates = TRUE
-) {
-  clustering <- chclust(vegdist(community[-1], method = "euclidean"))
-
+plot_clustering_heatmap <- function(community, clustering, nclusts = 4) {
   palette <- rev(brewer.pal(
     n = 7,
     name = "RdYlBu"
@@ -211,7 +221,7 @@ plot_clustering_heatmap <- function(
 
   community[-1] |>
     mutate(across(everything(), ~ (. - min(.)) / (max(.) - min(.)))) |>
-    mutate(date = community$date, cluster = cutree(clustering, n_clusters)) |>
+    mutate(date = community$date, cluster = cutree(clustering, nclusts)) |>
     pivot_longer(-c(date, cluster), names_to = "group", values_to = "value") |>
     ggplot(aes(x = date, y = group, fill = value, color = value)) +
     geom_tile() +
@@ -226,10 +236,10 @@ plot_clustering_heatmap <- function(
       values = seq(0, 1, length.out = 7)
     ) +
     facet_manual(
-      design = paste0(letters[1:n_clusters], collapse = ""),
+      design = paste0(letters[1:nclusts], collapse = ""),
       vars(cluster),
       scales = "free_x",
-      widths = rle(cutree(clustering, n_clusters))$lengths
+      widths = rle(cutree(clustering, nclusts))$lengths
     ) +
     theme_bw() +
     theme(
@@ -239,19 +249,15 @@ plot_clustering_heatmap <- function(
       axis.title.y = element_blank(),
       panel.spacing = unit(0, "cm"),
       plot.margin = unit(c(0, 0, 0.5, 0.2), 'cm')
-    ) +
-    {
-      if (!show_dates) {
-        theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
-      }
-    }
+    )
 }
 ```
 
 ```{r}
-plot_dendrogram <- function(community) {
-  clustering <- chclust(vegdist(community[-1], method = "euclidean"))
+plot_dendrogram <- function(community, clustering) {
+
   hcdata <- dendro_data(clustering, type = "rectangle")
+
   ggplot() +
     geom_segment(
       data = segment(hcdata),
@@ -269,13 +275,25 @@ plot_dendrogram <- function(community) {
 }
 ```
 
-# Results
-
-## Heatmap
+## Compute time-constrained clustering
 
 ```{r}
-zoo_heatmap <- plot_clustering_heatmap(zoo_deseasonalized_regul, n_clusters = 5)
-zoo_dendr <- plot_dendrogram(zoo_deseasonalized_regul)
+zoo_clustering <- chclust(vegdist(
+  zoo_deseasonalized_regul[-1],
+  method = "euclidean"
+))
+```
+
+```{r}
+clusters <- data.frame(
+  date = zoo_regul$date,
+  cluster = as.character(cutree(zoo_clustering, 4))
+)
+```
+
+```{r}
+zoo_heatmap <- plot_clustering_heatmap(zoo_deseasonalized_regul, zoo_clustering)
+zoo_dendr <- plot_dendrogram(zoo_deseasonalized_regul, zoo_clustering)
 ```
 
 ```{r}
@@ -292,22 +310,18 @@ plot_grid(
 ## RDA on seasonal data by cluster
 
 ```{r}
-clustering <- chclust(vegdist(
-  zoo_deseasonalized_regul[-1],
-  method = "euclidean"
-))
-
 zoo_clusters <- zoo_regul |>
-  mutate(cluster = cutree(clustering, 5), .before = everything())
+  mutate(cluster = clusters$cluster)
 ```
 
 ```{r}
-phyto_clusters <- phyto_regul |>
-  mutate(cluster = cutree(clustering, 5), .before = everything())
+phyto_env_clusters <- phyto_regul |>
+  left_join(gravelines_env) |>
+  mutate(cluster = clusters$cluster)
 ```
 
 ```{r}
-rda_for_clusters <- function(clusters, zoo, phyto) {
+rda_for_clusters <- function(clusters, zoo, env) {
   cluster_rdas <- list()
 
   for (i in clusters) {
@@ -315,7 +329,7 @@ rda_for_clusters <- function(clusters, zoo, phyto) {
       zoo |>
         filter(cluster == i) |>
         select(-c(date, cluster)) ~ .,
-      phyto |>
+      env |>
         filter(cluster == i) |>
         select(-c(date, cluster))
     )
@@ -327,9 +341,9 @@ rda_for_clusters <- function(clusters, zoo, phyto) {
 
 ```{r}
 cluster_rdas <- rda_for_clusters(
-  unique(zoo_clusters$cluster),
+  unique(clusters$cluster),
   zoo_clusters,
-  phyto_clusters
+  phyto_env_clusters
 )
 ```
 
@@ -339,18 +353,68 @@ cluster_rdas <- lapply(cluster_rdas, anova, by = "terms")
 
 ```{r}
 cluster_rdas_df <- bind_rows(cluster_rdas, .id = "cluster") |>
-  rownames_to_column("phyto_group") |>
-  mutate(phyto_group = sub("\\.{3}\\d+", "", phyto_group)) |>
+  rownames_to_column("variable") |>
+  mutate(variable = sub("\\.{3}\\d+", "", variable)) |>
   group_by(cluster) |>
-  mutate(R2 = Variance / sum(Variance))
+  mutate(
+    R2 = Variance / sum(Variance),
+    signif = ifelse(`Pr(>F)` <= 0.05, "p < 0.05", "p > 0.05")
+  ) |>
+  filter(!(variable == "Residual"))
 ```
 
 ```{r}
-ggplot(cluster_rdas_df, aes(x = cluster, y = R2, fill = phyto_group)) +
+cluster_rdas_date <- cluster_rdas_df |>
+  right_join(clusters)
+```
+
+```{r}
+cluster_rdas_df |>
+  filter(signif == "p < 0.05") |>
+  ggplot(aes(x = cluster, y = R2, fill = variable)) +
   geom_bar(stat = "identity") +
   scale_fill_manual(
-    values = iwanthue(length(unique(cluster_rdas_df$phyto_group)))
+    values = iwanthue(length(unique(cluster_rdas_df$variable)))
   ) +
+  theme_bw()
+```
+
+### Compare values in clusters for each zooplankton group
+
+```{r}
+zoo_test <- zoo_clusters |>
+  pivot_longer(
+    -c(date, cluster),
+    names_to = "superior_group",
+    values_to = "value"
+  ) |>
+  group_by(superior_group) |>
+  mutate(nb = n(), variance = var(value), mean = mean(value)) |>
+  group_by(superior_group, cluster) |>
+  mutate(mean_clust = mean(value), nb_clust = n()) |>
+  mutate(
+    test = abs(
+      (mean_clust - mean) /
+        sqrt((variance / nb_clust) * ((nb - nb_clust) / (nb - 1)))
+    )
+  ) |>
+  group_by(cluster, superior_group, test) |>
+  summarize() |>
+  filter(test >= 1.96) |>
+  arrange(cluster, desc(test))
+```
+
+```{r}
+zoo_test |>
+  ggplot(aes(
+    x = reorder_within(superior_group, test, cluster),
+    y = test
+  )) +
+  geom_bar(stat = "identity") +
+  scale_x_reordered() +
+  coord_flip() +
+  facet_wrap(vars(cluster), scales = "free_y") +
+  labs(x = "Zooplankton group", y = "Test statistic") +
   theme_bw()
 ```
 
