@@ -26,7 +26,6 @@ library(dplyr)
 library(ggplot2)
 library(here)
 library(lubridate)
-library(missMDA)
 library(tidyr)
 ```
 
@@ -52,14 +51,23 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 ## Data
 
 ```{r}
-gravelines_env <- read.csv(
-  here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv"),
-  sep = ";"
+gravelines_env_raw <- read.csv2(
+  here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv")
 )
 ```
 
 ```{r}
-gravelines_env <- gravelines_env |>
+climato_env_raw <- read.csv2(
+  here("Data/Gravelines/Environmental data/MENSQ_59_previous-1950-2024.csv")
+)
+```
+
+# Clean datasets
+
+## Gravelines
+
+```{r}
+gravelines_env <- gravelines_env_raw |>
   select(
     Passage...Date,
     Resultat...Code.parametre,
@@ -72,44 +80,108 @@ gravelines_env <- gravelines_env |>
     value = Resultat...Valeur.de.la.mesure,
     unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
   ) |>
-  mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
-  filter(date >= "1998-01-01" & !(measure %in% c("NO2", "NO3+NO2")))
+  mutate(
+    date = as.Date(date, format = "%Y-%m-%d"),
+    value = as.numeric(value)
+  ) |>
+  filter(date >= "1998-01-01" & (measure %in% c("TEMP", "CHLOROA", "NH4")))
+```
+
+## Climatology
+
+```{r}
+climato_env <- climato_env_raw |>
+  filter(NOM_USUEL == "DUNKERQUE") |>
+  select(AAAAMM, RR, FFM) |>
+  rename(
+    date = AAAAMM,
+    precipitations = RR,
+    wind_speed = FFM
+  ) |>
+  mutate(
+    date = as.Date(paste0(date, "01"), format = "%Y%m%d"),
+    precipitations = as.numeric(precipitations),
+    wind_speed = as.numeric(wind_speed)
+  ) |>
+  filter(date >= as.Date("1998-01-01")) |>
+  pivot_longer(-date, names_to = "measure", values_to = "value") |>
+  mutate(unit = ifelse(measure == "precipitations", "mm", "m.s-1"))
 ```
 
 # Gravelines
 
 ```{r}
-#| fig-cap: Mean monthly values of the environmental variables at the Gravelines site. The lines represent moving averages computed over three months.
+gravelines_env <- gravelines_env |>
+  group_by(measure, date = floor_date(date, "month"), unit) |>
+  summarize(across(value, mean))
+```
+
+```{r}
+#| fig-cap: Mean monthly values of the environmental variables at the Gravelines site.
 
 gravelines_env |>
-  group_by(measure, year = year(date), month = month(date)) |>
-  summarize(across(value, mean)) |>
-  group_by(measure) |>
-  mutate(ma = moving_average(value, 3)) |>
-  ggplot(aes(x = as.Date(paste(year, month, "01", sep = "-")), y = value)) +
+  ggplot(aes(x = date, y = value)) +
   geom_point(size = 0.5) +
-  geom_line(aes(y = ma)) +
-  facet_wrap(vars(measure), scales = "free_y") +
+  geom_line() +
+  facet_wrap(vars(measure), scales = "free_y", ncol = 1) +
   labs(x = "Date", y = NULL) +
   theme_bw()
 ```
 
 ```{r}
-#| fig-cap: Mean monthly values of the environmental variables at the Gravelines site. Different colors represent different years.
+#| fig-cap: Monthly distribution of the environmental variables at the Gravelines site.
 
 gravelines_env |>
-  group_by(
-    year = year(date),
-    month = lubridate::month(date, label = TRUE, locale = "en_US"),
-    measure
-  ) |>
-  reframe(mean = mean(value), sd = sd(value)) |>
-  ggplot(aes(x = month)) +
-  geom_line(aes(y = mean, color = as.factor(year), group = as.factor(year))) +
+  group_by(measure, month = month(date, label = TRUE, locale = "en_US")) |>
+  ggplot(aes(x = month, y = value)) +
+  geom_boxplot() +
   scale_color_viridis_d() +
   facet_wrap(vars(measure), scales = "free_y") +
-  labs(x = "Month", y = "Mean value", color = "Year") +
+  labs(x = "Month", y = NULL) +
   theme_bw()
+```
+
+# Climatology
+
+```{r}
+#| fig-cap: Mean monthly values of the climatological variables at the Dunkereque site.
+
+climato_env |>
+  ggplot(aes(x = date, y = value)) +
+  geom_point(size = 0.5) +
+  geom_line() +
+  facet_wrap(vars(measure), scales = "free_y", ncol = 1) +
+  labs(x = "Date", y = NULL) +
+  theme_bw()
+```
+
+```{r}
+#| fig-cap: Monthly distribution of the climatological variables at the Dunkerque site.
+
+climato_env |>
+  group_by(measure, month = month(date, label = TRUE, locale = "en_US")) |>
+  ggplot(aes(x = month, y = value)) +
+  geom_boxplot() +
+  scale_color_viridis_d() +
+  facet_wrap(vars(measure), scales = "free_y") +
+  labs(x = "Month", y = NULL) +
+  theme_bw()
+```
+
+# Combine the two in a dataset
+
+```{r}
+gravelines_env_full <- rbind(gravelines_env, climato_env) |>
+  select(date, measure, value, unit) |>
+  arrange(date)
+```
+
+```{r}
+write.csv(
+  gravelines_env_full,
+  here("Data/Processed/Environmental-data/gravelines_env.csv"),
+  row.names = FALSE
+)
 ```
 
 # Session info
