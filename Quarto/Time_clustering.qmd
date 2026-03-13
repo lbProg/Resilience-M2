@@ -311,13 +311,23 @@ plot_grid(
 ## RDA on seasonal data by cluster
 
 ```{r}
-zoo_clusters <- zoo_regul |>
-  mutate(cluster = clusters$cluster)
+zoo_clusters <- zoo_regul_hell |>
+  mutate(cluster = clusters$cluster, date = clusters$date)
 ```
 
 ```{r}
-phyto_env_clusters <- phyto_regul |>
-  left_join(gravelines_env) |>
+phyto_env <- phyto_regul |>
+  left_join(gravelines_env)
+```
+
+```{r}
+phyto_env_normalized <- phyto_regul |>
+  mutate(across(-date, log1p)) |>
+  left_join(gravelines_env)
+```
+
+```{r}
+phyto_env_clusters <- phyto_env_normalized |>
   mutate(cluster = clusters$cluster)
 ```
 
@@ -430,6 +440,133 @@ indval <- multipatt(
 )
 
 summary(indval, indvalcomp = TRUE)
+```
+
+## RDA on sliding window
+
+```{r}
+sliding_rda_series <- function(zoo, env, window_sizes) {
+  rda_series <- list()
+
+  for (i in 1:length(window_sizes)) {
+    rda_series[[i]] <- sliding_rda(
+      zoo,
+      env,
+      n = window_sizes[i]
+    )
+  }
+
+  rda_series_r2 <- lapply(rda_series, function(x) {
+    list(x[[1]], lapply(x[[2]], anova, by = "terms"))
+  })
+
+  rda_series_df <- lapply(
+    rda_series_r2,
+    rdas_to_df
+  )
+
+  bind_rows(rda_series_df, .id = "resolution")
+}
+```
+
+```{r}
+sliding_rda <- function(zoo, env, n) {
+  rdas_list <- list()
+
+  for (i in 1:(nrow(zoo) - n + 1)) {
+    t_start <- i + n / 2 - 1
+    t_end <- i + n - 1
+
+    rdas_list[[i]] <- rda(
+      zoo[t_start:t_end, ] ~ .,
+      env[t_start:t_end, -1]
+    )
+  }
+
+  list(
+    data.frame(
+      date_id = 1:(nrow(zoo) - n + 1),
+      date = env[(n / 2):(nrow(zoo) - n / 2), ]$date
+    ),
+    rdas_list
+  )
+}
+```
+
+```{r}
+rdas_to_df <- function(rda_series) {
+  bind_rows(rda_series[[2]], .id = "date_id") |>
+    mutate(date_id = as.numeric(date_id)) |>
+    rownames_to_column("variable") |>
+    left_join(rda_series[[1]]) |>
+    mutate(variable = sub("\\.{3}\\d+", "", variable)) |>
+    group_by(date_id) |>
+    mutate(
+      R2 = Variance / sum(Variance),
+      signif = ifelse(`Pr(>F)` <= 0.05, "p < 0.05", "p > 0.05")
+    ) |>
+    ungroup() |>
+    filter(!(variable == "Residual")) |>
+    complete(variable, date)
+}
+```
+
+Single window size :
+
+```{r}
+window_rda <- sliding_rda_series(
+  zoo_regul_hell,
+  phyto_env_normalized,
+  window_sizes = 30
+)
+```
+
+```{r}
+ggplot(window_rda, aes(x = date, y = R2)) +
+  geom_line(aes(group = variable)) +
+  facet_wrap(vars(variable)) +
+  geom_point(aes(color = signif)) +
+  theme_bw() +
+  theme_timeseries()
+```
+
+For multiple window sizes :
+
+```{r}
+window_sizes <- c(30, 36, 48, 52, 60, 84, 120, 180)
+
+rdas_resolutions <- sliding_rda_series(
+  zoo_regul_hell,
+  phyto_env_normalized,
+  window_sizes = c(30, 36, 48, 52, 60, 84, 120, 180)
+)
+```
+
+```{r}
+palette <- (brewer.pal(
+  n = 7,
+  name = "YlOrRd"
+))
+
+ggplot(rdas_resolutions, aes(x = date, y = resolution, fill = R2, color = R2)) +
+  geom_tile() +
+  facet_wrap(vars(variable)) +
+  scale_y_discrete(
+    expand = c(0, 0),
+    labels = rev(window_sizes),
+    limits = rev
+  ) +
+  scale_fill_gradientn(
+    colours = palette,
+    values = seq(0, 1, length.out = 7)
+  ) +
+  scale_color_gradientn(
+    colours = palette,
+    values = seq(0, 1, length.out = 7)
+  ) +
+  labs(x = "Date", y = "Window size (months)", fill = "R²", color = "R²") +
+  theme_bw() +
+  theme_timeseries(expand = c(0, 0))
 ```
 
 # Session info
