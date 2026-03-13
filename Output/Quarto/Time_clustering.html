@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Lucien Bastin">
-<meta name="dcterms.date" content="2026-03-12">
+<meta name="dcterms.date" content="2026-03-13">
 
 <title>Time-constrained clustering of the plankton communities</title>
 <style>
@@ -2228,6 +2228,7 @@ font-family: inherit;
   <li><a href="#rda-on-seasonal-data-by-cluster" id="toc-rda-on-seasonal-data-by-cluster" class="nav-link" data-scroll-target="#rda-on-seasonal-data-by-cluster">RDA on seasonal data by cluster</a>
   <ul class="collapse">
   <li><a href="#compare-values-in-clusters-for-each-zooplankton-group" id="toc-compare-values-in-clusters-for-each-zooplankton-group" class="nav-link" data-scroll-target="#compare-values-in-clusters-for-each-zooplankton-group">Compare values in clusters for each zooplankton group</a></li>
+  <li><a href="#indicator-species-analysis" id="toc-indicator-species-analysis" class="nav-link" data-scroll-target="#indicator-species-analysis">Indicator species analysis</a></li>
   </ul></li>
   </ul></li>
   <li><a href="#session-info" id="toc-session-info" class="nav-link" data-scroll-target="#session-info">Session info</a></li>
@@ -2255,7 +2256,7 @@ font-family: inherit;
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">March 12, 2026</p>
+      <p class="date">March 13, 2026</p>
     </div>
   </div>
   
@@ -2293,6 +2294,7 @@ font-family: inherit;
   <li><a href="#rda-on-seasonal-data-by-cluster" id="toc-rda-on-seasonal-data-by-cluster">RDA on seasonal data by cluster</a>
   <ul>
   <li><a href="#compare-values-in-clusters-for-each-zooplankton-group" id="toc-compare-values-in-clusters-for-each-zooplankton-group">Compare values in clusters for each zooplankton group</a></li>
+  <li><a href="#indicator-species-analysis" id="toc-indicator-species-analysis">Indicator species analysis</a></li>
   </ul></li>
   </ul></li>
   <li><a href="#session-info" id="toc-session-info">Session info</a></li>
@@ -2314,14 +2316,15 @@ font-family: inherit;
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggrepel)</span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(hues)</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(lubridate)</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(pastecs)</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(RColorBrewer)</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rioja)</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tibble)</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(vegan)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(indicspecies)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(lubridate)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(pastecs)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(RColorBrewer)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rioja)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tibble)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(vegan)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -2702,12 +2705,68 @@ font-family: inherit;
 </div>
 </div>
 </section>
+<section id="indicator-species-analysis" class="level3">
+<h3 class="anchored" data-anchor-id="indicator-species-analysis">Indicator species analysis</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>indval <span class="ot">&lt;-</span> <span class="fu">multipatt</span>(</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  zoo_regul[<span class="sc">-</span><span class="dv">1</span>],</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  clusters<span class="sc">$</span>cluster,</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">duleg =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">how</span>(<span class="at">nperm =</span> <span class="dv">999</span>)</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(indval, <span class="at">indvalcomp =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+ Multilevel pattern analysis
+ ---------------------------
+
+ Association function: IndVal.g
+ Significance level (alpha): 0.05
+
+ Total number of species: 34
+ Selected number of species: 16 
+ Number of species associated to 1 group: 16 
+ Number of species associated to 2 groups: 0 
+ Number of species associated to 3 groups: 0 
+
+ List of species associated to each combination: 
+
+ Group 2  #sps.  1 
+                   A      B  stat p.value   
+Pseudocalanus 0.3968 0.8904 0.594   0.009 **
+
+ Group 3  #sps.  3 
+                 A      B  stat p.value    
+Centropages 0.5045 1.0000 0.710   0.009 ** 
+Isias       0.7524 0.2169 0.404   0.001 ***
+Oncaeidae   0.8161 0.1928 0.397   0.003 ** 
+
+ Group 4  #sps.  12 
+                      A      B  stat p.value    
+Paracalanus      0.5758 0.9675 0.746   0.001 ***
+Pseudodiaptomus  0.8828 0.6016 0.729   0.001 ***
+Decapod_larva    0.5349 0.8780 0.685   0.001 ***
+Oikopleura       0.4772 0.9756 0.682   0.002 ** 
+Euterpina        0.4250 0.9756 0.644   0.003 ** 
+Cirriped_larva   0.4013 0.9837 0.628   0.004 ** 
+Acartiidae       0.3900 1.0000 0.624   0.015 *  
+Gasteropod_larva 0.4377 0.8130 0.597   0.001 ***
+Jellyfish        0.3876 0.6585 0.505   0.049 *  
+Fish_larva       0.5591 0.2927 0.405   0.035 *  
+Fritillaria      0.7042 0.2276 0.400   0.026 *  
+Labidocera       0.7542 0.1789 0.367   0.022 *  
+---
+Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1 </code></pre>
+</div>
+</div>
+</section>
 </section>
 </section>
 <section id="session-info" class="level1">
 <h1>Session info</h1>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>R version 4.5.2 (2025-10-31)
 Platform: x86_64-redhat-linux-gnu
@@ -2731,13 +2790,13 @@ attached base packages:
 [1] stats     graphics  grDevices datasets  utils     methods   base     
 
 other attached packages:
- [1] vegan_2.7-3         permute_0.9-10      tidytext_0.4.3     
- [4] tidyr_1.3.2         tibble_3.3.1        rioja_1.0-7        
- [7] RColorBrewer_1.1-3  pastecs_1.4.2       lubridate_1.9.5    
-[10] hues_0.2.0          here_1.0.2          ggrepel_0.9.7      
-[13] ggh4x_0.3.1         ggplot2_4.0.2       ggdendro_0.2.0     
-[16] fastDummies_1.7.5   dplyr_1.2.0         data.table_1.18.2.1
-[19] cowplot_1.2.0       conflicted_1.2.0   
+ [1] vegan_2.7-3         tidytext_0.4.3      tidyr_1.3.2        
+ [4] tibble_3.3.1        rioja_1.0-7         RColorBrewer_1.1-3 
+ [7] pastecs_1.4.2       lubridate_1.9.5     indicspecies_1.8.0 
+[10] permute_0.9-10      hues_0.2.0          here_1.0.2         
+[13] ggrepel_0.9.7       ggh4x_0.3.1         ggplot2_4.0.2      
+[16] ggdendro_0.2.0      fastDummies_1.7.5   dplyr_1.2.0        
+[19] data.table_1.18.2.1 cowplot_1.2.0       conflicted_1.2.0   
 
 loaded via a namespace (and not attached):
  [1] gtable_0.3.6      xfun_0.56         htmlwidgets_1.6.4 lattice_0.22-9   

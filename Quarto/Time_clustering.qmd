@@ -32,6 +32,7 @@ library(ggplot2)
 library(ggrepel)
 library(here)
 library(hues)
+library(indicspecies)
 library(lubridate)
 library(pastecs)
 library(RColorBrewer)
@@ -416,6 +417,19 @@ zoo_test |>
   facet_wrap(vars(cluster), scales = "free_y") +
   labs(x = "Zooplankton group", y = "Test statistic") +
   theme_bw()
+```
+
+### Indicator species analysis
+
+```{r}
+indval <- multipatt(
+  zoo_regul[-1],
+  clusters$cluster,
+  duleg = TRUE,
+  control = how(nperm = 999)
+)
+
+summary(indval, indvalcomp = TRUE)
 ```
 
 # Session info
