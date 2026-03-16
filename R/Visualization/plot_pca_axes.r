@@ -15,5 +15,6 @@ plot_pca_axes <- function(pca, commu, n, expl_var = FALSE) {
       labeller = ifelse(expl_var, axis_labeller, "label_value")
     ) +
     labs(x = "Date", y = "Value") +
+    theme_bw() +
     theme_timeseries()
 }
