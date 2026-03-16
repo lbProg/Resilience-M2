@@ -77,6 +77,12 @@ gravelines_zoo <- gravelines_zoo |>
   filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
 ```
 
+```{r}
+zoo_deseasonalized <- read.csv(here(
+  "Data/Processed/db-mem/deseasonalized_zoo.csv"
+))
+```
+
 ### Phytoplankton
 
 ```{r}
@@ -99,6 +105,8 @@ gravelines_phyto <- gravelines_phyto |>
 ```
 
 # Zooplankton
+
+## Seasonalized
 
 ```{r}
 zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
@@ -124,9 +132,45 @@ plot_pca(
 ```
 
 ```{r}
-#| fig-cap: First 6 PCA axes of the Hellinger-transformed phytoplankton community without commercial samples
+#| fig-cap: First 6 PCA axes of the Hellinger-transformed zooplankton community
 
 plot_pca_axes(zoo_pca, zoo_commu, n = 6, expl_var = TRUE)
+```
+
+## Deseasonalized
+
+```{r}
+zoo_deseasonalized <- zoo_deseasonalized |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
+```{r}
+zoo_deseasonalized_pca <- zoo_deseasonalized |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
+#| fig-cap: PCA of the deseasonalized zooplankton community
+
+plot_pca(
+  zoo_deseasonalized_pca,
+  "Year",
+  lubridate::year(zoo_deseasonalized$date)
+) +
+  scale_color_viridis_d()
+```
+
+```{r}
+#| fig-cap: First 6 PCA axes of the deseasonalized zooplankton community
+
+plot_pca_axes(
+  zoo_deseasonalized_pca,
+  zoo_deseasonalized,
+  n = 6,
+  expl_var = TRUE
+)
 ```
 
 # Phytoplankton
