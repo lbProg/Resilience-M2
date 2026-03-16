@@ -19,20 +19,16 @@ gravelines_zoo <- read.csv("Data/gravelines_zoo.csv")
 zoo_groups_traits <- read.csv("Data/zoo_groups_lifecycle.csv") |>
   mutate(taxo_id = as.character(taxo_id))
 
-gravelines_zoo <- clean_gravelines_data(gravelines_zoo)|>
-  left_join(zoo_groups_traits) |>
-  filter(superior_group != "REMOVE") |>
-  group_by(date) |>
-  filter(!(all(superior_group == "Fish_larva"))) |>
-  ungroup()
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
 
 zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
-zoo_contrib <- compute_taxa_contribution(zoo_commu)
 
-gravelines_zoo <- gravelines_zoo |>
-  left_join(zoo_contrib, by = join_by(superior_group == taxo_id)) |>
-  filter(percent_zero < 95) |>
-  filter(superior_group != "Cyclopinoides")
+print(zoo_commu |> select(-date) |> decostand("hellinger"))
+
+deseasonalized_commu <- read.csv("Data/deseasonalized_zoo.csv")
 
 # App --------------------------------------------------------------------
 
@@ -64,6 +60,7 @@ ui <- page_fluid(
           actionButton("select_holo", label = "Select all holoplankton"),
           actionButton("select_mero", label = "Select all meroplankton"),
           actionButton("select_copepods", label = "Select all copepods"),
+          checkboxInput("deseason", "Deseasonalized data")
         )
       ),
       card(
@@ -91,9 +88,6 @@ ui <- page_fluid(
         col_widths = c(1, 1),
         row_heights = c(1, 2)
       )
-    ),
-    nav_panel(
-      "Time-constrained clustering"
     )
   ),
   tags$style(
@@ -112,31 +106,13 @@ server <- function(input, output, session) {
   # PCA computation
 
   filtered_zoo_commu <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    gravelines_zoo |>
-      filter(superior_group %in% input$zoo_groups) |>
-      make_community_table("superior_group")
-  })
-
-  deseasonalized_commu <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    all_dates <- data.frame(
-      date = seq(as.Date("1998-01-01"), as.Date("2024-12-01"), "1 month")
-    )
-    
-    zoo_commu_monthly <- filtered_zoo_commu() |>
-      group_by(date = floor_date(date, "month")) |>
-      summarize(across(everything(), mean)) |>
-      right_join(all_dates) |>
-      arrange(date)
-
-    zoo_commu_monthly[is.na(zoo_commu_monthly)] <- 0
-
-    zoo_commu_monthly |>
-      mutate(date = zoo_commu_monthly$date, .before = everything()) |>
-      filter(!if_all(-1, ~ . == 0))
+    # input_data <- ifelse(input$deseason, deseasonalized_commu, zoo_commu)
+    zoo_commu |>
+      select(date, input$zoo_groups)
   })
 
   zoo_pca <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    deseasonalized_commu() |>
+    filtered_zoo_commu() |>
       select(-date) |>
       decostand("hellinger") |>
       rda() |>
@@ -144,7 +120,7 @@ server <- function(input, output, session) {
   })
 
   grouping <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
-    year(deseasonalized_commu()$date)
+    year(filtered_zoo_commu()$date)
   })
 
   axis_1 <- eventReactive(input$compute_pca, ignoreNULL = TRUE, {
@@ -168,7 +144,7 @@ server <- function(input, output, session) {
     )
 
     output$pca_axes <- renderPlot(
-      plot_pca_axes(zoo_pca(), deseasonalized_commu(), 6)
+      plot_pca_axes(zoo_pca(), filtered_zoo_commu(), 6)
     )
   })
 
