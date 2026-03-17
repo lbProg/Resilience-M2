@@ -41,6 +41,7 @@ library(tibble)
 library(tidyr)
 library(tidytext)
 library(vegan)
+library(zoo)
 ```
 
 ```{r}
@@ -54,6 +55,7 @@ conflicted::conflict_scout()
 ```{r}
 conflicted::conflicts_prefer(
   dplyr::filter(),
+  dplyr::first(),
   lubridate::week(),
   lubridate::month(),
   lubridate::year()
@@ -251,6 +253,10 @@ zoo_clustering <- chclust(vegdist(
 ```
 
 ```{r}
+bstick(zoo_clustering)
+```
+
+```{r}
 clusters <- data.frame(
   date = zoo_regul$date,
   cluster = as.character(cutree(zoo_clustering, 4))
@@ -271,6 +277,43 @@ plot_grid(
   align = "v",
   axis = "lr"
 )
+```
+
+## Another look at abundances
+
+```{r}
+ma_widths <- c(1, seq(length.out = 10, by = 12, from = 12))
+
+transition_dates <- c(
+  as.Date("2002-01-01"),
+  as.Date("2008-01-01"),
+  as.Date("2014-01-01")
+)
+
+x <- expand.grid(date = zoo_deseasonalized_regul$date, width = ma_widths) |>
+  as.data.frame() |>
+  left_join(zoo_deseasonalized_regul) |>
+  group_by(width) |>
+  mutate(across(
+    -c(date),
+    ~ rollmean(., first(width), align = "center", fill = "NA")
+  )) |>
+  pivot_longer(-c(date, width), names_to = "group", values_to = "abundance")
+
+x |>
+  ggplot(aes(x = date, y = abundance, color = width)) +
+  geom_line(aes(group = width)) +
+  annotate(
+    "segment",
+    x = transition_dates,
+    xend = transition_dates,
+    y = rep(-Inf, length(transition_dates)),
+    yend = rep(Inf, length(transition_dates))
+  ) +
+  scale_color_viridis_c() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw() +
+  theme_timeseries()
 ```
 
 ## RDA on seasonal data by cluster
