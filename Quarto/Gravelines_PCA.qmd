@@ -43,6 +43,7 @@ conflicted::conflict_scout()
 ```{r}
 conflicted::conflicts_prefer(
   dplyr::filter(),
+  dplyr::lag(),
   lubridate::year(),
   lubridate::month()
 )
@@ -176,6 +177,31 @@ plot_pca_axes(
 )
 ```
 
+```{r}
+zoo_regularized <- zoo_deseasonalized |>
+  regularize_monthly()
+  
+zoo_pca_regularized <- zoo_regularized |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data()
+
+zoo_pca_regularized$sites_scores |>
+  as.data.frame() |>
+  mutate(date = zoo_regularized$date) |>
+  select(date, PC1:PC3) |>
+  mutate(
+    zi = (PC1 - mean(PC1)) / sd(PC1),
+    Cusum = cumsum(zi)
+  ) |>
+  ggplot(aes(x = date)) +
+  geom_line(aes(y = PC1)) +
+  geom_line(aes(y = Cusum / 100), color = "red") +
+  scale_y_continuous(sec.axis = sec_axis(~ . * 100, name = "Cusum")) +
+  theme_bw() +
+  theme_timeseries()
+```
+
 ## For each group
 
 ```{r}
@@ -183,7 +209,34 @@ zoo_deseasonalized_regul <- regularize_monthly(zoo_deseasonalized)
 ```
 
 ```{r}
-pc_copepods <- zoo_deseasonalized_regul |>
+plot_pca_cusum <- function(pca) {
+  pca$sites_scores |>
+    as.data.frame() |>
+    mutate(date = zoo_regularized$date) |>
+    select(date, PC1:PC3) |>
+    pivot_longer(-date, names_to = "PC", values_to = "value") |>
+    group_by(PC) |>
+    mutate(
+      Cusum = cumsum(value - mean(value)) / sd(value)
+    ) |>
+    ggplot(aes(x = date)) +
+    geom_line(aes(y = value), linewidth = 0.2) +
+    geom_line(aes(y = Cusum / 100), color = "red") +
+    scale_y_continuous(sec.axis = sec_axis(~ . * 100, name = "Cusum")) +
+    facet_wrap(vars(PC), labeller = function(value) {
+      list(paste(
+        value[[1]],
+        paste0("(", pca$percent_var, " %)"),
+        sep = " "
+      ))
+    }) +
+    theme_bw() +
+    theme_timeseries()
+}
+```
+
+```{r}
+copepod_pca <- zoo_deseasonalized_regul |>
   select(
     date,
     unique(
@@ -194,12 +247,11 @@ pc_copepods <- zoo_deseasonalized_regul |>
   ) |>
   select(-date) |>
   rda() |>
-  extract_pca_data() |>
-  plot_pca_axes(zoo_deseasonalized_regul, 3, TRUE)
+  extract_pca_data()
 ```
 
 ```{r}
-pc_holo <- zoo_deseasonalized_regul |>
+holo_pca <- zoo_deseasonalized_regul |>
   select(
     date,
     unique(
@@ -210,12 +262,11 @@ pc_holo <- zoo_deseasonalized_regul |>
   ) |>
   select(-date) |>
   rda() |>
-  extract_pca_data() |>
-  plot_pca_axes(zoo_deseasonalized_regul, 3, TRUE)
+  extract_pca_data()
 ```
 
 ```{r}
-pc_mero <- zoo_deseasonalized_regul |>
+mero_pca <- zoo_deseasonalized_regul |>
   select(
     date,
     unique(
@@ -226,15 +277,14 @@ pc_mero <- zoo_deseasonalized_regul |>
   ) |>
   select(-date) |>
   rda() |>
-  extract_pca_data() |>
-  plot_pca_axes(zoo_deseasonalized_regul, 3, TRUE)
+  extract_pca_data()
 ```
 
 ```{r}
 ggarrange(
-  pc_copepods,
-  pc_holo,
-  pc_mero,
+  plot_pca_cusum(copepod_pca),
+  plot_pca_cusum(holo_pca),
+  plot_pca_cusum(mero_pca),
   ncol = 1,
   labels = c("Copepods", "Holoplankton", "Meroplankton")
 )
