@@ -26,9 +26,11 @@ library(cmocean)
 library(conflicted)
 library(dplyr)
 library(ggplot2)
+library(ggpubr)
 library(ggrepel)
 library(here)
 library(lubridate)
+library(pastecs)
 library(tibble)
 library(tidyr)
 library(vegan)
@@ -41,7 +43,8 @@ conflicted::conflict_scout()
 ```{r}
 conflicted::conflicts_prefer(
   dplyr::filter(),
-  lubridate::year()
+  lubridate::year(),
+  lubridate::month()
 )
 ```
 
@@ -171,6 +174,95 @@ plot_pca_axes(
   n = 6,
   expl_var = TRUE
 )
+```
+
+## For each group
+
+```{r}
+zoo_deseasonalized_regul <- regularize_monthly(zoo_deseasonalized)
+```
+
+```{r}
+pc_copepods <- zoo_deseasonalized_regul |>
+  select(
+    date,
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "cop") |>
+        pull(superior_group)
+    )
+  ) |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca_axes(zoo_deseasonalized_regul, 3, TRUE)
+```
+
+```{r}
+pc_holo <- zoo_deseasonalized_regul |>
+  select(
+    date,
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "non-cop" & lifecycle == "Holoplanktonic") |>
+        pull(superior_group)
+    )
+  ) |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca_axes(zoo_deseasonalized_regul, 3, TRUE)
+```
+
+```{r}
+pc_mero <- zoo_deseasonalized_regul |>
+  select(
+    date,
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "non-cop" & lifecycle == "Meroplanktonic") |>
+        pull(superior_group)
+    )
+  ) |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca_axes(zoo_deseasonalized_regul, 3, TRUE)
+```
+
+```{r}
+ggarrange(
+  pc_copepods,
+  pc_holo,
+  pc_mero,
+  ncol = 1,
+  labels = c("Copepods", "Holoplankton", "Meroplankton")
+)
+```
+
+## Only seasonality
+
+```{r}
+zoo_seasonality <- ((zoo_commu[-1] |> decostand("hellinger")) -
+  zoo_deseasonalized[-1]) |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
+```{r}
+zoo_seasonality |>
+  pivot_longer(-date, names_to = "group", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw()
+```
+
+```{r}
+zoo_seasonality |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca_axes(zoo_seasonality, 6, TRUE)
 ```
 
 # Phytoplankton
