@@ -7,8 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
-fig-width: 12
-fig-height: 7
+fig-width: 16
+fig-height: 9
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -221,7 +221,13 @@ Single window size :
 
 ```{r}
 window_rda <- sliding_rda_series(
-  zoo_regul_hell,
+  zoo_regul_hell |> select(
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "cop") |>
+        pull(superior_group)
+    )
+  ),
   phyto_env_normalized,
   window_sizes = 30
 )
@@ -229,7 +235,7 @@ window_rda <- sliding_rda_series(
 
 ```{r}
 ggplot(window_rda, aes(x = date, y = R2)) +
-  geom_line(aes(group = variable)) +
+  geom_line(aes(group = variable)) + 
   facet_wrap(vars(variable)) +
   geom_point(aes(color = signif)) +
   theme_bw() +
@@ -239,13 +245,7 @@ ggplot(window_rda, aes(x = date, y = R2)) +
 For multiple window sizes :
 
 ```{r}
-window_sizes <- c(30, 36, 48, 52, 60, 84, 120, 180)
-
-rdas_resolutions <- sliding_rda_series(
-  zoo_regul_hell,
-  phyto_env_normalized,
-  window_sizes = window_sizes
-)
+window_sizes <- c(30, 36, 48, 60, 84, 120, 180)
 ```
 
 ```{r}
@@ -254,25 +254,78 @@ palette <- (brewer.pal(
   name = "YlOrRd"
 ))
 
-ggplot(rdas_resolutions, aes(x = date, y = resolution, fill = R2, color = R2)) +
-  geom_tile() +
-  facet_wrap(vars(variable)) +
-  scale_y_discrete(
-    expand = c(0, 0),
-    labels = rev(window_sizes),
-    limits = rev
-  ) +
-  scale_fill_gradientn(
-    colours = palette,
-    values = seq(0, 1, length.out = 7)
-  ) +
-  scale_color_gradientn(
-    colours = palette,
-    values = seq(0, 1, length.out = 7)
-  ) +
-  labs(x = "Date", y = "Window size (months)", fill = "R²", color = "R²") +
-  theme_bw() +
-  theme_timeseries(expand = c(0, 0))
+plot_rdas_resolutions <- function(rdas_resolutions) {
+  ggplot(rdas_resolutions, aes(x = date, y = resolution, fill = R2, color = R2)) +
+    geom_tile() +
+    facet_wrap(vars(variable)) +
+    scale_y_discrete(
+      expand = c(0, 0),
+      labels = rev(window_sizes),
+      limits = rev
+    ) +
+    scale_fill_gradientn(
+      colours = palette,
+      values = seq(0, 1, length.out = 7)
+    ) +
+    scale_color_gradientn(
+      colours = palette,
+      values = seq(0, 1, length.out = 7)
+    ) +
+    labs(x = "Date", y = "Window size (months)", fill = "R²", color = "R²") +
+    theme_bw() +
+    theme_timeseries(expand = c(0, 0))
+}
+```
+
+Copepods
+
+```{r}
+sliding_rda_series(
+  zoo_regul_hell |> select(
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "cop") |>
+        pull(superior_group)
+    )
+  ),
+  phyto_env_normalized,
+  window_sizes = window_sizes
+) |>
+  plot_rdas_resolutions()
+```
+
+Holoplankton
+
+```{r}
+sliding_rda_series(
+  zoo_regul_hell |> select(
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "non-cop" & lifecycle == "Holoplanktonic") |>
+        pull(superior_group)
+    )
+  ),
+  phyto_env_normalized,
+  window_sizes = window_sizes
+) |>
+  plot_rdas_resolutions()
+```
+
+Meroplankton
+
+```{r}
+sliding_rda_series(
+  zoo_regul_hell |> select(
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "non-cop" & lifecycle == "Meroplanktonic") |>
+        pull(superior_group)
+    )
+  ),
+  phyto_env_normalized,
+  window_sizes = window_sizes
+) |>
+  plot_rdas_resolutions()
 ```
 
 # Session info
