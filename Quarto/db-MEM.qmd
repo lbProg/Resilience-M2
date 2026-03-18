@@ -37,6 +37,16 @@ library(vegan)
 ```
 
 ```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter()
+)
+```
+
+```{r}
 set.seed(1)
 ```
 
