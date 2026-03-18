@@ -7,8 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
-fig-width: 12
-fig-height: 7
+fig-width: 16
+fig-height: 9
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -32,11 +32,24 @@ library(hues)
 library(lubridate)
 library(NbClust)
 library(rioja)
+library(roll)
 library(stringr)
 library(tibble)
 library(tidyr)
 library(vegan)
 library(zoo)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter(),
+  lubridate::year(),
+  lubridate::week()
+)
 ```
 
 ## Functions
@@ -72,8 +85,6 @@ zoo_groups_traits <- read.csv(here(
 )) |> mutate(taxo_id = as.character(taxo_id))
 ```
 
-Filter out zooplankton groups that have more than 95% of zeroes. Also remove superior group "Cyclopinoides" because it disappears suddenly in 2008 (most likely an identification problem).
-
 ```{r}
 gravelines_zoo <- gravelines_zoo |>
   clean_gravelines_data() |>
@@ -88,31 +99,30 @@ gravelines_phyto <- gravelines_phyto |>
   filter_gravelines_data()
 ```
 
-### Environmental data
-
 ```{r}
-gravelines_env <- read.csv(
-  here("Data/Raw/Gravelines/Q2_IGA_GravA_ENV_SEANOE.csv"),
-  sep = ";"
-)
+zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
+phyto_commu <- make_community_table(gravelines_phyto, "superior_group")
 ```
 
 ```{r}
-gravelines_env <- gravelines_env |>
-  select(
-    Passage...Date,
-    Resultat...Code.parametre,
-    Resultat...Valeur.de.la.mesure,
-    Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
-  ) |>
-  rename(
-    date = Passage...Date,
-    measure = Resultat...Code.parametre,
-    value = Resultat...Valeur.de.la.mesure,
-    unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
-  ) |>
-  mutate(date = as.Date(date, format = "%Y-%m-%d")) |>
-  filter(date >= "1998-01-01" & !(measure %in% c("NO2", "NO3+NO2")))
+zoo_deseasonalized <- read.csv(here(
+  "Data/Processed/db-mem/deseasonalized_zoo.csv"
+)) |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
+### Environmental data
+
+```{r}
+gravelines_env <- read.csv(here(
+  "Data/Processed/Environmental-data/gravelines_env.csv"
+))
+```
+
+```{r}
+gravelines_env <- gravelines_env[-4] |>
+  mutate(date = as.Date(date)) |>
+  pivot_wider(names_from = "measure", values_from = "value")
 ```
 
 # Time series exploration
@@ -147,57 +157,37 @@ timeseries
 Let's look at the calendar of sampling dates.
 
 ```{r}
-combined_ts <- unique(c(gravelines_phyto$date, gravelines_zoo$date))
+zoo_sampling <- data.frame(date = zoo_commu$date, zoo = TRUE)
 ```
 
 ```{r}
-calendar <- data.frame(date = seq(min(combined_ts), max(combined_ts), "days"))
-samplings <- data.frame(
-  date = combined_ts
+calendar <- data.frame(
+  date = seq(as.Date("1998-01-01"), as.Date("2024-12-31"), "days")
 ) |>
-  left_join(data.frame(
-    date = unique(gravelines_phyto$date),
-    phyto_sampled = TRUE
-  )) |>
-  left_join(data.frame(date = unique(gravelines_zoo$date), zoo_sampled = TRUE))
+  left_join(zoo_sampling) |>
+  replace_na(list(zoo = FALSE))
 ```
 
 ```{r}
-calendar <- calendar |>
-  left_join(samplings) |>
-  replace_na(list(phyto_sampled = FALSE, zoo_sampled = FALSE)) |>
-  rowwise() |>
-  mutate(
-    sampling = ifelse(
-      phyto_sampled && zoo_sampled,
-      "phyto+zoo",
-      ifelse(phyto_sampled, "phyto", ifelse(zoo_sampled, "zoo", "none"))
-    )
-  )
-```
-
-```{r}
-#| fig-cap: Sampling calendar for phytoplankton and zooplankton at the Gravelines site.
 #| fig-width: 16
 #| fig-height: 10
+#| fig-cap: Calendar of the zooplankton sampling
 
 calendar_palette <- c(
-  "none" = "gray90",
-  "phyto" = "#8FC23D",
-  "zoo" = "#113289",
-  "phyto+zoo" = "#D25A9E"
+  "FALSE" = "gray90",
+  "TRUE" = "#113289"
 )
 
 ggplot_calendar_heatmap(
   calendar,
   'date',
-  'sampling',
+  'zoo',
   monthBorderSize = 0.75,
   n_cols = 3
 ) +
   scale_fill_manual(
     values = calendar_palette,
-    breaks = c("none", "phyto", "zoo", "phyto+zoo")
+    breaks = c("none", "zoo")
   ) +
   labs(x = "Month", y = "Day", fill = "Sampling") +
   theme_test()
@@ -211,24 +201,22 @@ ggplot_calendar_heatmap(
 gravelines_zoo |>
   group_by(date) |>
   summarize(across(abundance, sum)) |>
-  ggplot(aes(x = date, y = abundance**(1/4))) +
+  ggplot(aes(x = date, y = abundance)) +
   geom_line() +
+  theme_bw() +
   theme_timeseries()
 ```
 
 ## Zooplankton abundance by superior group
 
 ```{r}
-#| fig-width: 16
-#| fig-height: 9
-
-gravelines_zoo |>
-  group_by(date, superior_group) |>
-  mutate(mean_abund = mean(abundance**(1/4))) |>
-  ggplot(aes(x = date, y = abundance**(1/4))) +
+zoo_commu |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
   geom_point(size = 0.5) +
-  geom_line(aes(y = mean_abund)) +
-  facet_wrap(vars(superior_group)) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw() +
   theme_timeseries()
 ```
 
@@ -238,34 +226,35 @@ gravelines_zoo |>
 gravelines_phyto |>
   group_by(date) |>
   summarize(across(abundance, sum)) |>
-  ggplot(aes(x = date, y = abundance**(1/4))) +
+  mutate(`abundance^(1/4)` = abundance**(1 / 4)) |>
+  pivot_longer(
+    c(abundance, `abundance^(1/4)`),
+    names_to = "method",
+    values_to = "value"
+  ) |>
+  ggplot(aes(x = date, y = value)) +
   geom_line() +
+  facet_wrap(vars(method), scales = "free_y", ncol = 1) +
+  theme_bw() +
   theme_timeseries()
 ```
 
 ## Phytoplankton abundance by superior group
 
 ```{r}
-#| fig-width: 16 
-#| fig-height: 9
-
-gravelines_phyto |>
-  group_by(date, superior_group) |>
-  mutate(mean_abund = mean(abundance**(1/4))) |>
-  ggplot(aes(x = date, y = abundance**(1/4))) +
+phyto_commu |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance**(1 / 4))) +
   geom_point(size = 0.5) +
-  geom_line(aes(y = mean_abund)) +
-  facet_wrap(vars(superior_group), scales = "free_y") +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw() +
   theme_timeseries()
 ```
 
 # Evolution of the communities
 
 ## Phytoplankton
-
-```{r}
-phyto_commu <- make_community_table(gravelines_phyto, "superior_group")
-```
 
 ```{r}
 #| fig-cap: Relative abundances of each phytoplankton group during the year. Color bars represent the mean abundance of each group per week, computed over every year. The black bar shows the quadratic root transformed mean phytoplankton abundance for each week.
@@ -425,34 +414,16 @@ plot_pca_axes(zoo_pca, zoo_commu, 6, expl_var = TRUE)
 ### Only copepods (monthly)
 
 ```{r}
-zoo_commu_copepods <- gravelines_zoo |>
-  filter(copepod == "cop") |>
-  make_community_table("superior_group") |>
-  select(-c(Corycaeidae, Clausidiidae, Siphonostomatoida)) |>
-  filter(!if_all(-1, ~ . == 0))
+zoo_commu_copepods <- zoo_deseasonalized |>
+  select(
+    date,
+    unique(gravelines_zoo |> filter(copepod == "cop") |> pull(superior_group))
+  )
 ```
 
 ```{r}
-all_dates <- data.frame(
-  date = seq(as.Date("1998-01-01"), as.Date("2024-12-01"), "1 month")
-)
-
-zoo_commu_monthly <- zoo_commu_copepods |>
-  group_by(date = floor_date(date, "month")) |>
-  summarize(across(everything(), mean)) |>
-  right_join(all_dates) |>
-  arrange(date)
-
-zoo_commu_monthly[is.na(zoo_commu_monthly)] <- 0
-
-zoo_commu_monthly <- zoo_commu_monthly |>
-  mutate(date = zoo_commu_monthly$date, .before = everything())
-```
-
-```{r}
-zoo_pca_copepods <- zoo_commu_monthly |>
+zoo_pca_copepods <- zoo_commu_copepods |>
   select(-date) |>
-  decostand("hellinger") |>
   rda() |>
   extract_pca_data(scaling = 1)
 ```
@@ -463,11 +434,72 @@ zoo_pca_copepods <- zoo_commu_monthly |>
 plot_pca(
   zoo_pca_copepods,
   "Year",
-  lubridate::year(zoo_commu_monthly$date),
-  ax_1 = "PC1",
-  ax_2 = "PC2"
+  year(zoo_commu_copepods$date)
 ) +
   scale_color_viridis_d()
+```
+
+```{r}
+#| fig-cap: First six PCA axes of the Hellinger-transformed copepod community.
+
+plot_pca_axes(zoo_pca_copepods, zoo_commu_copepods, 6, expl_var = TRUE)
+```
+
+# Resilience indicators
+
+```{r}
+zoo_deseasonalized |>
+  mutate(across(-date, ~ roll_var(., 120))) |>
+  pivot_longer(-date, names_to = "group", values_to = "value") |>
+  ggplot(aes(x = date, y = sqrt(value))) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw() +
+  theme_timeseries()
+```
+
+```{r}
+zoo_pca_copepods$sites_scores |>
+  select(-sites) |>
+  mutate(date = zoo_commu_copepods$date) |>
+  select(date, PC1:PC6) |>
+  pivot_longer(-date, names_to = "PC", values_to = "value") |>
+  group_by(PC) |>
+  mutate(
+    median = roll_median(value, 36),
+    variance = roll_var(value, 36),
+    first_qt = roll_quantile(value, 36, p = 0.25),
+    third_qt = roll_quantile(value, 36, p = 0.75)
+  ) |>
+  ggplot(aes(x = date, y = median)) +
+  # geom_ribbon(
+  #   aes(ymin = median - variance, ymax = median + variance),
+  #   fill = "grey70"
+  # ) +
+  geom_line(aes(color = variance), linewidth = 1) +
+  facet_wrap(vars(PC), scales = "free_y") +
+  scale_color_viridis_c() +
+  theme_bw() +
+  theme_timeseries()
+```
+
+```{r}
+zoo_deseason_yearly <- zoo_deseasonalized |>
+  select(
+    date,
+    unique(
+      gravelines_zoo |>
+        filter(copepod == "cop") |>
+        pull(superior_group)
+    )
+  )
+```
+
+```{r}
+zoo_deseason_yearly[-1] |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca_axes(zoo_deseason_yearly, 6, TRUE)
 ```
 
 # Session info
