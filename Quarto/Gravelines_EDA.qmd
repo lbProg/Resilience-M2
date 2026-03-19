@@ -280,6 +280,21 @@ phyto_commu |>
   add_mean_abundance_line()
 ```
 
+Without Coccolithophyceae and log10p transformation.
+
+```{r}
+phyto_regul |>
+  select(-Coccolithophyceae) |>
+  mutate(across(-date, ~log10(. + 1))) |>
+  pivot_longer(-date, names_to = "superior_group", values_to = "abundance") |>
+  group_by(date) |>
+  mutate(proportion = abundance / sum(abundance)) |>
+  group_by(time_grouping = year(date), superior_group) |>
+  summarize(across(proportion, mean), across(abundance, sum)) |>
+  plot_relative_abundances("Year", "proportion") |>
+  add_mean_abundance_line()
+```
+
 ```{r}
 phyto_pca <- phyto_commu |>
   select(-date) |>
