@@ -398,6 +398,30 @@ cluster_rdas_df |>
   theme_bw()
 ```
 
+### Phytoplankton seasonality by cluster
+
+```{r}
+phyto_regul |>
+  mutate(cluster = clusters$cluster) |>
+  select(
+    date,
+    cluster,
+    Bacillariophyceae,
+    Dinophyceae,
+    Coccolithophyceae,
+    Euglenozoa
+  ) |>
+  pivot_longer(-c(date, cluster), names_to = "group", values_to = "value") |>
+  ggplot(aes(
+    x = month(date, label = TRUE, locale = "en_US"),
+    y = value,
+    group = month(date)
+  )) +
+  geom_boxplot() +
+  facet_grid2(vars(group), vars(cluster), scales = "free", independent = "y") +
+  theme_bw()
+```
+
 ### Compare values in clusters for each zooplankton group
 
 ```{r}
