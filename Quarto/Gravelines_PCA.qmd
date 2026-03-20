@@ -209,29 +209,45 @@ zoo_deseasonalized_regul <- regularize_monthly(zoo_deseasonalized)
 ```
 
 ```{r}
-plot_pca_cusum <- function(pca) {
+plot_pca_cusum <- function(pca, axis = "PC1", label = "") {
+  species_contrib <- pca$species_scores |>
+    arrange(desc(abs(!!sym(axis)))) |>
+    select(species, !!sym(axis)) |>
+    filter(abs(!!sym(axis)) >= 0.2) |>
+    mutate(label = paste0(species, " (", round(abs(!!sym(axis)), 2), ")"))
+
   pca$sites_scores |>
     as.data.frame() |>
     mutate(date = zoo_regularized$date) |>
-    select(date, PC1:PC3) |>
-    pivot_longer(-date, names_to = "PC", values_to = "value") |>
-    group_by(PC) |>
+    select(date, PC = !!sym(axis)) |>
     mutate(
-      Cusum = cumsum(value - mean(value)) / sd(value)
+      Cusum = cumsum(PC - mean(PC)) / sd(PC)
     ) |>
     ggplot(aes(x = date)) +
-    geom_line(aes(y = value), linewidth = 0.2) +
+    geom_line(aes(y = PC), linewidth = 0.2) +
     geom_line(aes(y = Cusum / 100), color = "red") +
-    scale_y_continuous(sec.axis = sec_axis(~ . * 100, name = "Cusum")) +
-    facet_wrap(vars(PC), labeller = function(value) {
-      list(paste(
-        value[[1]],
-        paste0("(", pca$percent_var, " %)"),
-        sep = " "
-      ))
-    }) +
+    scale_y_continuous(
+      sec.axis = sec_axis(~ . * 100)
+    ) +
+    annotate(
+      "text",
+      x = as.Date("2024-08-01"),
+      y = 0.8,
+      label = paste(species_contrib$label, collapse = "\n"),
+      size = 3,
+      hjust = "right",
+      vjust = "top"
+    ) +
+    labs(
+      subtitle = paste0(axis, " (", pca$percent_var[axis], " %) - ", label)
+    ) +
     theme_bw() +
-    theme_timeseries()
+    theme_timeseries(expand = c(0, 0)) +
+    theme(
+      axis.title = element_blank(),
+      axis.line.y.right = element_line(color = "red"),
+      axis.ticks.y.right = element_line(color = "red")
+    )
 }
 ```
 
@@ -282,11 +298,10 @@ mero_pca <- zoo_deseasonalized_regul |>
 
 ```{r}
 ggarrange(
-  plot_pca_cusum(copepod_pca),
-  plot_pca_cusum(holo_pca),
-  plot_pca_cusum(mero_pca),
-  ncol = 1,
-  labels = c("Copepods", "Holoplankton", "Meroplankton")
+  plot_pca_cusum(copepod_pca, "PC1", "Copepods"),
+  plot_pca_cusum(holo_pca, "PC1", "Holoplankton"),
+  plot_pca_cusum(mero_pca, "PC1", "Meroplankton"),
+  ncol = 1
 )
 ```
 
