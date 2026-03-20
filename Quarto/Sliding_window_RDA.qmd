@@ -220,26 +220,26 @@ rdas_to_df <- function(rda_series) {
 Single window size :
 
 ```{r}
-window_rda <- sliding_rda_series(
-  zoo_regul_hell |> select(
-    unique(
-      gravelines_zoo |>
-        filter(copepod == "cop") |>
-        pull(superior_group)
-    )
-  ),
-  phyto_env_normalized,
-  window_sizes = 30
-)
+# window_rda <- sliding_rda_series(
+#   zoo_regul_hell |> select(
+#     unique(
+#       gravelines_zoo |>
+#         filter(copepod == "cop") |>
+#         pull(superior_group)
+#     )
+#   ),
+#   phyto_env_normalized,
+#   window_sizes = 30
+# )
 ```
 
 ```{r}
-ggplot(window_rda, aes(x = date, y = R2)) +
-  geom_line(aes(group = variable)) + 
-  facet_wrap(vars(variable)) +
-  geom_point(aes(color = signif)) +
-  theme_bw() +
-  theme_timeseries()
+# ggplot(window_rda, aes(x = date, y = R2)) +
+#   geom_line(aes(group = variable)) + 
+#   facet_wrap(vars(variable)) +
+#   geom_point(aes(color = signif)) +
+#   theme_bw() +
+#   theme_timeseries()
 ```
 
 For multiple window sizes :
@@ -277,55 +277,98 @@ plot_rdas_resolutions <- function(rdas_resolutions) {
 }
 ```
 
+Whole community
+
+```{r}
+window_sizes <- seq(30, 180, 6)
+
+# zoo_rda_series <- sliding_rda_series(
+#   zoo_regul_hell[-1],
+#   phyto_env_normalized,
+#   window_sizes = window_sizes
+# )
+
+# write.csv(
+#   zoo_rda_series,
+#   here("Data/Processed/Sliding-RDA/zoo_rda_series.csv"),
+#   row.names = FALSE
+# )
+
+# plot_rdas_resolutions(zoo_rda_series)
+```
+
+```{r}
+zoo_rda_series <- read.csv(here(
+  "Data/Processed/Sliding-RDA/zoo_rda_series.csv"
+))
+```
+
+```{r}
+zoo_rda_series |>
+  mutate(date = as.Date(date)) |>
+  ggplot(aes(x = date, y = window_sizes[resolution], z = R2)) +
+  geom_contour_filled(bins = 10) +
+  scale_fill_manual(values = viridis::viridis(10), na.value = "#000000") +
+  scale_y_continuous(expand = c(0, 0)) +
+  facet_wrap(vars(variable), scales = "free") +
+  labs(x = "Date", y = "Window size (months)", z = "R2") +
+  theme_bw() +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank()
+  ) +
+  theme_timeseries(expand = c(0, 0))
+```
+
 Copepods
 
 ```{r}
-sliding_rda_series(
-  zoo_regul_hell |> select(
-    unique(
-      gravelines_zoo |>
-        filter(copepod == "cop") |>
-        pull(superior_group)
-    )
-  ),
-  phyto_env_normalized,
-  window_sizes = window_sizes
-) |>
-  plot_rdas_resolutions()
+# sliding_rda_series(
+#   zoo_regul_hell |> select(
+#     unique(
+#       gravelines_zoo |>
+#         filter(copepod == "cop") |>
+#         pull(superior_group)
+#     )
+#   ),
+#   phyto_env_normalized,
+#   window_sizes = window_sizes
+# ) |>
+#   plot_rdas_resolutions()
 ```
 
 Holoplankton
 
 ```{r}
-sliding_rda_series(
-  zoo_regul_hell |> select(
-    unique(
-      gravelines_zoo |>
-        filter(copepod == "non-cop" & lifecycle == "Holoplanktonic") |>
-        pull(superior_group)
-    )
-  ),
-  phyto_env_normalized,
-  window_sizes = window_sizes
-) |>
-  plot_rdas_resolutions()
+# sliding_rda_series(
+#   zoo_regul_hell |> select(
+#     unique(
+#       gravelines_zoo |>
+#         filter(copepod == "non-cop" & lifecycle == "Holoplanktonic") |>
+#         pull(superior_group)
+#     )
+#   ),
+#   phyto_env_normalized,
+#   window_sizes = window_sizes
+# ) |>
+#   plot_rdas_resolutions()
 ```
 
 Meroplankton
 
 ```{r}
-sliding_rda_series(
-  zoo_regul_hell |> select(
-    unique(
-      gravelines_zoo |>
-        filter(copepod == "non-cop" & lifecycle == "Meroplanktonic") |>
-        pull(superior_group)
-    )
-  ),
-  phyto_env_normalized,
-  window_sizes = window_sizes
-) |>
-  plot_rdas_resolutions()
+# sliding_rda_series(
+#   zoo_regul_hell |> select(
+#     unique(
+#       gravelines_zoo |>
+#         filter(copepod == "non-cop" & lifecycle == "Meroplanktonic") |>
+#         pull(superior_group)
+#     )
+#   ),
+#   phyto_env_normalized,
+#   window_sizes = window_sizes
+# ) |>
+#   plot_rdas_resolutions()
 ```
 
 # Session info
