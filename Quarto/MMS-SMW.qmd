@@ -1,0 +1,141 @@
+---
+title: Multivariate Multi-scale Split Moving Window boundary
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+fig-width: 12
+fig-height: 7
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(lubridate)
+library(pastecs)
+library(tidyr)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter(),
+  dplyr::first()
+)
+```
+
+## Functions
+
+```{r}
+#| output: false
+
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
+```
+
+## Data
+
+```{r}
+gravelines_zoo <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_zoo.csv"
+))
+```
+
+```{r}
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+```
+
+```{r}
+zoo_commu <- gravelines_zoo |>
+  make_community_table("superior_group")
+```
+
+```{r}
+zoo_deseasonalized <- read.csv(here(
+  "Data/Processed/db-mem/deseasonalized_zoo.csv"
+)) |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
+```{r}
+zoo_deseasonalized_regul <- regularize_monthly(zoo_deseasonalized)
+```
+
+# MMS-SMW functions
+
+```{r}
+window <- 20
+```
+
+```{r}
+compute_kruskall_test <- function(series, window) {
+  signif_series <- rep("NA", window)
+
+  for (i in 1:(length(series) - window * 2)) {
+    group1 <- series[i:(i + window - 1)]
+    group2 <- series[(i + window + 1):(i + 2*window)]
+
+    pval <- kruskal.test(
+      c(group1, group2),
+      paste(rep(c("A", "B"), each = window))
+    )$p.value
+
+    signif_series <- append(signif_series, pval)
+  }
+
+  signif_series <- append(signif_series, rep("NA", window))
+
+  as.numeric(signif_series)
+}
+```
+
+```{r}
+window_lengths <- seq(3, 40, by = 1)
+
+x <- zoo_deseasonalized_regul |>
+  slice(rep(1:n(), length(window_lengths))) |>
+  mutate(id = rep(window_lengths, each = nrow(zoo_deseasonalized_regul))) |>
+  group_by(id) |>
+  mutate(across(-date, compute_kruskall_test, window = as.numeric(first(id)))) |>
+  ungroup() |>
+  mutate(n_signif = rowSums(across(-c(date, id)) < 0.05), na.rm = TRUE)
+```
+
+```{r}
+ggplot(x, aes(x = date, y = id, z = n_signif)) +
+  geom_contour_filled() +
+  theme_bw() +
+  theme_timeseries()
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
