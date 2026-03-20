@@ -259,7 +259,7 @@ bstick(zoo_clustering)
 ```{r}
 clusters <- data.frame(
   date = zoo_regul$date,
-  cluster = as.character(cutree(zoo_clustering, 4))
+  cluster = as.character(cutree(zoo_clustering, 3))
 )
 ```
 
