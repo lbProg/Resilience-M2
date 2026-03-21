@@ -182,16 +182,27 @@ phyto_regul <- regularize_monthly(phyto_commu)
 
 ```{r}
 plot_clustering_heatmap <- function(community, clustering, nclusts = 4) {
-  palette <- rev(brewer.pal(
+  palette <- brewer.pal(
     n = 7,
-    name = "RdYlBu"
-  ))
+    name = "YlOrRd"
+  )
 
   community[-1] |>
-    mutate(across(everything(), ~ (. - min(.)) / (max(.) - min(.)))) |>
     mutate(date = community$date, cluster = cutree(clustering, nclusts)) |>
     pivot_longer(-c(date, cluster), names_to = "group", values_to = "value") |>
-    ggplot(aes(x = date, y = group, fill = value, color = value)) +
+    mutate(
+      group = factor(
+        group,
+        levels = unique(
+          gravelines_zoo |>
+            arrange(copepod, lifecycle, superior_group) |>
+            pull(superior_group)
+        )
+      )
+    ) |>
+    group_by(date) |>
+    mutate(quantile = ntile(value, 4)) |>
+    ggplot(aes(x = date, y = group, fill = quantile, color = quantile)) +
     geom_tile() +
     scale_x_date(date_breaks = "1 year", date_label = "%Y", expand = c(0, 0)) +
     scale_y_discrete(expand = c(0, 0), limits = rev) +
@@ -277,43 +288,6 @@ plot_grid(
   align = "v",
   axis = "lr"
 )
-```
-
-## Another look at abundances
-
-```{r}
-ma_widths <- c(1, seq(length.out = 10, by = 12, from = 12))
-
-transition_dates <- c(
-  as.Date("2002-01-01"),
-  as.Date("2008-01-01"),
-  as.Date("2014-01-01")
-)
-
-x <- expand.grid(date = zoo_deseasonalized_regul$date, width = ma_widths) |>
-  as.data.frame() |>
-  left_join(zoo_deseasonalized_regul) |>
-  group_by(width) |>
-  mutate(across(
-    -c(date),
-    ~ rollmean(., first(width), align = "center", fill = "NA")
-  )) |>
-  pivot_longer(-c(date, width), names_to = "group", values_to = "abundance")
-
-x |>
-  ggplot(aes(x = date, y = abundance, color = width)) +
-  geom_line(aes(group = width)) +
-  annotate(
-    "segment",
-    x = transition_dates,
-    xend = transition_dates,
-    y = rep(-Inf, length(transition_dates)),
-    yend = rep(Inf, length(transition_dates))
-  ) +
-  scale_color_viridis_c() +
-  facet_wrap(vars(group), scales = "free_y") +
-  theme_bw() +
-  theme_timeseries()
 ```
 
 ## RDA on seasonal data by cluster
