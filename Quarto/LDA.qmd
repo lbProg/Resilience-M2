@@ -185,6 +185,14 @@ phyto_env |>
 ```{r}
 phyto_env_deseasonalized <- phyto_env |>
   mutate(across(-date, ~extract(decaverage(., order = 12))[, 1]))
+
+# phyto_env_deseasonalized <- phyto_env |>
+#   mutate(
+#     across(c(Bacillariophyceae:Euglenozoa, Dictyochophyceae, Cryptophyceae), sqrt),
+#     across(c(Chlorophyceae, Pyramimonadophyceae), log1p)
+#   ) |>
+#   mutate(across(-date, ~rollmean(., 12, na.pad = TRUE))) |>
+#   na.omit()
 ```
 
 ```{r}
@@ -226,7 +234,7 @@ clusters <- data.frame(
 ## Verify multivariate homogeneity of within-cluster covariance matrices
 
 ```{r}
-env_dist <- dist(phyto_env_deseasonalized)
+env_dist <- dist(phyto_env_deseasonalized[-1])
 env_homogeneity <- betadisper(env_dist, clusters$cluster)
 permutest(env_homogeneity)
 ```
@@ -245,7 +253,7 @@ summary(
 # Run LDA and plot resluts
 
 ```{r}
-lda <- lda(clusters$cluster ~ ., data = phyto_env_deseasonalized[-1])
+lda <- lda(clusters$cluster ~ ., data = as.data.frame(scale(phyto_env_deseasonalized[-1])))
 ```
 
 ```{r}
@@ -254,7 +262,7 @@ plot_lda(
   groups = clusters$cluster,
   plot.sites = 2,
   plot.centroids = 1,
-  mul.coef = 1
+  mul.coef = 2
 )
 ```
 
