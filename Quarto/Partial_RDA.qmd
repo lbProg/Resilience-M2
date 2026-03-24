@@ -7,8 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
-fig-width: 12
-fig-height: 7
+fig-width: 16
+fig-height: 9
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -24,10 +24,12 @@ df-print: kable
 library(conflicted)
 library(dplyr)
 library(ggplot2)
+library(ggpubr)
 library(ggrepel)
 library(here)
 library(lubridate)
 library(pastecs)
+library(rioja)
 library(tibble)
 library(tidyr)
 library(vegan)
@@ -192,67 +194,72 @@ zoo_deseasonalized_regul |>
   theme_bw()
 ```
 
+# Compute clusters from deseasonalized zooplankton community composition
+
+```{r}
+zoo_clustering <- chclust(vegdist(
+  zoo_deseasonalized_regul[-1],
+  method = "euclidean"
+))
+```
+
+```{r}
+clusters <- data.frame(
+  date = zoo_deseasonalized_regul$date,
+  cluster = as.character(cutree(zoo_clustering, 3))
+)
+```
+
 # Full RDA analysis
 
 ```{r}
-rda_around_shift <- function(shift_date, window_size) {
-  
+rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
+  shift_n <- nrow(subset(clusters, date < shift_date))
+  start <- (shift_n - window_size + 1)
+  end <- ((shift_n + 1) + window_size - 1)
+
+  zoo <- zoo_deseasonalized_regul[start:end, -1]
+  phyto_env <- phyto_env_deseasonalized[start:end, -1]
+
+  mod0p <- rda(zoo ~ 1, data = phyto_env, scale = TRUE)
+  mod1p <- rda(zoo ~ ., data = phyto_env, scale = TRUE)
+
+  assign("phyto_env", phyto_env, envir = .GlobalEnv)
+
+  rda_sel <- ordiR2step(
+    mod0p,
+    scope = formula(mod1p),
+    direction = "forward",
+    permutations = how(nperm = 499),
+    trace = FALSE
+  )
+
+  plot_rda(
+    rda_sel,
+    color = ifelse(
+      zoo_deseasonalized_regul[start:end, 1] < shift_date,
+      "before shift",
+      "after shift"
+    ),
+    min_goodness = min_goodness,
+    scaling = 2
+  ) +
+  scale_x_continuous(limits = c(-2.7, 2.8)) +
+  scale_y_continuous(limits = c(-2.2, 2.7)) +
+  coord_fixed()
 }
 ```
 
-## 2002 shift
+## Plot figure for both shifts
 
 ```{r}
-window <- 36
-start <- (45 - window + 1)
-end <- (46 + window - 1)
-
-zoo <- zoo_deseasonalized_regul[start:end, -1]
-phyto_env <- phyto_env_deseasonalized[start:end, -1]
-```
-
-```{r}
-rda_2002_full <- rda(zoo ~ ., data = phyto_env)
-
-plot_rda(
-  rda_2002_full,
-  color = zoo_deseasonalized_regul[start:end, 1] < as.Date("2001-10-01"),
-  scaling = 2
-)
-
-vif.cca(rda_2002_full)
-```
-
-```{r}
-# rda_2002_sel <- forward.sel(
-#   zoo,
-#   phyto_env,
-#   adjR2thresh = RsquareAdj(rda_2002_full)$adj.r.squared
-# )
-
-mod0p <- rda(zoo ~ 1, data = phyto_env, scale = TRUE)
-mod1p <- rda(zoo ~ ., data = phyto_env, scale = TRUE)
-
-rda_2002_sel <- ordiR2step(
-  mod0p,
-  scope = formula(mod1p),
-  direction = "forward",
-  permutations = how(nperm = 499)
-)
-
-RsquareAdj(rda_2002_sel)
-```
-
-```{r}
-plot_rda(
-  rda_2002_sel,
-  color = ifelse(
-    zoo_deseasonalized_regul[start:end, 1] < as.Date("2001-10-01"),
-    "before 2002",
-    "after 2002"
-  ),
-  min_goodness = 0.1,
-  scaling = 2
+ggarrange(
+  rda_around_shift(as.Date("2001-10-01"), 12, 0.2),
+  rda_around_shift(as.Date("2007-11-01"), 12, 0.2),
+  rda_around_shift(as.Date("2001-10-01"), 24, 0.2),
+  rda_around_shift(as.Date("2007-11-01"), 24, 0.2),
+  common.legend = TRUE,
+  legend = "bottom"
 )
 ```
 
@@ -345,7 +352,11 @@ plot_rda(partial_forward_sel)
 # Variation partitioning
 
 ```{r}
-plot(varpart(zoo_deseasonalized_regul[-1], phyto_deseasonalized[-1], env_deseasonalized[-1]))
+plot(varpart(
+  zoo_deseasonalized_regul[-1],
+  phyto_deseasonalized[-1],
+  env_deseasonalized[-1]
+))
 ```
 
 # Session info
