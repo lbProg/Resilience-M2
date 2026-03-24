@@ -23,12 +23,15 @@ df-print: kable
 ```{r}
 library(conflicted)
 library(dplyr)
+library(ggforce)
 library(ggplot2)
 library(ggpubr)
 library(ggrepel)
+library(grid)
 library(here)
 library(lubridate)
 library(pastecs)
+library(patchwork)
 library(rioja)
 library(tibble)
 library(tidyr)
@@ -221,142 +224,118 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
   zoo <- zoo_deseasonalized_regul[start:end, -1]
   phyto_env <- phyto_env_deseasonalized[start:end, -1]
 
-  mod0p <- rda(zoo ~ 1, data = phyto_env, scale = TRUE)
-  mod1p <- rda(zoo ~ ., data = phyto_env, scale = TRUE)
+  phyto <- phyto_deseasonalized[start:end, -1]
+  env <- env_deseasonalized[start:end, -1]
 
-  assign("phyto_env", phyto_env, envir = .GlobalEnv)
+  # mod0p <- rda(zoo ~ 1, data = phyto_env, scale = TRUE)
+  # mod1p <- rda(zoo ~ ., data = phyto_env, scale = TRUE)
 
-  rda_sel <- ordiR2step(
-    mod0p,
-    scope = formula(mod1p),
-    direction = "forward",
-    permutations = how(nperm = 499),
-    trace = FALSE
-  )
+  # assign("phyto_env", phyto_env, envir = .GlobalEnv)
 
-  plot_rda(
+  # rda_sel <- ordiR2step(
+  #   mod0p,
+  #   scope = formula(mod1p),
+  #   direction = "forward",
+  #   permutations = how(nperm = 499),
+  #   trace = FALSE
+  # )
+
+  rda_sel <- rda(zoo ~ ., phyto_env, scale = TRUE)
+
+  varpart <- varpart(zoo, phyto, env)
+  varpart_plot <- plot_venn_varpart(varpart, 3)
+
+  rda_plot <- plot_rda(
     rda_sel,
-    color = ifelse(
-      zoo_deseasonalized_regul[start:end, 1] < shift_date,
-      "before shift",
-      "after shift"
+    color = factor(
+      ifelse(
+        zoo_deseasonalized_regul[start:end, 1] < shift_date,
+        "before shift",
+        "after shift"
+      ),
+      levels = c("before shift", "after shift")
     ),
     min_goodness = min_goodness,
-    scaling = 2
+    scaling = 2,
+    label_size = 2.5
   ) +
-  scale_x_continuous(limits = c(-2.7, 2.8)) +
-  scale_y_continuous(limits = c(-2.2, 2.7)) +
-  coord_fixed()
+    scale_x_continuous(limits = c(-2.7, 2.8)) +
+    scale_y_continuous(limits = c(-2.7, 2.8)) +
+    coord_fixed()
+
+  rda_plot + inset_element(varpart_plot, 0.7, 0.7, 1, 1)
 }
 ```
 
 ## Plot figure for both shifts
 
 ```{r}
-ggarrange(
-  rda_around_shift(as.Date("2001-10-01"), 12, 0.2),
-  rda_around_shift(as.Date("2007-11-01"), 12, 0.2),
-  rda_around_shift(as.Date("2001-10-01"), 24, 0.2),
-  rda_around_shift(as.Date("2007-11-01"), 24, 0.2),
-  common.legend = TRUE,
-  legend = "bottom"
-)
-```
+plot_venn_varpart <- function(varpart, txt_size = 7) {
+  parts <- round(varpart$part$indfract$Adj.R.squared, 2)
 
-# Partial RDA analysis
-
-## Control for environment
-
-```{r}
-zoo <- zoo_deseasonalized_regul[1:118, -1]
-env <- env_deseasonalized[1:118, -1]
-phyto <- phyto_deseasonalized[1:118, -1]
-phyto_env <- cbind(phyto, env)
-
-mod0p <- rda(
-  as.formula(
-    paste0(
-      "zoo ~ Condition(",
-      paste0(colnames(env), collapse = "+"),
-      ")"
-    )
-  ),
-  data = phyto_env,
-  scale = TRUE
-)
-
-mod1p <- rda(
-  as.formula(
-    paste0(
-      "zoo ~ . + Condition(",
-      paste0(colnames(env), collapse = "+"),
-      ")"
-    )
-  ),
-  data = phyto_env,
-  scale = TRUE
-)
-
-partial_forward_sel <- ordiR2step(
-  mod0p,
-  scope = formula(mod1p),
-  direction = "forward",
-  permutations = how(nperm = 199)
-)
+  ggplot() +
+    geom_circle(aes(x0 = 0, y0 = 0, r = 1), fill = "hotpink", alpha = 0.6) +
+    geom_circle(aes(x0 = 1.4, y0 = 0, r = 1), fill = "skyblue", alpha = 0.6) +
+    geom_circle(aes(x0 = 0, y0 = 0, r = 1)) +
+    geom_circle(aes(x0 = 1.4, y0 = 0, r = 1)) +
+    annotate("text", x = 0, y = 0, label = parts[1], size = txt_size) +
+    annotate("text", x = 1.4, y = 0, label = parts[2], size = txt_size) +
+    annotate("text", x = 0.7, y = 0, label = parts[3], size = txt_size) +
+    annotate(
+      "text",
+      x = 2.5,
+      y = -1.2,
+      label = paste0("Residuals = ", parts[4]),
+      size = txt_size,
+      hjust = "right"
+    ) +
+    annotate("text", x = 0, y = 1.1, label = "Phyto") +
+    annotate("text", x = 1.4, y = 1.1, label = "Env") +
+    coord_fixed() +
+    theme_void()
+}
 ```
 
 ```{r}
-plot_rda(partial_forward_sel)
-```
+layout <- "
+#AB
+CDE
+FGH
+"
 
-## Control for phytoplankton
+row_1 <- wrap_elements(panel = textGrob("Short term (12 months)", rot = 90))
+row_2 <- wrap_elements(panel = textGrob("Long term (24 months)", rot = 90))
 
-```{r}
-mod0p <- rda(
-  as.formula(
-    paste0(
-      "zoo_deseasonalized_regul[-1] ~ Condition(",
-      paste0(colnames(phyto_regul[-1]), collapse = "+"),
-      ")"
-    )
-  ),
-  data = phyto_env_deseasonalized[-1]
-)
+col_1 <- wrap_elements(panel = textGrob("2002 shift"))
+col_2 <- wrap_elements(panel = textGrob("2008 shift"))
 
-mod1p <- rda(
-  as.formula(
-    paste0(
-      "zoo_deseasonalized_regul[-1] ~ . + Condition(",
-      paste0(colnames(phyto_regul[-1]), collapse = "+"),
-      ")"
-    )
-  ),
-  data = phyto_env_deseasonalized[-1]
-)
+rda_2002_short <- rda_around_shift(as.Date("2001-10-01"), 12, 0.4)
+rda_2008_short <- rda_around_shift(as.Date("2007-11-01"), 12, 0.4)
 
-partial_forward_sel <- ordiR2step(
-  mod0p,
-  scope = formula(mod1p),
-  direction = "forward",
-  permutations = how(nperm = 199)
-)
+rda_2002_long <- rda_around_shift(as.Date("2001-10-01"), 24, 0.25)
+rda_2008_long <- rda_around_shift(as.Date("2007-11-01"), 24, 0.25)
 
-anova(partial_forward_sel, permutations = how(nperm = 999))
-anova(partial_forward_sel, permutations = how(nperm = 999), by = "axis")
+shift_rdas <- col_1 +
+  col_2 +
+  row_1 +
+  rda_2002_short +
+  rda_2008_short +
+  row_2 +
+  rda_2002_long +
+  rda_2008_long +
+  plot_layout(
+    widths = c(0.1, 1, 1),
+    heights = c(0.1, 1, 1),
+    design = layout,
+    guides = "collect"
+  )
 ```
 
 ```{r}
-plot_rda(partial_forward_sel)
-```
+#| fig-width: 14
+#| fig-height: 14
 
-# Variation partitioning
-
-```{r}
-plot(varpart(
-  zoo_deseasonalized_regul[-1],
-  phyto_deseasonalized[-1],
-  env_deseasonalized[-1]
-))
+shift_rdas
 ```
 
 # Session info
