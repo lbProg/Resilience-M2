@@ -6,7 +6,8 @@ plot_rda <- function(
   ax_2 = "RDA2",
   scaling = 1,
   min_goodness = 0,
-  label_size = 3
+  label_size = 3,
+  show_species = TRUE
 ) {
   rda_data <- extract_rda_data(
     rda,
@@ -23,7 +24,7 @@ plot_rda <- function(
         color = color
       )
     ) +
-    geom_segment(
+    {if (show_species) geom_segment(
       data = rda_data$species_scores,
       aes(
         x = 0,
@@ -34,7 +35,7 @@ plot_rda <- function(
       arrow = arrow(length = unit(.15, 'cm')),
       color = "red",
       lwd = 0.3,
-    ) +
+    )} +
     geom_segment(
       data = rda_data$env_scores,
       aes(
@@ -47,12 +48,12 @@ plot_rda <- function(
       color = "blue",
       lwd = 0.3,
     ) +
-    geom_label_repel(
+    {if (show_species) geom_label_repel(
       data = rda_data$species_scores,
       aes(x = !!sym(ax_1), y = !!sym(ax_2), label = species),
       color = "red",
       size = label_size
-    ) +
+    )} +
     geom_label_repel(
       data = rda_data$env_scores,
       aes(
