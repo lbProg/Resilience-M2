@@ -90,16 +90,12 @@ zoo_deseasonalized_regul <- regularize_monthly(zoo_deseasonalized)
 # MMS-SMW functions
 
 ```{r}
-window <- 20
-```
-
-```{r}
 compute_kruskall_test <- function(series, window) {
   signif_series <- rep("NA", window)
 
   for (i in 1:(length(series) - window * 2)) {
     group1 <- series[i:(i + window - 1)]
-    group2 <- series[(i + window + 1):(i + 2*window)]
+    group2 <- series[(i + window + 1):(i + 2 * window)]
 
     pval <- kruskal.test(
       c(group1, group2),
@@ -116,20 +112,26 @@ compute_kruskall_test <- function(series, window) {
 ```
 
 ```{r}
-window_lengths <- seq(3, 40, by = 1)
+window_lengths <- seq(5, 50, by = 5)
 
-x <- zoo_deseasonalized_regul |>
+x <- phyto_env_deseasonalized |>
   slice(rep(1:n(), length(window_lengths))) |>
-  mutate(id = rep(window_lengths, each = nrow(zoo_deseasonalized_regul))) |>
+  mutate(id = rep(window_lengths, each = nrow(phyto_env_deseasonalized))) |>
   group_by(id) |>
-  mutate(across(-date, compute_kruskall_test, window = as.numeric(first(id)))) |>
+  mutate(across(
+    -date,
+    compute_kruskall_test,
+    window = as.numeric(first(id))
+  )) |>
   ungroup() |>
-  mutate(n_signif = rowSums(across(-c(date, id)) < 0.05), na.rm = TRUE)
+  pivot_longer(-c(date, id), names_to = "variable", values_to = "pvalue")
+  # mutate(n_signif = rowSums(across(-c(date, id)) < 0.05, na.rm = TRUE))
 ```
 
 ```{r}
-ggplot(x, aes(x = date, y = id, z = n_signif)) +
+ggplot(x, aes(x = date, y = id, z = pvalue)) +
   geom_contour_filled() +
+  facet_wrap(vars(variable), scales = "free_x") +
   theme_bw() +
   theme_timeseries()
 ```
