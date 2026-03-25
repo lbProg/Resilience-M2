@@ -23,6 +23,7 @@ df-print: kable
 ```{r}
 library(conflicted)
 library(dplyr)
+library(forcats)
 library(ggforce)
 library(ggplot2)
 library(ggpubr)
@@ -32,6 +33,7 @@ library(here)
 library(lubridate)
 library(pastecs)
 library(patchwork)
+library(purrr)
 library(rioja)
 library(tibble)
 library(tidyr)
@@ -245,6 +247,40 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
   varpart <- varpart(zoo, phyto, env)
   varpart_plot <- plot_venn_varpart(varpart, 3)
 
+  groups_mean_tests <- c(1:ncol(zoo))
+  groups_mean_diffs <- sapply(groups_mean_tests, function(x) {
+    mean(zoo[(window_size + 1):nrow(zoo), x]) - mean(zoo[1:window_size, x])
+  })
+
+  groups_mean_tests <- groups_mean_tests |>
+    lapply(function(group) {
+      kruskal.test(zoo[, group], clusters$cluster[start:end])
+    })
+
+  groups_mean_tests <- groups_mean_tests |>
+    map_dfr(function(x) {
+      data.frame(statistic = x$statistic, pvalue = x$p.value)
+    }) |>
+    mutate(
+      group = colnames(zoo),
+      mean_diff = groups_mean_diffs
+    )
+
+  groups_mean_plot <- groups_mean_tests |>
+    filter(pvalue < 0.05) |>
+    mutate(statistic = statistic * sign(mean_diff)) |>
+    ggplot(aes(
+      x = statistic,
+      xend = 0,
+      y = fct_reorder(group, statistic),
+      yend = fct_reorder(group, statistic)
+    )) +
+    annotate("segment", x = 0, xend = 0, y = -Inf, yend = Inf) +
+    geom_segment() +
+    geom_point(size = 4, pch = 21, bg = 4, col = 1) +
+    theme_test() +
+    theme(axis.title = element_blank())
+
   rda_plot <- plot_rda(
     rda_sel,
     color = factor(
@@ -257,13 +293,26 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
     ),
     min_goodness = min_goodness,
     scaling = 2,
-    label_size = 2.5
+    label_size = 2.5,
+    show_species = FALSE
   ) +
     scale_x_continuous(limits = c(-2.7, 2.8)) +
     scale_y_continuous(limits = c(-2.7, 2.8)) +
     coord_fixed()
 
-  rda_plot + inset_element(varpart_plot, 0.7, 0.7, 1, 1)
+  # rda_plot + inset_element(varpart_plot, 0.7, 0.7, 1, 1) + groups_mean_plot +
+  #   plot_layout(widths = c(1, 0.25), heights = c(1))
+
+  # design <- "
+  # AB
+  # AC
+  # "
+
+  # rda_plot +
+  #   (varpart_plot / groups_mean_plot + plot_layout(heights = c(0.25, 1))) +
+  #   plot_layout(design = design, widths = c(1, 0.25))
+
+  (((varpart_plot / groups_mean_plot + plot_layout(heights = c(0.25, 1)))) | rda_plot) + plot_layout(widths = c(0.25, 1))
 }
 ```
 
@@ -289,8 +338,8 @@ plot_venn_varpart <- function(varpart, txt_size = 7) {
       size = txt_size,
       hjust = "right"
     ) +
-    annotate("text", x = 0, y = 1.1, label = "Phyto") +
-    annotate("text", x = 1.4, y = 1.1, label = "Env") +
+    annotate("text", x = 0, y = 1.1, label = "Phyto", size = txt_size) +
+    annotate("text", x = 1.4, y = 1.1, label = "Env", size = txt_size) +
     coord_fixed() +
     theme_void()
 }
@@ -332,8 +381,8 @@ shift_rdas <- col_1 +
 ```
 
 ```{r}
-#| fig-width: 14
-#| fig-height: 14
+#| fig-width: 20
+#| fig-height: 12
 
 shift_rdas
 ```
