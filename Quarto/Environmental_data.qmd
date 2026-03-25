@@ -76,7 +76,7 @@ gravelines_env <- gravelines_env_raw |>
   ) |>
   rename(
     date = Passage...Date,
-    measure = Resultat...Code.parametre,
+    measure_raw = Resultat...Code.parametre,
     value = Resultat...Valeur.de.la.mesure,
     unit = Resultat...Symbole.unite.de.mesure.associe.au.quintuplet
   ) |>
@@ -84,7 +84,24 @@ gravelines_env <- gravelines_env_raw |>
     date = as.Date(date, format = "%Y-%m-%d"),
     value = as.numeric(value)
   ) |>
-  filter(date >= "1998-01-01" & (measure %in% c("TEMP", "CHLOROA", "NH4")))
+  filter(date >= "1998-01-01" & (measure_raw %in% c("TEMP", "CHLOROA", "NH4")))
+```
+
+Rename the variables to not be in capitals.
+
+```{r}
+gravelines_env_names <- tribble(
+  ~measure_raw, ~measure,
+  "CHLOROA", "Chla",
+  "NH4", "NH4",
+  "TEMP", "Temperature"
+)
+```
+
+```{r}
+gravelines_env <- gravelines_env |>
+  left_join(gravelines_env_names) |>
+  select(-measure_raw)
 ```
 
 ## Climatology
