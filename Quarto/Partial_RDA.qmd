@@ -121,8 +121,10 @@ gravelines_env <- read.csv(here(
 ```
 
 ```{r}
-gravelines_env <- gravelines_env[-4] |>
+gravelines_env <- gravelines_env |>
+  select(-unit) |>
   mutate(date = as.Date(date)) |>
+  filter(!(measure == "NH4")) |>
   pivot_wider(names_from = "measure", values_from = "value")
 ```
 
@@ -242,11 +244,6 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
   #   trace = FALSE
   # )
 
-  rda_sel <- rda(zoo ~ ., phyto_env, scale = TRUE)
-
-  varpart <- varpart(zoo, phyto, env)
-  varpart_plot <- plot_venn_varpart(varpart, 3)
-
   groups_mean_tests <- c(1:ncol(zoo))
   groups_mean_diffs <- sapply(groups_mean_tests, function(x) {
     mean(zoo[(window_size + 1):nrow(zoo), x]) - mean(zoo[1:window_size, x])
@@ -264,10 +261,10 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
     mutate(
       group = colnames(zoo),
       mean_diff = groups_mean_diffs
-    )
+    ) |>
+    filter(pvalue < 0.05)
 
   groups_mean_plot <- groups_mean_tests |>
-    filter(pvalue < 0.05) |>
     mutate(statistic = statistic * sign(mean_diff)) |>
     ggplot(aes(
       x = statistic,
@@ -280,6 +277,14 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
     geom_point(size = 4, pch = 21, bg = 4, col = 1) +
     theme_test() +
     theme(axis.title = element_blank())
+
+  # Keep only zoo groups that show a significant shift of relative abundance
+  zoo <- zoo |> select(any_of(groups_mean_tests$group))
+
+  rda_sel <- rda(zoo ~ ., phyto_env, scale = TRUE)
+
+  varpart <- varpart(zoo, phyto, env)
+  varpart_plot <- plot_venn_varpart(varpart, 3)
 
   rda_plot <- plot_rda(
     rda_sel,
@@ -320,7 +325,7 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
 
 ```{r}
 plot_venn_varpart <- function(varpart, txt_size = 7) {
-  parts <- round(varpart$part$indfract$Adj.R.squared, 2)
+  parts <- round(pmax(0, varpart$part$indfract$Adj.R.squared), 2)
 
   ggplot() +
     geom_circle(aes(x0 = 0, y0 = 0, r = 1), fill = "hotpink", alpha = 0.6) +
