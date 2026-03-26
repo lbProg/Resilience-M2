@@ -229,13 +229,13 @@ everything_pca$sites_scores |>
 ```{r}
 x <- data.frame(
   zoo = zoo_pca$sites_scores$PC1,
-  stressors = stressors_pca$sites_scores$PC1
+  stress = stressors_pca$sites_scores$PC1
 )
 
-ggplot(x, aes(x = stressors, y = zoo, color = zoo_data$date)) +
-  geom_point() +
+ggplot(x, aes(x = stress, y = zoo)) +
   geom_path() +
-  scale_color_viridis_c() +
+  geom_point(aes(color = as.factor(year(stressors$date))), size = 3) +
+  scale_color_manual(values = iwanthue(length(year(stressors$date)))) +
   theme_bw()
 ```
 
