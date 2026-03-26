@@ -165,7 +165,7 @@ phyto_regul <- regularize_monthly(phyto_commu)
 phyto_deseasonalized <- phyto_regul |>
   mutate(
     across(-date, log1p),
-    across(-date, ~extract(decaverage(., order = 12))[, 1])
+    across(-date, ~extract(decaverage(., order = 6))[, 1])
   )
 ```
 
@@ -175,7 +175,7 @@ env_regul <- regularize_monthly(gravelines_env)
 
 ```{r}
 env_deseasonalized <- env_regul |>
-  mutate(across(-date, ~extract(decaverage(., order = 12))[, 1]))
+  mutate(across(-date, ~extract(decaverage(., order = 6))[, 1]))
 ```
 
 ```{r}
@@ -280,6 +280,10 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
 
   # Keep only zoo groups that show a significant shift of relative abundance
   zoo <- zoo |> select(any_of(groups_mean_tests$group))
+
+  # Remove columns with only zeroes
+  phyto_env <- phyto_env |> select(where(~ !all(. == 0)))
+  phyto <- phyto |> select(where(~ !all(. == 0)))
 
   rda_sel <- rda(zoo ~ ., phyto_env, scale = TRUE)
 
