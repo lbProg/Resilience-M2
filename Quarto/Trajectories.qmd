@@ -26,6 +26,7 @@ library(dplyr)
 library(ggplot2)
 library(ggrepel)
 library(here)
+library(hues)
 library(lubridate)
 library(pastecs)
 library(tibble)
@@ -166,11 +167,10 @@ env_deseasonalized <- env_regul |>
 
 ```{r}
 zoo_data <- zoo_deseasonalized_regul |>
+  mutate(across(-date, ~extract(decaverage(., order = 6))[, 1])) |>
   select(date, any_of(unique(
     gravelines_zoo |> filter(copepod == "cop") |> pull(superior_group)
-  ))) |>
-  group_by(date = year(date)) |>
-  summarize(across(everything(), mean))
+  )))
 ```
 
 ```{r}
@@ -193,9 +193,7 @@ zoo_pca$sites_scores |>
 ## Only stressors (phyto + env)
 
 ```{r}
-stressors <- left_join(phyto_regul, env_regul) |>
-  group_by(date = year(date)) |>
-  summarize(across(everything(), mean))
+stressors <- left_join(phyto_deseasonalized, env_deseasonalized)
 
 stressors_pca <- stressors |>
   select(-date) |>
@@ -221,11 +219,10 @@ everything_pca <- zoo_data |>
   extract_pca_data()
 
 everything_pca$sites_scores |>
-  mutate(year = stressors$date) |>
-  ggplot(aes(x = PC1, y = PC2, color = year)) +
-  geom_point() +
+  ggplot(aes(x = PC1, y = PC2)) +
   geom_path() +
-  scale_color_viridis_c() +
+  geom_point(aes(color = as.factor(year(stressors$date))), size = 3) +
+  scale_color_manual(values = iwanthue(length(year(stressors$date)))) +
   theme_bw()
 ```
 
