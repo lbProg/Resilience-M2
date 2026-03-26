@@ -1,0 +1,249 @@
+---
+title: Long-term trajectories of communities and environmental data
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+fig-width: 12
+fig-height: 7
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+library(here)
+library(lubridate)
+library(pastecs)
+library(tibble)
+library(tidyr)
+library(vegan)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter(),
+  pastecs::extract()
+)
+```
+
+## Functions
+
+```{r}
+#| output: false
+
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
+```
+
+## Data
+
+### Zooplankton
+
+```{r}
+gravelines_zoo <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_zoo.csv"
+))
+```
+
+```{r}
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+```
+
+```{r}
+zoo_deseasonalized <- read.csv(here(
+  "Data/Processed/db-mem/deseasonalized_zoo.csv"
+))
+```
+
+### Phytoplankton
+
+```{r}
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
+```
+
+```{r}
+phyto_groups <- read.csv(here(
+  "Data/Processed/Gravelines/phyto_groups.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_phyto <- gravelines_phyto |>
+  clean_gravelines_data() |>
+  join_group_data(phyto_groups) |>
+  filter_gravelines_data(max_zeros_percent = 95)
+```
+
+### Environmental data
+
+```{r}
+gravelines_env <- read.csv(here(
+  "Data/Processed/Environmental-data/gravelines_env.csv"
+))
+```
+
+```{r}
+gravelines_env <- gravelines_env |>
+  select(-unit) |>
+  pivot_wider(names_from = measure, values_from = value) |>
+  mutate(date = as.Date(date))
+```
+
+# Make community tables and regularize monthly
+
+```{r}
+zoo_commu <- gravelines_zoo |>
+  make_community_table("superior_group")
+```
+
+```{r}
+zoo_deseasonalized <- zoo_deseasonalized |>
+  mutate(date = zoo_commu$date, .before = everything())
+```
+
+```{r}
+zoo_deseasonalized_regul <- regularize_monthly(zoo_deseasonalized)
+```
+
+```{r}
+phyto_commu <- gravelines_phyto |>
+  make_community_table("superior_group")
+```
+
+```{r}
+phyto_regul <- regularize_monthly(phyto_commu)
+```
+
+```{r}
+phyto_deseasonalized <- phyto_regul |>
+  mutate(
+    across(-date, log1p),
+    across(-date, ~extract(decaverage(., order = 12))[, 1])
+  )
+```
+
+```{r}
+env_regul <- regularize_monthly(gravelines_env)
+```
+
+```{r}
+env_deseasonalized <- env_regul |>
+  mutate(across(-date, ~extract(decaverage(., order = 12))[, 1]))
+```
+
+# Ecological trajectories
+
+## Only zooplankton
+
+```{r}
+zoo_data <- zoo_deseasonalized_regul |>
+  select(date, any_of(unique(
+    gravelines_zoo |> filter(copepod == "cop") |> pull(superior_group)
+  ))) |>
+  group_by(date = year(date)) |>
+  summarize(across(everything(), mean))
+```
+
+```{r}
+zoo_pca <- zoo_data |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
+zoo_pca$sites_scores |>
+  mutate(year = zoo_data$date) |>
+  ggplot(aes(x = PC1, y = PC2, color = year)) +
+  geom_point() +
+  geom_path() +
+  scale_color_viridis_c() +
+  theme_bw()
+```
+
+## Only stressors (phyto + env)
+
+```{r}
+stressors <- left_join(phyto_regul, env_regul) |>
+  group_by(date = year(date)) |>
+  summarize(across(everything(), mean))
+
+stressors_pca <- stressors |>
+  select(-date) |>
+  rda(scale = TRUE) |>
+  extract_pca_data()
+```
+
+```{r}
+stressors_pca$sites_scores |>
+  mutate(year = stressors$date) |>
+  ggplot(aes(x = PC1, y = PC2, color = year)) +
+  geom_point() +
+  geom_path() +
+  scale_color_viridis_c() +
+  theme_bw()
+```
+
+```{r}
+everything_pca <- zoo_data |>
+  left_join(stressors) |>
+  select(-date) |>
+  rda(scale = TRUE) |>
+  extract_pca_data()
+
+everything_pca$sites_scores |>
+  mutate(year = stressors$date) |>
+  ggplot(aes(x = PC1, y = PC2, color = year)) +
+  geom_point() +
+  geom_path() +
+  scale_color_viridis_c() +
+  theme_bw()
+```
+
+```{r}
+x <- data.frame(
+  zoo = zoo_pca$sites_scores$PC1,
+  stressors = stressors_pca$sites_scores$PC1
+)
+
+ggplot(x, aes(x = stressors, y = zoo, color = zoo_data$date)) +
+  geom_point() +
+  geom_path() +
+  scale_color_viridis_c() +
+  theme_bw()
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
