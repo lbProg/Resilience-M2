@@ -21,6 +21,7 @@ df-print: kable
 ## Libraries
 
 ```{r}
+library(adespatial)
 library(conflicted)
 library(dplyr)
 library(forcats)
@@ -231,8 +232,8 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
   phyto <- phyto_deseasonalized[start:end, -1]
   env <- env_deseasonalized[start:end, -1]
 
-  # mod0p <- rda(zoo ~ 1, data = phyto_env, scale = TRUE)
-  # mod1p <- rda(zoo ~ ., data = phyto_env, scale = TRUE)
+  # mod0p <- rda(zoo ~ 1, data = phyto_env)
+  # mod1p <- rda(zoo ~ ., data = phyto_env)
 
   # assign("phyto_env", phyto_env, envir = .GlobalEnv)
 
@@ -285,10 +286,30 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
   phyto_env <- phyto_env |> select(where(~ !all(. == 0)))
   phyto <- phyto |> select(where(~ !all(. == 0)))
 
-  rda_sel <- rda(zoo ~ ., phyto_env, scale = TRUE)
+  # Forward-select variables in each explanatory table separately
+  phyto_rda <- rda(zoo ~ ., phyto)
+  env_rda <- rda(zoo ~ ., env)
 
-  varpart <- varpart(zoo, phyto, env)
+  phyto_fwd <- forward.sel(
+    zoo,
+    phyto,
+    adjR2thresh = RsquareAdj(phyto_rda)$adj.r.squared
+  )
+  env_fwd <- forward.sel(
+    zoo,
+    env,
+    adjR2thresh = RsquareAdj(env_rda)$adj.r.squared,
+    nperm = 9999
+  )
+
+  varpart <- varpart(
+    zoo,
+    phyto |> select(phyto_fwd$variables),
+    env |> select(env_fwd$variables)
+  )
   varpart_plot <- plot_venn_varpart(varpart, 3)
+
+  rda_sel <- rda(zoo ~ ., phyto_env)
 
   rda_plot <- plot_rda(
     rda_sel,
@@ -321,7 +342,9 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
   #   (varpart_plot / groups_mean_plot + plot_layout(heights = c(0.25, 1))) +
   #   plot_layout(design = design, widths = c(1, 0.25))
 
-  (((varpart_plot / groups_mean_plot + plot_layout(heights = c(0.25, 1)))) | rda_plot) + plot_layout(widths = c(0.25, 1))
+  (((varpart_plot / groups_mean_plot + plot_layout(heights = c(0.25, 1)))) |
+    rda_plot) +
+    plot_layout(widths = c(0.25, 1))
 }
 ```
 
@@ -332,7 +355,7 @@ plot_venn_varpart <- function(varpart, txt_size = 7) {
   parts <- round(pmax(0, varpart$part$indfract$Adj.R.squared), 2)
 
   ggplot() +
-    geom_circle(aes(x0 = 0, y0 = 0, r = 1), fill = "hotpink", alpha = 0.6) +
+    geom_circle(aes(x0 = 0, y0 = 0, r = 1), fill = "lightgreen", alpha = 0.6) +
     geom_circle(aes(x0 = 1.4, y0 = 0, r = 1), fill = "skyblue", alpha = 0.6) +
     geom_circle(aes(x0 = 0, y0 = 0, r = 1)) +
     geom_circle(aes(x0 = 1.4, y0 = 0, r = 1)) +
