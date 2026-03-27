@@ -279,6 +279,8 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
     theme_test() +
     theme(axis.title = element_blank())
 
+  rda_sel <- rda(zoo ~ ., phyto_env)
+
   # Keep only zoo groups that show a significant shift of relative abundance
   zoo <- zoo |> select(any_of(groups_mean_tests$group))
 
@@ -308,8 +310,6 @@ rda_around_shift <- function(shift_date, window_size, min_goodness = 0.1) {
     env |> select(env_fwd$variables)
   )
   varpart_plot <- plot_venn_varpart(varpart, 3)
-
-  rda_sel <- rda(zoo ~ ., phyto_env)
 
   rda_plot <- plot_rda(
     rda_sel,
