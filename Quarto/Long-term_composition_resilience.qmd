@@ -1,0 +1,294 @@
+---
+title: Resilience of the long-term zooplankton community composition
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+fig-width: 12
+fig-height: 7
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+library(here)
+library(hues)
+library(lubridate)
+library(pastecs)
+library(rioja)
+library(tibble)
+library(tidyr)
+library(vegan)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter(),
+  pastecs::extract(),
+  dplyr::first(),
+  dplyr::lag(),
+  dplyr::last()
+)
+```
+
+## Functions
+
+```{r}
+#| output: false
+
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
+```
+
+## Data
+
+### Deseasonalized zooplankton community composition
+
+```{r}
+gravelines_zoo <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_zoo.csv"
+))
+```
+
+```{r}
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |> mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+```
+
+```{r}
+zoo_commu <- gravelines_zoo |>
+  make_community_table("superior_group")
+```
+
+```{r}
+zoo_deseasonalized <- read.csv(here(
+  "Data/Processed/db-mem/deseasonalized_zoo.csv"
+))
+```
+
+```{r}
+zoo_deseasonalized <- zoo_deseasonalized |>
+  mutate(date = zoo_commu$date, .before = everything()) |>
+  regularize_monthly() |>
+  mutate(across(-date, ~extract(decaverage(., order = 12))[, 1])) |>
+  as.data.frame()
+```
+
+### Zooplankton community clustering
+
+```{r}
+zoo_clustering <- chclust(vegdist(
+  zoo_deseasonalized[-1],
+  method = "euclidean"
+))
+```
+
+```{r}
+bstick(zoo_clustering)
+```
+
+```{r}
+clusters <- data.frame(
+  date = zoo_deseasonalized$date,
+  cluster = as.character(cutree(zoo_clustering, 4))
+)
+```
+
+# Zooplankton community trajectory
+
+```{r}
+plot_trajectory <- function(zoo, n_clusters) {
+  clustering <- chclust(vegdist(
+    zoo[-1],
+    method = "euclidean"
+  ))
+
+  # bstick(clustering)
+
+  clusters <- data.frame(
+    date = zoo$date,
+    cluster = as.character(cutree(clustering, n_clusters))
+  )
+
+  # pca <- zoo |>
+  #   select(-date) |>
+  #   rda() |>
+  #   extract_pca_data()
+
+  # pca$sites_scores |>
+  #   mutate(year = zoo$date) |>
+  #   ggplot(aes(x = PC1, y = PC2)) +
+  #   geom_path() +
+  #   geom_point(aes(color = clusters$cluster), size = 3) +
+  #   scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
+  #   labs(
+  #     x = paste0("PC1 (", round(pca$percent_var[1], 2), "%)"),
+  #     y = paste0("PC2 (", round(pca$percent_var[2], 2), "%)")
+  #   ) +
+  #   theme_bw()
+
+  # Compute ecological distance to mean value before last shift
+  
+}
+```
+
+```{r}
+x <- data.frame(
+  c = c(1, 1, 1, 2, 2, 2, 3, 3, 3),
+  y = c(1, 2, 3, 4, 5, 6, 7, 8, 9)
+)
+
+x |>
+  mutate(lag = lag(y)) |>
+  group_by(c) |>
+  mutate(prev_last_y = first(lag)) |>
+  ungroup() |>
+  mutate(result = y + prev_last_y)
+
+x |>
+  group_by(c) |>
+  mutate(n = n()) |>
+  mutate(mean_last_2 = mean(last(y), nth(y, n - 1)))
+```
+
+```{r}
+zoo_deseasonalized |>
+  select(
+    date,
+    any_of(gravelines_zoo |> filter(copepod == "cop") |> pull(superior_group))
+  ) |>
+  plot_trajectory(4)
+```
+
+```{r}
+zoo_deseasonalized |>
+  select(
+    date,
+    any_of(
+      gravelines_zoo |>
+        filter(copepod == "non-cop" & lifecycle == "Holoplanktonic") |>
+        pull(superior_group)
+    )
+  ) |>
+  plot_trajectory(3)
+```
+
+```{r}
+zoo_deseasonalized |>
+  select(
+    date,
+    any_of(
+      gravelines_zoo |>
+        filter(copepod == "non-cop" & lifecycle == "Meroplanktonic") |>
+        pull(superior_group)
+    )
+  ) |>
+  plot_trajectory(2)
+```
+
+```{r}
+plot_pca_axes(zoo_pca, zoo_deseasonalized, n = 2)
+```
+
+```{r}
+PC1 <- zoo_pca$sites_scores |>
+  mutate(date = zoo_deseasonalized$date) |>
+  ggplot(aes(x = date, y = PC1)) +
+  geom_line() +
+  theme_bw()
+
+density <- zoo_pca$sites_scores |>
+  ggplot(aes(y = PC1)) +
+  geom_density() +
+  theme_bw()
+
+PC1 + density
+```
+
+```{r}
+anova(rda(zoo_deseasonalized[-1], as.numeric(zoo_deseasonalized$date)))
+```
+
+```{r}
+zoo_detrended <- resid(lm(
+  as.matrix(zoo_deseasonalized[-1]) ~ .,
+  as.data.frame(as.numeric(zoo_deseasonalized$date))
+)) |>
+  as.data.frame() |>
+  mutate(date = zoo_deseasonalized$date, .before = everything())
+```
+
+# Resilience indicators
+
+## Variance
+
+```{r}
+zoo_pca$sites_scores |>
+  select(PC1, PC2) |>
+  mutate(date = zoo_deseasonalized$date, across(-date, ~roll_sd(., 12))) |>
+  pivot_longer(-date, names_to = "PC", values_to = "SD") |>
+  ggplot(aes(x = date, y = SD)) +
+  geom_line() +
+  facet_wrap(vars(PC)) +
+  theme_bw()
+```
+
+## Ecological distance to start of period
+
+```{r}
+start_p1 <- zoo_deseasonalized[1:12, ] |>
+  summarize(across(-date, mean))
+```
+
+Ecological distance of all points to this average point until first transition (2002).
+
+```{r}
+x <- zoo_deseasonalized |>
+  select(-date) |>
+  group_by(cluster = clusters$cluster) |>
+  mutate(first_point = list(colMeans(slice(pick(everything()), 1:12)))) |>
+  rowwise() |>
+  mutate(distance = euc_dist(unlist(first_point), c_across(-first_point))) |>
+  ungroup() |>
+  mutate(date = zoo_deseasonalized$date)
+```
+
+```{r}
+ggplot(x, aes(x = date, y = distance)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(vars(cluster), scales = "free_x") +
+  theme_bw()
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
