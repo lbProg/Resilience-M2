@@ -318,11 +318,16 @@ cluster_dist_plot
 ```{r}
 trajs <- zoo_deseasonalized |>
   plot_trajectory(4) +
-  guides(color = "none")
+  labs(color = "Cluster")
 ```
 
 ```{r}
-traj_dist <- ggarrange(trajs, cluster_dist_plot)
+traj_dist <- ggarrange(
+  trajs,
+  cluster_dist_plot,
+  legend = "bottom",
+  common.legend = TRUE
+)
 ```
 
 ```{r}
