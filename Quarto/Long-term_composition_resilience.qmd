@@ -136,45 +136,23 @@ plot_trajectory <- function(zoo, n_clusters) {
     cluster = as.character(cutree(clustering, n_clusters))
   )
 
-  # pca <- zoo |>
-  #   select(-date) |>
-  #   rda() |>
-  #   extract_pca_data()
+  pca <- zoo |>
+    select(-date) |>
+    rda() |>
+    extract_pca_data()
 
-  # pca$sites_scores |>
-  #   mutate(year = zoo$date) |>
-  #   ggplot(aes(x = PC1, y = PC2)) +
-  #   geom_path() +
-  #   geom_point(aes(color = clusters$cluster), size = 3) +
-  #   scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
-  #   labs(
-  #     x = paste0("PC1 (", round(pca$percent_var[1], 2), "%)"),
-  #     y = paste0("PC2 (", round(pca$percent_var[2], 2), "%)")
-  #   ) +
-  #   theme_bw()
-
-  # Compute ecological distance to mean value before last shift
-  
+  pca$sites_scores |>
+    mutate(year = zoo$date) |>
+    ggplot(aes(x = PC1, y = PC2)) +
+    geom_path() +
+    geom_point(aes(color = clusters$cluster), size = 3) +
+    scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
+    labs(
+      x = paste0("PC1 (", round(pca$percent_var[1], 2), "%)"),
+      y = paste0("PC2 (", round(pca$percent_var[2], 2), "%)")
+    ) +
+    theme_bw()
 }
-```
-
-```{r}
-x <- data.frame(
-  c = c(1, 1, 1, 2, 2, 2, 3, 3, 3),
-  y = c(1, 2, 3, 4, 5, 6, 7, 8, 9)
-)
-
-x |>
-  mutate(lag = lag(y)) |>
-  group_by(c) |>
-  mutate(prev_last_y = first(lag)) |>
-  ungroup() |>
-  mutate(result = y + prev_last_y)
-
-x |>
-  group_by(c) |>
-  mutate(n = n()) |>
-  mutate(mean_last_2 = mean(last(y), nth(y, n - 1)))
 ```
 
 ```{r}
@@ -212,78 +190,28 @@ zoo_deseasonalized |>
   plot_trajectory(2)
 ```
 
-```{r}
-plot_pca_axes(zoo_pca, zoo_deseasonalized, n = 2)
-```
-
-```{r}
-PC1 <- zoo_pca$sites_scores |>
-  mutate(date = zoo_deseasonalized$date) |>
-  ggplot(aes(x = date, y = PC1)) +
-  geom_line() +
-  theme_bw()
-
-density <- zoo_pca$sites_scores |>
-  ggplot(aes(y = PC1)) +
-  geom_density() +
-  theme_bw()
-
-PC1 + density
-```
-
-```{r}
-anova(rda(zoo_deseasonalized[-1], as.numeric(zoo_deseasonalized$date)))
-```
-
-```{r}
-zoo_detrended <- resid(lm(
-  as.matrix(zoo_deseasonalized[-1]) ~ .,
-  as.data.frame(as.numeric(zoo_deseasonalized$date))
-)) |>
-  as.data.frame() |>
-  mutate(date = zoo_deseasonalized$date, .before = everything())
-```
-
 # Resilience indicators
 
-## Variance
+## Distance matrix
 
 ```{r}
-zoo_pca$sites_scores |>
-  select(PC1, PC2) |>
-  mutate(date = zoo_deseasonalized$date, across(-date, ~roll_sd(., 12))) |>
-  pivot_longer(-date, names_to = "PC", values_to = "SD") |>
-  ggplot(aes(x = date, y = SD)) +
-  geom_line() +
-  facet_wrap(vars(PC)) +
-  theme_bw()
-```
-
-## Ecological distance to start of period
-
-```{r}
-start_p1 <- zoo_deseasonalized[1:12, ] |>
-  summarize(across(-date, mean))
-```
-
-Ecological distance of all points to this average point until first transition (2002).
-
-```{r}
-x <- zoo_deseasonalized |>
-  select(-date) |>
-  group_by(cluster = clusters$cluster) |>
-  mutate(first_point = list(colMeans(slice(pick(everything()), 1:12)))) |>
-  rowwise() |>
-  mutate(distance = euc_dist(unlist(first_point), c_across(-first_point))) |>
-  ungroup() |>
-  mutate(date = zoo_deseasonalized$date)
+zoo_dist_matrix <- zoo_deseasonalized[-1] |>
+  dist() |>
+  as.matrix()
 ```
 
 ```{r}
-ggplot(x, aes(x = date, y = distance)) +
-  geom_line() +
-  geom_point() +
-  facet_wrap(vars(cluster), scales = "free_x") +
+zoo_dist_matrix |>
+  as.data.frame() |>
+  mutate(A = row_number()) |>
+  pivot_longer(-A, names_to = "B", values_to = "distance") |>
+  mutate(B = as.numeric(B)) |>
+  ggplot(aes(x = A, y = B, fill = distance, color = distance)) +
+  geom_tile() +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0)) +
+  scale_fill_viridis_c(direction = -1) +
+  scale_color_viridis_c(direction = -1) +
   theme_bw()
 ```
 
