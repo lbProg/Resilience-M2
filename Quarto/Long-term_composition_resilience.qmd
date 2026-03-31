@@ -24,6 +24,7 @@ df-print: kable
 library(conflicted)
 library(dplyr)
 library(ggplot2)
+library(ggpubr)
 library(ggrepel)
 library(here)
 library(hues)
@@ -87,38 +88,12 @@ zoo_commu <- gravelines_zoo |>
 ```
 
 ```{r}
-zoo_deseasonalized <- read.csv(here(
-  "Data/Processed/db-mem/deseasonalized_zoo.csv"
-))
-```
-
-```{r}
 zoo_deseasonalized <- zoo_commu[-1] |>
   decostand("hellinger") |>
   mutate(date = zoo_commu$date, .before = everything()) |>
   regularize_monthly() |>
   mutate(across(-date, ~extract(decaverage(., order = 12))[, 1])) |>
   as.data.frame()
-```
-
-### Zooplankton community clustering
-
-```{r}
-zoo_clustering <- chclust(vegdist(
-  zoo_deseasonalized[-1],
-  method = "euclidean"
-))
-```
-
-```{r}
-bstick(zoo_clustering)
-```
-
-```{r}
-clusters <- data.frame(
-  date = zoo_deseasonalized$date,
-  cluster = as.character(cutree(zoo_clustering, 4))
-)
 ```
 
 # Zooplankton community trajectory
@@ -241,21 +216,13 @@ plot_distance_matrix <- function(zoo, n_clusters) {
 
 ```{r}
 zoo_deseasonalized |>
-  select_holoplankton() |>
   plot_distance_matrix(4)
-```
-
-```{r}
-zoo_deseasonalized |>
-  select_meroplankton() |>
-  plot_distance_matrix(2)
 ```
 
 ## Distance to previous cluster mean
 
 ```{r}
-zoo <- zoo_deseasonalized |>
-  select_holoplankton()
+zoo <- zoo_deseasonalized
 ```
 
 ```{r}
@@ -299,7 +266,7 @@ cluster_mean_dists <- rbind(mean_rows, zoo[-1]) |>
 ```
 
 ```{r}
-cluster_mean_dists |>
+cluster_dist_plot <- cluster_mean_dists |>
   mutate(cluster = clusters$cluster) |>
   pivot_longer(
     -c(date, cluster),
@@ -333,91 +300,33 @@ cluster_mean_dists |>
     y = -Inf,
     yend = Inf
   ) +
+  scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))[1:3]) +
   scale_alpha_discrete(range = c(0.9, 0.3)) +
   facet_wrap(vars(comparaison), ncol = 1) +
-  guides(alpha = "none") +
+  labs(x = "Date", y = "Hellinger distance") +
+  guides(alpha = "none", color = "none") +
   theme_bw() +
   theme(strip.text = element_blank())
 ```
 
-### Meroplankton
+```{r}
+cluster_dist_plot
+```
+
+# Final plot
 
 ```{r}
-zoo <- zoo_deseasonalized |>
-  select_meroplankton()
+trajs <- zoo_deseasonalized |>
+  plot_trajectory(4) +
+  guides(color = "none")
 ```
 
 ```{r}
-clustering <- chclust(vegdist(
-  zoo[-1],
-  method = "euclidean"
-))
-
-clusters <- data.frame(
-  date = zoo$date,
-  cluster = as.character(cutree(clustering, 2))
-)
+traj_dist <- ggarrange(trajs, cluster_dist_plot)
 ```
 
 ```{r}
-transition_dates <- clusters |>
-  group_by(cluster) |>
-  filter(date == max(date)) |>
-  ungroup() |>
-  filter(row_number() <= n() - 1)
-```
-
-```{r}
-mean_rows <- zoo |>
-  select(-date) |>
-  group_by(cluster = clusters$cluster) |>
-  summarize(across(everything(), mean)) |>
-  filter(row_number() <= n() - 1) |>
-  ungroup() |>
-  select(-cluster)
-```
-
-```{r}
-cluster_mean_dists <- rbind(mean_rows, zoo[-1]) |>
-  dist() |>
-  as.matrix() |>
-  as.data.frame() |>
-  select(c(1:(length(unique(clusters$cluster)) - 1))) |>
-  filter(row_number() > length(unique(clusters$cluster)) - 1) |>
-  mutate(date = zoo$date)
-```
-
-```{r}
-cluster_mean_dists |>
-  mutate(cluster = clusters$cluster) |>
-  pivot_longer(
-    -c(date, cluster),
-    names_to = "comparaison",
-    values_to = "distance"
-  ) |>
-  mutate(
-    distance_with_na = ifelse(
-      as.numeric(cluster) - as.numeric(comparaison) <= 0,
-      NA,
-      distance
-    )
-  ) |>
-  ggplot(aes(
-    x = date,
-    y = distance_with_na,
-    group = comparaison,
-    color = comparaison
-  )) +
-  geom_line() +
-  annotate(
-    "segment",
-    x = transition_dates$date,
-    xend = transition_dates$date,
-    y = -Inf,
-    yend = Inf
-  ) +
-  facet_wrap(vars(comparaison), ncol = 1) +
-  theme_bw()
+traj_dist
 ```
 
 # Session info
