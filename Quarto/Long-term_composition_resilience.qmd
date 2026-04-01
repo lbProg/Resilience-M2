@@ -21,8 +21,11 @@ df-print: kable
 ## Libraries
 
 ```{r}
+library(adespatial)
 library(conflicted)
 library(dplyr)
+library(forcats)
+library(ggforce)
 library(ggplot2)
 library(ggpubr)
 library(ggrepel)
@@ -30,6 +33,7 @@ library(here)
 library(hues)
 library(lubridate)
 library(pastecs)
+library(RColorBrewer)
 library(rioja)
 library(tibble)
 library(tidyr)
@@ -72,7 +76,8 @@ gravelines_zoo <- read.csv(here(
 ```{r}
 zoo_groups_traits <- read.csv(here(
   "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
-)) |> mutate(taxo_id = as.character(taxo_id))
+)) |>
+  mutate(taxo_id = as.character(taxo_id))
 ```
 
 ```{r}
@@ -92,7 +97,66 @@ zoo_deseasonalized <- zoo_commu[-1] |>
   decostand("hellinger") |>
   mutate(date = zoo_commu$date, .before = everything()) |>
   regularize_monthly() |>
-  mutate(across(-date, ~extract(decaverage(., order = 12))[, 1])) |>
+  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
+  as.data.frame()
+```
+
+### Phytoplankton
+
+```{r}
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
+```
+
+```{r}
+phyto_groups <- read.csv(here(
+  "Data/Processed/Gravelines/phyto_groups.csv"
+)) |>
+  mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_phyto <- gravelines_phyto |>
+  clean_gravelines_data() |>
+  join_group_data(phyto_groups) |>
+  filter_gravelines_data(max_zeros_percent = 95)
+```
+
+```{r}
+phyto_commu <- gravelines_phyto |>
+  make_community_table("superior_group")
+```
+
+```{r}
+phyto_deseasonalized <- phyto_commu[-1] |>
+  mutate(across(everything(), log1p)) |>
+  mutate(date = phyto_commu$date, .before = everything()) |>
+  regularize_monthly() |>
+  mutate(across(-date, ~ extract(decaverage(., order = 6))[, 1])) |>
+  as.data.frame()
+```
+
+### Environmental data
+
+```{r}
+gravelines_env <- read.csv(here(
+  "Data/Processed/Environmental-data/gravelines_env.csv"
+))
+```
+
+```{r}
+gravelines_env <- gravelines_env |>
+  select(-unit) |>
+  mutate(date = as.Date(date)) |>
+  filter(!(measure == "NH4")) |>
+  pivot_wider(names_from = "measure", values_from = "value")
+```
+
+```{r}
+env_deseasonalized <- gravelines_env |>
+  regularize_monthly() |>
+  mutate(across(-date, ~ extract(decaverage(., order = 24))[, 1])) |>
   as.data.frame()
 ```
 
@@ -332,6 +396,167 @@ traj_dist <- ggarrange(
 
 ```{r}
 traj_dist
+```
+
+# What drives the transitions in zooplankton composition ?
+
+## Phytoplankton community
+
+```{r}
+pcoa <- cmdscale(vegdist(phyto_deseasonalized[-1]), eig = TRUE)
+```
+
+```{r}
+pcoa$points |>
+  as.data.frame() |>
+  mutate(date = phyto_deseasonalized$date) |>
+  ggplot(aes(x = date, y = V1)) +
+  geom_point() +
+  geom_path() +
+  theme_bw()
+```
+
+## RDA
+
+```{r}
+rda_around_shift <- function(shift_date, window_size) {
+  shift_n <- nrow(subset(clusters, date < shift_date))
+  start <- (shift_n - window_size + 1)
+  end <- ((shift_n + 1) + window_size - 1)
+
+  zoo <- zoo_deseasonalized[start:end, -1]
+
+  phyto <- phyto_deseasonalized[start:end, -1] |>
+    decostand("hellinger")
+
+  env <- env_deseasonalized[start:end, -1]
+
+  # Variance partitioning
+  phyto_rda <- rda(zoo ~ ., phyto)
+  env_rda <- rda(zoo ~ ., env)
+
+  phyto_fwd <- forward.sel(
+    zoo,
+    phyto,
+    adjR2thresh = RsquareAdj(phyto_rda)$adj.r.squared
+  )
+  env_fwd <- forward.sel(
+    zoo,
+    env |> select(-NAO),
+    adjR2thresh = RsquareAdj(env_rda)$adj.r.squared
+  )
+
+  varpart <- varpart(
+    zoo,
+    phyto |> select(phyto_fwd$variables),
+    env |> select(env_fwd$variables)
+  )
+
+  varpart <- plot_venn_varpart(varpart, 3)
+
+  # RDA
+  rda_sel <- rda(zoo ~ ., cbind(phyto, env))
+
+  rda_plot <- plot_rda(
+    rda_sel,
+    color = factor(
+      ifelse(
+        zoo_deseasonalized[start:end, 1] < shift_date,
+        "before shift",
+        "after shift"
+      ),
+      levels = c("before shift", "after shift")
+    ),
+    scaling = 2,
+    label_size = 2.5,
+    show_species = FALSE
+  ) +
+    scale_x_continuous(limits = c(-2.7, 2.8)) +
+    scale_y_continuous(limits = c(-2.7, 2.8)) +
+    coord_fixed()
+
+  ggarrange(rda_plot, varpart, ncol = 2)
+}
+```
+
+```{r}
+rda_2002 <- rda_around_shift(as.Date("2002-02-01"), 48)
+rda_2007 <- rda_around_shift(as.Date("2007-10-01"), 48)
+rda_2014 <- rda_around_shift(as.Date("2014-08-01"), 48)
+
+ggarrange(rda_2002, rda_2007, rda_2014, nrow = 3, common.legend = TRUE)
+```
+
+```{r}
+phyto_deseasonalized[26:73, -1] |>
+  decostand("hellinger") |>
+  mutate(date = phyto_deseasonalized$date[26:73]) |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw()
+```
+
+```{r}
+env_deseasonalized[26:73, ] |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw()
+```
+
+```{r}
+correlation_around_shift <- function(shift_date, window_size) {
+  shift_n <- nrow(subset(clusters, date < shift_date))
+  start <- (shift_n - window_size + 1)
+  end <- ((shift_n + 1) + window_size - 1)
+
+  zoo <- zoo_deseasonalized[start:end, -1]
+
+  phyto <- phyto_deseasonalized[start:end, -1] |>
+    decostand("hellinger")
+
+  env <- env_deseasonalized[start:end, -1]
+
+  rda_sel <- rda(zoo ~ ., cbind(phyto, env))
+
+  palette <- brewer.pal(n = 5, name = "PuOr")
+
+  rda_sel$CCA$biplot |>
+    as.data.frame() |>
+    rownames_to_column("variable") |>
+    ggplot(aes(
+      size = abs(RDA1),
+      y = fct_reorder(variable, RDA1),
+      color = RDA1
+    )) +
+    geom_point(aes(x = 0)) +
+    scale_x_continuous(expand = c(0, 0)) +
+    scale_color_gradientn(
+      limits = c(-1, 1),
+      colours = palette,
+      values = seq(0, 1, length.out = 20)
+    ) +
+    labs(color = "RDA1 correlation") +
+    guides(size = "none") +
+    theme_bw() +
+    theme(
+      axis.title = element_blank(),
+      axis.ticks.x = element_blank(),
+      axis.text.x = element_blank(),
+      panel.grid.major = element_blank()
+    )
+}
+```
+
+```{r}
+corr_2002 <- correlation_around_shift(as.Date("2002-02-01"), 48)
+corr_2007 <- correlation_around_shift(as.Date("2007-10-01"), 48)
+corr_2014 <- correlation_around_shift(as.Date("2014-08-01"), 48)
+
+ggarrange(corr_2002, corr_2007, corr_2014, ncol = 3, common.legend = TRUE)
 ```
 
 # Session info
