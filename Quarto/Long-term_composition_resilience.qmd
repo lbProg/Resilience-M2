@@ -7,8 +7,8 @@ knitr:
   opts_chunk:
     message: FALSE
     warning: FALSE
-fig-width: 12
-fig-height: 7
+fig-width: 16
+fig-height: 9
 embed-resources: TRUE
 lightbox: TRUE
 toc: TRUE
@@ -33,6 +33,7 @@ library(here)
 library(hues)
 library(lubridate)
 library(pastecs)
+library(patchwork)
 library(RColorBrewer)
 library(rioja)
 library(tibble)
@@ -97,7 +98,7 @@ zoo_deseasonalized <- zoo_commu[-1] |>
   decostand("hellinger") |>
   mutate(date = zoo_commu$date, .before = everything()) |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
+  mutate(across(-date, ~ extract(decaverage(., order = 6))[, 1])) |>
   as.data.frame()
 ```
 
@@ -129,12 +130,21 @@ phyto_commu <- gravelines_phyto |>
 ```
 
 ```{r}
-phyto_deseasonalized <- phyto_commu[-1] |>
-  mutate(across(everything(), log1p)) |>
-  mutate(date = phyto_commu$date, .before = everything()) |>
+phyto_deseasonalized <- phyto_commu |>
+  mutate(across(-date, log1p)) |>
   regularize_monthly() |>
   mutate(across(-date, ~ extract(decaverage(., order = 6))[, 1])) |>
   as.data.frame()
+```
+
+```{r}
+phyto_max_yearly <- phyto_commu |>
+  regularize_monthly() |>
+  group_by(year = year(date)) |>
+  mutate(across(everything(), ~ max(.))) |>
+  ungroup() |>
+  select(-year) |>
+  mutate(date = phyto_commu |> regularize_monthly() |> pull(date))
 ```
 
 ### Environmental data
@@ -156,7 +166,7 @@ gravelines_env <- gravelines_env |>
 ```{r}
 env_deseasonalized <- gravelines_env |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 24))[, 1])) |>
+  mutate(across(-date, ~ extract(decaverage(., order = 6))[, 1])) |>
   as.data.frame()
 ```
 
@@ -410,8 +420,38 @@ pcoa <- cmdscale(vegdist(phyto_deseasonalized[-1]), eig = TRUE)
 pcoa$points |>
   as.data.frame() |>
   mutate(date = phyto_deseasonalized$date) |>
-  ggplot(aes(x = date, y = V1)) +
+  ggplot(aes(x = V1, y = V2)) +
   geom_point() +
+  geom_path() +
+  theme_bw()
+```
+
+## Environmental data
+
+```{r}
+env_pca <- env_deseasonalized[-1] |>
+  rda(scale = TRUE) |>
+  extract_pca_data()
+```
+
+```{r}
+env_pca$sites_scores |>
+  mutate(date = env_deseasonalized$date) |>
+  ggplot(aes(x = PC1, y = PC2)) +
+  geom_path() +
+  geom_point(aes(color = clusters$cluster), size = 3) +
+  scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
+  labs(
+    x = paste0("PC1 (", round(env_pca$percent_var[1], 2), "%)"),
+    y = paste0("PC2 (", round(env_pca$percent_var[2], 2), "%)")
+  ) +
+  theme_bw()
+```
+
+```{r}
+env_pca$sites_scores |>
+  mutate(date = env_deseasonalized$date) |>
+  ggplot(aes(x = date, y = PC1)) +
   geom_path() +
   theme_bw()
 ```
@@ -426,8 +466,8 @@ rda_around_shift <- function(shift_date, window_size) {
 
   zoo <- zoo_deseasonalized[start:end, -1]
 
-  phyto <- phyto_deseasonalized[start:end, -1] |>
-    decostand("hellinger")
+  phyto <- phyto_deseasonalized[start:end, -1]
+  phyto_max <- phyto_max_yearly[start:end, -1]
 
   env <- env_deseasonalized[start:end, -1]
 
@@ -440,6 +480,11 @@ rda_around_shift <- function(shift_date, window_size) {
     phyto,
     adjR2thresh = RsquareAdj(phyto_rda)$adj.r.squared
   )
+  # phyto_max_fwd <- forward.sel(
+  #   zoo,
+  #   phyto_max,
+  #   adjR2thresh = RsquareAdj(phyto_max_rda)$adj.r.squared
+  # )
   env_fwd <- forward.sel(
     zoo,
     env |> select(-NAO),
@@ -449,10 +494,13 @@ rda_around_shift <- function(shift_date, window_size) {
   varpart <- varpart(
     zoo,
     phyto |> select(phyto_fwd$variables),
+    # phyto_max |> select(phyto_max_fwd$variables),
     env |> select(env_fwd$variables)
   )
 
-  varpart <- plot_venn_varpart(varpart, 3)
+  # print(varpart)
+
+  varpart <- plot_venn_varpart(varpart, 1, 3)
 
   # RDA
   rda_sel <- rda(zoo ~ ., cbind(phyto, env))
@@ -475,22 +523,33 @@ rda_around_shift <- function(shift_date, window_size) {
     scale_y_continuous(limits = c(-2.7, 2.8)) +
     coord_fixed()
 
-  ggarrange(rda_plot, varpart, ncol = 2)
+  rda_plot + inset_element(varpart, 0.75, 0.75, 1, 1)
 }
 ```
 
 ```{r}
-rda_2002 <- rda_around_shift(as.Date("2002-02-01"), 48)
-rda_2007 <- rda_around_shift(as.Date("2007-10-01"), 48)
-rda_2014 <- rda_around_shift(as.Date("2014-08-01"), 48)
+rda_2002 <- rda_around_shift(as.Date("2002-02-01"), 24)
+rda_2007 <- rda_around_shift(as.Date("2007-10-01"), 24)
+rda_2014 <- rda_around_shift(as.Date("2014-08-01"), 24)
 
-ggarrange(rda_2002, rda_2007, rda_2014, nrow = 3, common.legend = TRUE)
+rda_2002 + rda_2007 + rda_2014 + plot_layout(ncol = 3, guides = "collect")
 ```
 
 ```{r}
-phyto_deseasonalized[26:73, -1] |>
-  decostand("hellinger") |>
-  mutate(date = phyto_deseasonalized$date[26:73]) |>
+zoo_deseasonalized[1:72, -1] |>
+  # decostand("hellinger") |>
+  mutate(date = zoo_deseasonalized$date[1:72]) |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw()
+```
+
+```{r}
+phyto_deseasonalized[1:72, -1] |>
+  # decostand("hellinger") |>
+  mutate(date = phyto_deseasonalized$date[1:72]) |>
   pivot_longer(-date, names_to = "group", values_to = "abundance") |>
   ggplot(aes(x = date, y = abundance)) +
   geom_line() +
@@ -508,6 +567,32 @@ env_deseasonalized[26:73, ] |>
 ```
 
 ```{r}
+zoo_commu[-1] |>
+  decostand("hellinger") |>
+  mutate(date = zoo_commu$date, .before = everything()) |>
+  regularize_monthly() |>
+  mutate(period = clusters$cluster) |>
+  group_by(month = month(date), period) |>
+  summarize(across(everything(), mean)) |>
+  select(-date) |>
+  pivot_longer(
+    -c(month, period),
+    names_to = "group",
+    values_to = "abundance"
+  ) |>
+  mutate(month = as.factor(month)) |>
+  ggplot(aes(x = month, y = abundance, fill = group)) +
+  geom_bar(stat = "identity", position = position_fill()) +
+  scale_x_discrete(expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0)) +
+  scale_fill_manual(
+    values = iwanthue(length(unique(gravelines_zoo$superior_group)))
+  ) +
+  facet_wrap(vars(period)) +
+  theme_bw()
+```
+
+```{r}
 correlation_around_shift <- function(shift_date, window_size) {
   shift_n <- nrow(subset(clusters, date < shift_date))
   start <- (shift_n - window_size + 1)
@@ -515,8 +600,7 @@ correlation_around_shift <- function(shift_date, window_size) {
 
   zoo <- zoo_deseasonalized[start:end, -1]
 
-  phyto <- phyto_deseasonalized[start:end, -1] |>
-    decostand("hellinger")
+  phyto <- phyto_deseasonalized[start:end, -1]
 
   env <- env_deseasonalized[start:end, -1]
 
@@ -552,11 +636,20 @@ correlation_around_shift <- function(shift_date, window_size) {
 ```
 
 ```{r}
-corr_2002 <- correlation_around_shift(as.Date("2002-02-01"), 48)
-corr_2007 <- correlation_around_shift(as.Date("2007-10-01"), 48)
-corr_2014 <- correlation_around_shift(as.Date("2014-08-01"), 48)
+corr_2002 <- correlation_around_shift(as.Date("2002-02-01"), 24)
+corr_2007 <- correlation_around_shift(as.Date("2007-10-01"), 24)
+corr_2014 <- correlation_around_shift(as.Date("2014-08-01"), 24)
 
 ggarrange(corr_2002, corr_2007, corr_2014, ncol = 3, common.legend = TRUE)
+```
+
+```{r}
+phyto_max_yearly |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free_y") +
+  theme_bw()
 ```
 
 # Session info
