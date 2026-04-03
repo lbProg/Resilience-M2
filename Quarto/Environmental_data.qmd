@@ -66,6 +66,10 @@ climato_env_raw <- read.csv2(
 NAO_raw <- read.csv(here("Data/Gravelines/Environmental data/NAO_monthly.csv"))
 ```
 
+```{r}
+EAP_raw <- read.csv(here("Data/Gravelines/Environmental data/EAP_monthly.csv"))
+```
+
 # Clean datasets
 
 ## Gravelines
@@ -114,6 +118,7 @@ gravelines_env <- gravelines_env |>
 units <- tribble(
   ~measure, ~unit,
   "NAO", "arbitrary",
+  "EAP", "arbitrary",
   "precipitations", "mm",
   "wind_speed", "m.s-1"
 )
@@ -124,6 +129,12 @@ NAO <- NAO_raw |>
   pivot_longer(-Year, names_to = "Month", values_to = "NAO") |>
   mutate(date = ymd(paste0(Year, Month, "01"))) |>
   select(date, NAO)
+```
+
+```{r}
+EAP <- EAP_raw |>
+  mutate(date = ymd(paste0(year, sprintf("%02d", month), "01"))) |>
+  select(date, EAP)
 ```
 
 ```{r}
@@ -142,6 +153,7 @@ climato_env <- climato_env_raw |>
   ) |>
   filter(date >= as.Date("1998-01-01")) |>
   left_join(NAO) |>
+  left_join(EAP) |>
   pivot_longer(-date, names_to = "measure", values_to = "value") |>
   left_join(units)
 ```
