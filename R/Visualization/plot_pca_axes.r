@@ -1,8 +1,11 @@
 plot_pca_axes <- function(pca, commu, n, expl_var = FALSE) {
+  n_axes <- ncol(pca$sites_scores) - 1
+  n <- min(n, n_axes)
+
   variance <- pca$percent_var
 
   axis_labeller <- function(value) {
-    list(paste(value[[1]], paste0("(", variance, " %)"), sep = " "))
+    list(paste(value[[1]][1:n], paste0("(", variance[1:n], " %)"), sep = " "))
   }
 
   pca$sites_scores |>
