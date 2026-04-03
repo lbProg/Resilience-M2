@@ -410,6 +410,12 @@ traj_dist
 
 # What drives the transitions in zooplankton composition ?
 
+```{r}
+zoo_pca <- zoo_deseasonalized[-1] |>
+  rda() |>
+  extract_pca_data()
+```
+
 ## Phytoplankton community
 
 ```{r}
@@ -423,6 +429,13 @@ pcoa$points |>
   ggplot(aes(x = V1, y = V2)) +
   geom_point() +
   geom_path() +
+  theme_bw()
+```
+
+```{r}
+ggplot(mapping = aes(x = pcoa$points[, 1], y = zoo_pca$sites_scores$PC1)) +
+  geom_path() +
+  geom_point(aes(color = clusters$cluster)) +
   theme_bw()
 ```
 
@@ -453,6 +466,15 @@ env_pca$sites_scores |>
   mutate(date = env_deseasonalized$date) |>
   ggplot(aes(x = date, y = PC1)) +
   geom_path() +
+  theme_bw()
+```
+
+```{r}
+ggplot(
+  mapping = aes(x = env_pca$sites_scores$PC1, y = zoo_pca$sites_scores$PC1)
+) +
+  geom_path() +
+  geom_point(aes(color = clusters$cluster)) +
   theme_bw()
 ```
 
