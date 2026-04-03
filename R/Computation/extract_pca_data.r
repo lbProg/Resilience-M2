@@ -7,9 +7,9 @@ extract_pca_data <- function(
   # Internal functions
 
   "format_pca_data" <- function(data, name) {
-    data %>%
-      as.data.frame() %>%
-      rename_all(~ gsub("V", "PC", .)) %>%
+    data |>
+      as.data.frame() |>
+      rename_all(~ gsub("V", "PC", .)) |>
       rownames_to_column(name)
   }
 
@@ -33,10 +33,10 @@ extract_pca_data <- function(
   n <- nrow(pca$CA$u)
 
   species_sc1 <- pca$CA$v
-  species_sc2 <- species_sc1 %*% lambda^(0.5)
+  species_sc2 <- species_sc1 %*% sqrt(lambda)
 
   sites_sc2 <- pca$CA$u * sqrt(n - 1)
-  sites_sc1 <- sites_sc2 %*% lambda^(0.5)
+  sites_sc1 <- sites_sc2 %*% sqrt(lambda)
 
   if (scaling == 1) {
     sites <- sites_sc1
