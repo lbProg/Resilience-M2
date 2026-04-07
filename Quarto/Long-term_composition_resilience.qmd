@@ -137,16 +137,6 @@ phyto_deseasonalized <- phyto_commu |>
   as.data.frame()
 ```
 
-```{r}
-phyto_max_yearly <- phyto_commu |>
-  regularize_monthly() |>
-  group_by(year = year(date)) |>
-  mutate(across(everything(), ~ max(.))) |>
-  ungroup() |>
-  select(-year) |>
-  mutate(date = phyto_commu |> regularize_monthly() |> pull(date))
-```
-
 ### Environmental data
 
 ```{r}
@@ -173,41 +163,59 @@ env_deseasonalized <- gravelines_env |>
 # Zooplankton community trajectory
 
 ```{r}
-plot_trajectory <- function(data, n_clusters) {
-  clustering <- chclust(vegdist(
-    data[-1],
-    method = "euclidean"
-  ))
+clustering <- chclust(vegdist(
+  zoo_deseasonalized[-1],
+  method = "euclidean"
+))
 
-  # bstick(clustering)
+clusters <- data.frame(
+  date = zoo_deseasonalized$date,
+  cluster = as.character(cutree(clustering, 4))
+)
+```
 
-  clusters <- data.frame(
-    date = data$date,
-    cluster = as.character(cutree(clustering, n_clusters))
-  )
-
-  pca <- data |>
-    select(-date) |>
-    rda() |>
-    extract_pca_data()
-
-  pca$sites_scores |>
-    mutate(year = data$date) |>
-    ggplot(aes(x = PC1, y = PC2)) +
-    geom_path() +
-    geom_point(aes(color = clusters$cluster), size = 3) +
+```{r}
+plot_pca_trajectory <- function(pca, clusters) {
+  ggplot() +
+    geom_segment(
+      data = pca$species_scores,
+      aes(
+        x = 0,
+        y = 0,
+        xend = PC1,
+        yend = PC2
+      ),
+      arrow = arrow(length = unit(.15, 'cm')),
+      color = "red",
+      lwd = 0.3,
+    ) +
+    geom_path(data = pca$sites_scores, aes(x = PC1, y = PC2)) +
+    geom_point(
+      data = pca$sites_scores,
+      aes(x = PC1, y = PC2, color = clusters$cluster),
+      size = 3
+    ) +
+    geom_label_repel(
+      data = pca$species_scores,
+      aes(x = PC1, y = PC2, label = species),
+      color = "red",
+      size = 3
+    ) +
     scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
     labs(
       x = paste0("PC1 (", round(pca$percent_var[1], 2), "%)"),
       y = paste0("PC2 (", round(pca$percent_var[2], 2), "%)")
     ) +
+    coord_fixed() +
     theme_bw()
 }
 ```
 
 ```{r}
-zoo_deseasonalized |>
-  plot_trajectory(4)
+zoo_deseasonalized[-1] |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca_trajectory(clusters)
 ```
 
 # Resilience indicators
@@ -263,22 +271,6 @@ zoo_deseasonalized |>
 ## Distance to previous cluster mean
 
 ```{r}
-zoo <- zoo_deseasonalized
-```
-
-```{r}
-clustering <- chclust(vegdist(
-  zoo[-1],
-  method = "euclidean"
-))
-
-clusters <- data.frame(
-  date = zoo$date,
-  cluster = as.character(cutree(clustering, 4))
-)
-```
-
-```{r}
 transition_dates <- clusters |>
   group_by(cluster) |>
   filter(date == max(date)) |>
@@ -287,7 +279,7 @@ transition_dates <- clusters |>
 ```
 
 ```{r}
-mean_rows <- zoo |>
+mean_rows <- zoo_deseasonalized |>
   select(-date) |>
   group_by(cluster = clusters$cluster) |>
   summarize(across(everything(), mean)) |>
@@ -297,13 +289,13 @@ mean_rows <- zoo |>
 ```
 
 ```{r}
-cluster_mean_dists <- rbind(mean_rows, zoo[-1]) |>
+cluster_mean_dists <- rbind(mean_rows, zoo_deseasonalized[-1]) |>
   dist() |>
   as.matrix() |>
   as.data.frame() |>
   select(c(1:(length(unique(clusters$cluster)) - 1))) |>
   filter(row_number() > length(unique(clusters$cluster)) - 1) |>
-  mutate(date = zoo$date)
+  mutate(date = zoo_deseasonalized$date)
 ```
 
 ```{r}
@@ -357,8 +349,10 @@ cluster_dist_plot
 # Final plot
 
 ```{r}
-trajs <- zoo_deseasonalized |>
-  plot_trajectory(4) +
+trajs <- zoo_deseasonalized[-1] |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca_trajectory(clusters) +
   labs(color = "Cluster")
 ```
 
@@ -394,6 +388,10 @@ phyto_pca <- phyto_deseasonalized[-1] |>
   decostand("hellinger") |>
   rda() |>
   extract_pca_data()
+```
+
+```{r}
+plot_pca_trajectory(phyto_pca, clusters)
 ```
 
 ```{r}
@@ -434,17 +432,7 @@ env_pca <- env_deseasonalized[-1] |>
 ```
 
 ```{r}
-env_pca$sites_scores |>
-  mutate(date = env_deseasonalized$date) |>
-  ggplot(aes(x = PC1, y = PC2)) +
-  geom_path() +
-  geom_point(aes(color = clusters$cluster), size = 3) +
-  scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
-  labs(
-    x = paste0("PC1 (", round(env_pca$percent_var[1], 2), "%)"),
-    y = paste0("PC2 (", round(env_pca$percent_var[2], 2), "%)")
-  ) +
-  theme_bw()
+plot_pca_trajectory(env_pca, clusters)
 ```
 
 ```{r}
