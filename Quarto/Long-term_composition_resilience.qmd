@@ -98,7 +98,7 @@ zoo_deseasonalized <- zoo_commu[-1] |>
   decostand("hellinger") |>
   mutate(date = zoo_commu$date, .before = everything()) |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 6))[, 1])) |>
+  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
   as.data.frame()
 ```
 
@@ -133,7 +133,7 @@ phyto_commu <- gravelines_phyto |>
 phyto_deseasonalized <- phyto_commu |>
   mutate(across(-date, log1p)) |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 6))[, 1])) |>
+  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
   as.data.frame()
 ```
 
@@ -166,7 +166,7 @@ gravelines_env <- gravelines_env |>
 ```{r}
 env_deseasonalized <- gravelines_env |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 6))[, 1])) |>
+  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
   as.data.frame()
 ```
 
@@ -251,6 +251,8 @@ zoo_deseasonalized |>
 
 ```{r}
 plot_distance_matrix <- function(zoo, n_clusters) {
+  source(here("R/Computation/transition_dates.r"))
+  
   clustering <- chclust(vegdist(
     zoo[-1],
     method = "euclidean"
@@ -416,10 +418,25 @@ zoo_pca <- zoo_deseasonalized[-1] |>
   extract_pca_data()
 ```
 
+```{r}
+plot_pca_axes(zoo_pca, zoo_deseasonalized, 6, TRUE)
+```
+
 ## Phytoplankton community
 
 ```{r}
-pcoa <- cmdscale(vegdist(phyto_deseasonalized[-1]), eig = TRUE)
+phyto_pca <- phyto_deseasonalized[-1] |>
+  decostand("hellinger") |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
+plot_pca_axes(phyto_pca, phyto_deseasonalized, 6, TRUE)
+```
+
+```{r}
+pcoa <- cmdscale(vegdist(phyto_deseasonalized[-1]), k = 6, eig = TRUE)
 ```
 
 ```{r}
@@ -433,9 +450,13 @@ pcoa$points |>
 ```
 
 ```{r}
-ggplot(mapping = aes(x = pcoa$points[, 1], y = zoo_pca$sites_scores$PC1)) +
+pcoa$points |>
+  as.data.frame() |>
+  mutate(date = phyto_deseasonalized$date) |>
+  pivot_longer(-date, names_to = "PCo", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
   geom_path() +
-  geom_point(aes(color = clusters$cluster)) +
+  facet_wrap(vars(PCo)) +
   theme_bw()
 ```
 
@@ -464,7 +485,7 @@ env_pca$sites_scores |>
 ```{r}
 env_pca$sites_scores |>
   mutate(date = env_deseasonalized$date) |>
-  ggplot(aes(x = date, y = PC1)) +
+  ggplot(aes(x = date, y = PC2)) +
   geom_path() +
   theme_bw()
 ```
@@ -476,6 +497,14 @@ ggplot(
   geom_path() +
   geom_point(aes(color = clusters$cluster)) +
   theme_bw()
+```
+
+```{r}
+plot_distance_matrix(env_deseasonalized, 3)
+```
+
+```{r}
+plot_pca_axes(env_pca, env_deseasonalized, 4, TRUE)
 ```
 
 ## RDA
