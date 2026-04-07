@@ -173,26 +173,26 @@ env_deseasonalized <- gravelines_env |>
 # Zooplankton community trajectory
 
 ```{r}
-plot_trajectory <- function(zoo, n_clusters) {
+plot_trajectory <- function(data, n_clusters) {
   clustering <- chclust(vegdist(
-    zoo[-1],
+    data[-1],
     method = "euclidean"
   ))
 
   # bstick(clustering)
 
   clusters <- data.frame(
-    date = zoo$date,
+    date = data$date,
     cluster = as.character(cutree(clustering, n_clusters))
   )
 
-  pca <- zoo |>
+  pca <- data |>
     select(-date) |>
     rda() |>
     extract_pca_data()
 
   pca$sites_scores |>
-    mutate(year = zoo$date) |>
+    mutate(year = data$date) |>
     ggplot(aes(x = PC1, y = PC2)) +
     geom_path() +
     geom_point(aes(color = clusters$cluster), size = 3) +
@@ -210,67 +210,32 @@ zoo_deseasonalized |>
   plot_trajectory(4)
 ```
 
-```{r}
-zoo_deseasonalized |>
-  select(
-    date,
-    any_of(gravelines_zoo |> filter(copepod == "cop") |> pull(superior_group))
-  ) |>
-  plot_trajectory(4)
-```
-
-```{r}
-zoo_deseasonalized |>
-  select(
-    date,
-    any_of(
-      gravelines_zoo |>
-        filter(copepod == "non-cop" & lifecycle == "Holoplanktonic") |>
-        pull(superior_group)
-    )
-  ) |>
-  plot_trajectory(3)
-```
-
-```{r}
-zoo_deseasonalized |>
-  select(
-    date,
-    any_of(
-      gravelines_zoo |>
-        filter(copepod == "non-cop" & lifecycle == "Meroplanktonic") |>
-        pull(superior_group)
-    )
-  ) |>
-  plot_trajectory(2)
-```
-
 # Resilience indicators
 
 ## Distance matrix
 
 ```{r}
-plot_distance_matrix <- function(zoo, n_clusters) {
+plot_distance_matrix <- function(data, n_clusters) {
   source(here("R/Computation/transition_dates.r"))
-  
+
   clustering <- chclust(vegdist(
-    zoo[-1],
+    data[-1],
     method = "euclidean"
   ))
 
   clusters <- data.frame(
-    date = zoo$date,
+    date = data$date,
     cluster = as.character(cutree(clustering, n_clusters))
   )
 
   transitions <- transition_dates(clusters)
 
-  zoo |>
+  data |>
     select(-date) |>
     dist() |>
     as.matrix() |>
     as.data.frame() |>
-    mutate(A = zoo$date) |>
+    mutate(A = data$date) |>
     pivot_longer(-A, names_to = "B", values_to = "distance") |>
     mutate(B = as.numeric(B)) |>
     ggplot(aes(x = A, y = B, fill = distance, color = distance)) +
@@ -483,224 +448,7 @@ env_pca$sites_scores |>
 ```
 
 ```{r}
-env_pca$sites_scores |>
-  mutate(date = env_deseasonalized$date) |>
-  ggplot(aes(x = date, y = PC2)) +
-  geom_path() +
-  theme_bw()
-```
-
-```{r}
-ggplot(
-  mapping = aes(x = env_pca$sites_scores$PC1, y = zoo_pca$sites_scores$PC1)
-) +
-  geom_path() +
-  geom_point(aes(color = clusters$cluster)) +
-  theme_bw()
-```
-
-```{r}
-plot_distance_matrix(env_deseasonalized, 3)
-```
-
-```{r}
 plot_pca_axes(env_pca, env_deseasonalized, 4, TRUE)
-```
-
-## RDA
-
-```{r}
-rda_around_shift <- function(shift_date, window_size) {
-  shift_n <- nrow(subset(clusters, date < shift_date))
-  start <- (shift_n - window_size + 1)
-  end <- ((shift_n + 1) + window_size - 1)
-
-  zoo <- zoo_deseasonalized[start:end, -1]
-
-  phyto <- phyto_deseasonalized[start:end, -1]
-  phyto_max <- phyto_max_yearly[start:end, -1]
-
-  env <- env_deseasonalized[start:end, -1]
-
-  # Variance partitioning
-  phyto_rda <- rda(zoo ~ ., phyto)
-  env_rda <- rda(zoo ~ ., env)
-
-  phyto_fwd <- forward.sel(
-    zoo,
-    phyto,
-    adjR2thresh = RsquareAdj(phyto_rda)$adj.r.squared
-  )
-  # phyto_max_fwd <- forward.sel(
-  #   zoo,
-  #   phyto_max,
-  #   adjR2thresh = RsquareAdj(phyto_max_rda)$adj.r.squared
-  # )
-  env_fwd <- forward.sel(
-    zoo,
-    env |> select(-NAO),
-    adjR2thresh = RsquareAdj(env_rda)$adj.r.squared
-  )
-
-  varpart <- varpart(
-    zoo,
-    phyto |> select(phyto_fwd$variables),
-    # phyto_max |> select(phyto_max_fwd$variables),
-    env |> select(env_fwd$variables)
-  )
-
-  # print(varpart)
-
-  varpart <- plot_venn_varpart(varpart, 1, 3)
-
-  # RDA
-  rda_sel <- rda(zoo ~ ., cbind(phyto, env))
-
-  rda_plot <- plot_rda(
-    rda_sel,
-    color = factor(
-      ifelse(
-        zoo_deseasonalized[start:end, 1] < shift_date,
-        "before shift",
-        "after shift"
-      ),
-      levels = c("before shift", "after shift")
-    ),
-    scaling = 2,
-    label_size = 2.5,
-    show_species = FALSE
-  ) +
-    scale_x_continuous(limits = c(-2.7, 2.8)) +
-    scale_y_continuous(limits = c(-2.7, 2.8)) +
-    coord_fixed()
-
-  rda_plot + inset_element(varpart, 0.75, 0.75, 1, 1)
-}
-```
-
-```{r}
-rda_2002 <- rda_around_shift(as.Date("2002-02-01"), 24)
-rda_2007 <- rda_around_shift(as.Date("2007-10-01"), 24)
-rda_2014 <- rda_around_shift(as.Date("2014-08-01"), 24)
-
-rda_2002 + rda_2007 + rda_2014 + plot_layout(ncol = 3, guides = "collect")
-```
-
-```{r}
-zoo_deseasonalized[1:72, -1] |>
-  # decostand("hellinger") |>
-  mutate(date = zoo_deseasonalized$date[1:72]) |>
-  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
-  ggplot(aes(x = date, y = abundance)) +
-  geom_line() +
-  facet_wrap(vars(group), scales = "free_y") +
-  theme_bw()
-```
-
-```{r}
-phyto_deseasonalized[1:72, -1] |>
-  # decostand("hellinger") |>
-  mutate(date = phyto_deseasonalized$date[1:72]) |>
-  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
-  ggplot(aes(x = date, y = abundance)) +
-  geom_line() +
-  facet_wrap(vars(group), scales = "free_y") +
-  theme_bw()
-```
-
-```{r}
-env_deseasonalized[26:73, ] |>
-  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
-  ggplot(aes(x = date, y = abundance)) +
-  geom_line() +
-  facet_wrap(vars(group), scales = "free_y") +
-  theme_bw()
-```
-
-```{r}
-zoo_commu[-1] |>
-  decostand("hellinger") |>
-  mutate(date = zoo_commu$date, .before = everything()) |>
-  regularize_monthly() |>
-  mutate(period = clusters$cluster) |>
-  group_by(month = month(date), period) |>
-  summarize(across(everything(), mean)) |>
-  select(-date) |>
-  pivot_longer(
-    -c(month, period),
-    names_to = "group",
-    values_to = "abundance"
-  ) |>
-  mutate(month = as.factor(month)) |>
-  ggplot(aes(x = month, y = abundance, fill = group)) +
-  geom_bar(stat = "identity", position = position_fill()) +
-  scale_x_discrete(expand = c(0, 0)) +
-  scale_y_continuous(expand = c(0, 0)) +
-  scale_fill_manual(
-    values = iwanthue(length(unique(gravelines_zoo$superior_group)))
-  ) +
-  facet_wrap(vars(period)) +
-  theme_bw()
-```
-
-```{r}
-correlation_around_shift <- function(shift_date, window_size) {
-  shift_n <- nrow(subset(clusters, date < shift_date))
-  start <- (shift_n - window_size + 1)
-  end <- ((shift_n + 1) + window_size - 1)
-
-  zoo <- zoo_deseasonalized[start:end, -1]
-
-  phyto <- phyto_deseasonalized[start:end, -1]
-
-  env <- env_deseasonalized[start:end, -1]
-
-  rda_sel <- rda(zoo ~ ., cbind(phyto, env))
-
-  palette <- brewer.pal(n = 5, name = "PuOr")
-
-  rda_sel$CCA$biplot |>
-    as.data.frame() |>
-    rownames_to_column("variable") |>
-    ggplot(aes(
-      size = abs(RDA1),
-      y = fct_reorder(variable, RDA1),
-      color = RDA1
-    )) +
-    geom_point(aes(x = 0)) +
-    scale_x_continuous(expand = c(0, 0)) +
-    scale_color_gradientn(
-      limits = c(-1, 1),
-      colours = palette,
-      values = seq(0, 1, length.out = 20)
-    ) +
-    labs(color = "RDA1 correlation") +
-    guides(size = "none") +
-    theme_bw() +
-    theme(
-      axis.title = element_blank(),
-      axis.ticks.x = element_blank(),
-      axis.text.x = element_blank(),
-      panel.grid.major = element_blank()
-    )
-}
-```
-
-```{r}
-corr_2002 <- correlation_around_shift(as.Date("2002-02-01"), 24)
-corr_2007 <- correlation_around_shift(as.Date("2007-10-01"), 24)
-corr_2014 <- correlation_around_shift(as.Date("2014-08-01"), 24)
-
-ggarrange(corr_2002, corr_2007, corr_2014, ncol = 3, common.legend = TRUE)
-```
-
-```{r}
-phyto_max_yearly |>
-  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
-  ggplot(aes(x = date, y = abundance)) +
-  geom_line() +
-  facet_wrap(vars(group), scales = "free_y") +
-  theme_bw()
 ```
 
 # Session info
