@@ -391,6 +391,32 @@ traj_dist <- ggarrange(
 traj_dist
 ```
 
+## Zoo dominance plot
+
+```{r}
+zoo_deseasonalized |>
+  group_by(cluster = clusters$cluster) |>
+  summarize(across(-date, sum)) |>
+  pivot_longer(
+    -cluster,
+    names_to = "group",
+    values_to = "summed_hellinger_abundance"
+  ) |>
+  group_by(cluster) |>
+  mutate(
+    group_rank = rank(summed_hellinger_abundance),
+    group_label = ifelse(cluster == "4", group, "")
+  ) |>
+  ggplot(aes(x = cluster, y = group_rank, group = group, color = group)) +
+  geom_line() +
+  geom_point() +
+  geom_text(aes(x = 4.1, label = group_label), hjust = 0, size = 3) +
+  scale_y_continuous() +
+  scale_color_manual(values = iwanthue(34)) +
+  guides(color = "none") +
+  theme_bw()
+```
+
 # What drives the transitions in zooplankton composition ?
 
 ```{r}
