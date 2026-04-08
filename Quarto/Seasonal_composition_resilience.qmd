@@ -1,0 +1,136 @@
+---
+title: Resilience of the seasonal composition of the zooplankton communtiy
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+fig-width: 16
+fig-height: 9
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(adespatial)
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(lubridate)
+library(pastecs)
+library(RColorBrewer)
+library(tidyr)
+library(vegan)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter(),
+  dplyr::lag()
+)
+```
+
+## Functions
+
+```{r}
+#| output: false
+
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
+```
+
+## Data
+
+### Zooplankton
+
+```{r}
+gravelines_zoo <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_zoo.csv"
+))
+```
+
+```{r}
+zoo_groups_traits <- read.csv(here(
+  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |>
+  mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+```
+
+```{r}
+zoo_commu <- gravelines_zoo |>
+  make_community_table("superior_group") |>
+  regularize_monthly()
+```
+
+# Seasonal time-constrained clustering
+
+```{r}
+zoo_hell <- zoo_commu[-1] |>
+  decostand("hellinger")
+```
+
+```{r}
+dates_links <- zoo_commu |>
+  mutate(origin = row_number(), target = lead(origin, 1)) |>
+  select(origin, target) |>
+  na.omit()
+
+months_links <- zoo_commu |>
+  mutate(date_n = row_number()) |>
+  group_by(month = month(date)) |>
+  arrange(month) |>
+  mutate(origin = date_n, target = lead(date_n, 1)) |>
+  ungroup() |>
+  na.omit() |>
+  select(origin, target)
+
+links <- rbind(dates_links, months_links)
+
+clust <- constr.hclust(dist(zoo_hell), links = links)
+plot(clust)
+SEVgroups <- cutree(clust, k = 7)
+```
+
+```{r}
+ggplot(
+  zoo_commu,
+  aes(
+    x = year(date),
+    y = month(date, label = TRUE, locale = "en_US"),
+    fill = as.factor(SEVgroups)
+  )
+) +
+  geom_tile() +
+  scale_x_continuous(expand = c(0, 0), breaks = unique(year(zoo_commu$date))) +
+  scale_y_discrete(expand = c(0, 0)) +
+  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
+  labs(x = "Year", y = "Month", fill = "Cluster") +
+  theme_bw()
+```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
