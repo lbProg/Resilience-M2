@@ -25,10 +25,12 @@ library(adespatial)
 library(conflicted)
 library(dplyr)
 library(ggplot2)
+library(ggrepel)
 library(here)
 library(lubridate)
 library(pastecs)
 library(RColorBrewer)
+library(tibble)
 library(tidyr)
 library(vegan)
 ```
@@ -109,7 +111,7 @@ links <- rbind(dates_links, months_links)
 
 clust <- constr.hclust(dist(zoo_hell), links = links)
 plot(clust)
-SEVgroups <- cutree(clust, k = 7)
+clustering <- cutree(clust, k = 5)
 ```
 
 ```{r}
@@ -118,7 +120,7 @@ ggplot(
   aes(
     x = year(date),
     y = month(date, label = TRUE, locale = "en_US"),
-    fill = as.factor(SEVgroups)
+    fill = as.factor(clustering)
   )
 ) +
   geom_tile() +
@@ -127,6 +129,58 @@ ggplot(
   scale_fill_manual(values = brewer.pal(7, "Dark2")) +
   labs(x = "Year", y = "Month", fill = "Cluster") +
   theme_bw()
+```
+
+# Seasonality metrics
+
+## Fulcrum
+
+```{r}
+extract_fulcrum <- function(vec) {
+  which(vec > 0.5)[1]
+}
+```
+
+```{r}
+compute_month_diffs <- function(dates) {
+  lag((interval(dates, lead(dates, 1)) %/% months(1) - 12))
+}
+```
+
+```{r}
+zoo_commu_fulcrum <- zoo_commu |>
+  group_by(year = year(date)) |>
+  mutate(across(-date, ~ cumsum(. / sum(.)))) |>
+  summarize(across(-date, ~ date[extract_fulcrum(.)])) |>
+  select_if(~ !any(is.na(.)))
+```
+
+```{r}
+zoo_fulcrum_diffs <- zoo_commu_fulcrum |>
+  mutate(across(-year, ~ compute_month_diffs(.)))
+
+zoo_fulcrum_diffs[is.na(zoo_fulcrum_diffs)] <- 0
+
+zoo_fulcrum_diffs <- zoo_fulcrum_diffs |>
+  mutate(across(-year, cumsum))
+```
+
+```{r}
+zoo_fulcrum_diffs |>
+  pivot_longer(-year, names_to = "group", values_to = "value") |>
+  ggplot(aes(x = year, y = value)) +
+  geom_line() +
+  facet_wrap(vars(group)) +
+  theme_bw()
+```
+
+```{r}
+zoo_fulcrum_diffs |>
+  select(-year) |>
+  rda() |>
+  extract_pca_data() |>
+  plot_pca("year", zoo_fulcrum_diffs$year) +
+  scale_color_viridis_d()
 ```
 
 # Session info
