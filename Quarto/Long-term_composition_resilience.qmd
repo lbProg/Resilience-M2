@@ -153,8 +153,30 @@ gravelines_env <- gravelines_env |>
   pivot_wider(names_from = "measure", values_from = "value")
 ```
 
+Everything together
+
 ```{r}
 env_deseasonalized <- gravelines_env |>
+  regularize_monthly() |>
+  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
+  as.data.frame()
+```
+
+Global environment
+
+```{r}
+env_deseasonalized_global <- gravelines_env |>
+  select(date, NAO, EAP) |>
+  regularize_monthly() |>
+  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
+  as.data.frame()
+```
+
+Local environment
+
+```{r}
+env_deseasonalized_local <- gravelines_env |>
+  select(-c(NAO, EAP)) |>
   regularize_monthly() |>
   mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
   as.data.frame()
@@ -425,6 +447,8 @@ pcoa$points |>
 
 ## Environmental data
 
+Everything
+
 ```{r}
 env_pca <- env_deseasonalized[-1] |>
   rda(scale = TRUE) |>
@@ -437,6 +461,38 @@ plot_pca_trajectory(env_pca, clusters)
 
 ```{r}
 plot_pca_axes(env_pca, env_deseasonalized, 4, TRUE)
+```
+
+Local
+
+```{r}
+env_pca_local <- env_deseasonalized_local[-1] |>
+  rda(scale = TRUE) |>
+  extract_pca_data()
+```
+
+```{r}
+plot_pca_trajectory(env_pca_local, clusters)
+```
+
+```{r}
+plot_pca_axes(env_pca_local, env_deseasonalized_local, 4, TRUE)
+```
+
+Global
+
+```{r}
+env_pca_global <- env_deseasonalized_global[-1] |>
+  rda(scale = TRUE) |>
+  extract_pca_data()
+```
+
+```{r}
+plot_pca_trajectory(env_pca_global, clusters)
+```
+
+```{r}
+plot_pca_axes(env_pca_global, env_deseasonalized_global, 4, TRUE)
 ```
 
 # Session info
