@@ -151,22 +151,12 @@ compute_month_diffs <- function(dates) {
 zoo_commu_fulcrum <- zoo_commu |>
   group_by(year = year(date)) |>
   mutate(across(-date, ~ cumsum(. / sum(.)))) |>
-  summarize(across(-date, ~ date[extract_fulcrum(.)])) |>
+  summarize(across(-date, ~ month(date[extract_fulcrum(.)]))) |>
   select_if(~ !any(is.na(.)))
 ```
 
 ```{r}
-zoo_fulcrum_diffs <- zoo_commu_fulcrum |>
-  mutate(across(-year, ~ compute_month_diffs(.)))
-
-zoo_fulcrum_diffs[is.na(zoo_fulcrum_diffs)] <- 0
-
-zoo_fulcrum_diffs <- zoo_fulcrum_diffs |>
-  mutate(across(-year, cumsum))
-```
-
-```{r}
-zoo_fulcrum_diffs |>
+zoo_commu_fulcrum |>
   pivot_longer(-year, names_to = "group", values_to = "value") |>
   ggplot(aes(x = year, y = value)) +
   geom_line() +
@@ -175,11 +165,11 @@ zoo_fulcrum_diffs |>
 ```
 
 ```{r}
-zoo_fulcrum_diffs |>
+zoo_commu_fulcrum |>
   select(-year) |>
   rda() |>
   extract_pca_data() |>
-  plot_pca("year", zoo_fulcrum_diffs$year) +
+  plot_pca("year", zoo_commu_fulcrum$year) +
   scale_color_viridis_d()
 ```
 
