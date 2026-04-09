@@ -99,8 +99,8 @@ zoo_deseasonalized <- zoo_commu[-1] |>
   decostand("hellinger") |>
   mutate(date = zoo_commu$date, .before = everything()) |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
-  as.data.frame()
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
 ```
 
 ### Phytoplankton
@@ -134,8 +134,8 @@ phyto_commu <- gravelines_phyto |>
 phyto_deseasonalized <- phyto_commu |>
   mutate(across(-date, log1p)) |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
-  as.data.frame()
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
 ```
 
 ### Environmental data
@@ -159,8 +159,8 @@ Everything together
 ```{r}
 env_deseasonalized <- gravelines_env |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
-  as.data.frame()
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
 ```
 
 Global environment
@@ -169,8 +169,8 @@ Global environment
 env_deseasonalized_global <- gravelines_env |>
   select(date, NAO, EAP) |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
-  as.data.frame()
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
 ```
 
 Local environment
@@ -179,15 +179,18 @@ Local environment
 env_deseasonalized_local <- gravelines_env |>
   select(-c(NAO, EAP)) |>
   regularize_monthly() |>
-  mutate(across(-date, ~ extract(decaverage(., order = 12))[, 1])) |>
-  as.data.frame()
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
 ```
 
 # Zooplankton community trajectory
 
 ```{r}
 zoo_pca <- zoo_deseasonalized[-1] |> rda() |> extract_pca_data()
-links <- data.frame(origin = seq(1:324), target = lead(seq(1:324), 1)) |>
+links <- data.frame(
+  origin = seq(1:nrow(zoo_deseasonalized)),
+  target = lead(seq(1:nrow(zoo_deseasonalized)), 1)
+) |>
   na.omit()
 
 clustering <- constr.hclust(
@@ -199,11 +202,6 @@ plot(clustering)
 ```
 
 ```{r}
-clustering <- chclust(vegdist(
-  zoo_deseasonalized[-1],
-  method = "euclidean"
-))
-
 clusters <- data.frame(
   date = zoo_deseasonalized$date,
   cluster = as.character(cutree(clustering, 4))
@@ -505,7 +503,7 @@ plot_pca_trajectory(phyto_pca, clusters)
 ```
 
 ```{r}
-plot_pca_axes(phyto_pca, phyto_deseasonalized, 6, TRUE)
+plot_pca_axes(phyto_pca, phyto_deseasonalized, 2, TRUE)
 ```
 
 ```{r}
@@ -586,6 +584,40 @@ plot_pca_axes(env_pca_global, env_deseasonalized_global, 4, TRUE)
 ## Relationships between explanatory variables and zooplankton
 
 ```{r}
+all_PCs <- data.frame(
+  date = zoo_deseasonalized$date,
+  cluster = clusters$cluster,
+  zoo_PC1 = zoo_pca$sites_scores$PC1,
+  zoo_PC2 = zoo_pca$sites_scores$PC2,
+  phyto_PC1 = phyto_pca$sites_scores$PC1,
+  phyto_PC2 = phyto_pca$sites_scores$PC2,
+  env_local_PC1 = env_pca_local$sites_scores$PC1,
+  env_local_PC2 = env_pca_local$sites_scores$PC2,
+  env_global_PC1 = env_pca_global$sites_scores$PC1,
+  env_global_PC2 = env_pca_global$sites_scores$PC2
+) |>
+  pivot_longer(
+    -c(date, cluster, zoo_PC1, zoo_PC2),
+    names_to = "x_variable",
+    values_to = "x_value"
+  ) |>
+  pivot_longer(
+    c(zoo_PC1, zoo_PC2),
+    names_to = "y_variable",
+    values_to = "y_value"
+  )
+```
+
+```{r}
+all_PCs |>
+  ggplot(aes(x = x_value, y = y_value, color = cluster)) +
+  geom_path() +
+  geom_point() +
+  facet_grid(vars(y_variable), vars(x_variable), scales = "free") +
+  theme_bw()
+```
+
+```{r}
 ggplot(mapping = aes(
     x = phyto_pca$sites_scores |> pull(PC1),
     y = zoo_pca$sites_scores |> pull(PC1),
@@ -593,7 +625,6 @@ ggplot(mapping = aes(
   )) +
   geom_path() +
   geom_point() +
-  coord_fixed() +
   labs(x = "Phytoplankton PC1", y = "Zooplankton PC1") +
   theme_bw()
 ```
@@ -606,7 +637,6 @@ ggplot(mapping = aes(
   )) +
   geom_path() +
   geom_point() +
-  coord_fixed() +
   labs(x = "Local environment PC1", y = "Zooplankton PC1") +
   theme_bw()
 ```
@@ -619,7 +649,6 @@ ggplot(mapping = aes(
   )) +
   geom_path() +
   geom_point() +
-  coord_fixed() +
   labs(x = "Global environment PC1", y = "Zooplankton PC1") +
   theme_bw()
 ```
