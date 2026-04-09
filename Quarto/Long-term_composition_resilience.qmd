@@ -86,7 +86,11 @@ zoo_groups_traits <- read.csv(here(
 gravelines_zoo <- gravelines_zoo |>
   clean_gravelines_data() |>
   join_group_data(zoo_groups_traits) |>
-  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+  filter_gravelines_data(
+    max_zeros_percent = 95,
+    min_abund_contrib = 0.05,
+    remove_taxa = "Cyclopinoides"
+  )
 ```
 
 ```{r}
