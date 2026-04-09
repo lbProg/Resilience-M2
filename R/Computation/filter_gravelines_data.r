@@ -3,6 +3,7 @@ filter_gravelines_data <- function(
   remove_fish_samples = TRUE,
   remove_bad_quality = TRUE,
   max_zeros_percent = 100,
+  min_abund_contrib = 0,
   remove_taxa = c()
 ) {
   if (remove_fish_samples) {
@@ -23,6 +24,7 @@ filter_gravelines_data <- function(
   data <- data |>
     left_join(contrib, by = join_by(superior_group == taxo_id)) |>
     filter(percent_zero < max_zeros_percent) |>
+    filter(percent_abund_relative > min_abund_contrib) |>
     select(-c(percent_zero, percent_abund, percent_abund_relative))
 
   data <- data |>
