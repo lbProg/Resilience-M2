@@ -36,6 +36,7 @@ library(pastecs)
 library(patchwork)
 library(RColorBrewer)
 library(rioja)
+library(roll)
 library(tibble)
 library(tidyr)
 library(vegan)
@@ -185,6 +186,19 @@ env_deseasonalized_local <- gravelines_env |>
 # Zooplankton community trajectory
 
 ```{r}
+zoo_pca <- zoo_deseasonalized[-1] |> rda() |> extract_pca_data()
+links <- data.frame(origin = seq(1:324), target = lead(seq(1:324), 1)) |>
+  na.omit()
+
+clustering <- constr.hclust(
+  dist(zoo_pca$sites_scores |> select(PC1, PC2)),
+  links = links
+)
+
+plot(clustering)
+```
+
+```{r}
 clustering <- chclust(vegdist(
   zoo_deseasonalized[-1],
   method = "euclidean"
@@ -241,6 +255,54 @@ zoo_deseasonalized[-1] |>
 ```
 
 # Resilience indicators
+
+```{r}
+transition_dates <- transition_dates(clusters)
+```
+
+# Variance and autocorrelation
+
+```{r}
+zoo_pca$sites_scores |>
+  select(PC1, PC2) |>
+  mutate(
+    across(everything(), ~ roll_sd(., 24)),
+    date = zoo_deseasonalized$date
+  ) |>
+  pivot_longer(-date, names_to = "PC", values_to = "sd") |>
+  ggplot(aes(x = date, y = sd)) +
+  geom_line() +
+  annotate(
+    "segment",
+    x = transition_dates$date,
+    xend = transition_dates$date,
+    y = -Inf,
+    yend = Inf
+  ) +
+  facet_wrap(vars(PC)) +
+  theme_bw()
+```
+
+```{r}
+zoo_pca$sites_scores |>
+  select(PC1, PC2) |>
+  mutate(
+    across(everything(), ~ rolling_autocorrelation(., 60)),
+    date = zoo_deseasonalized$date
+  ) |>
+  pivot_longer(-date, names_to = "PC", values_to = "autocorrelation") |>
+  ggplot(aes(x = date, y = autocorrelation)) +
+  geom_line() +
+  annotate(
+    "segment",
+    x = transition_dates$date,
+    xend = transition_dates$date,
+    y = -Inf,
+    yend = Inf
+  ) +
+  facet_wrap(vars(PC)) +
+  theme_bw()
+```
 
 ## Distance matrix
 
@@ -519,6 +581,47 @@ plot_pca_trajectory(env_pca_global, clusters)
 
 ```{r}
 plot_pca_axes(env_pca_global, env_deseasonalized_global, 4, TRUE)
+```
+
+## Relationships between explanatory variables and zooplankton
+
+```{r}
+ggplot(mapping = aes(
+    x = phyto_pca$sites_scores |> pull(PC1),
+    y = zoo_pca$sites_scores |> pull(PC1),
+    color = clusters$cluster
+  )) +
+  geom_path() +
+  geom_point() +
+  coord_fixed() +
+  labs(x = "Phytoplankton PC1", y = "Zooplankton PC1") +
+  theme_bw()
+```
+
+```{r}
+ggplot(mapping = aes(
+    x = env_pca_local$sites_scores |> pull(PC1),
+    y = zoo_pca$sites_scores |> pull(PC1),
+    color = clusters$cluster
+  )) +
+  geom_path() +
+  geom_point() +
+  coord_fixed() +
+  labs(x = "Local environment PC1", y = "Zooplankton PC1") +
+  theme_bw()
+```
+
+```{r}
+ggplot(mapping = aes(
+    x = env_pca_global$sites_scores |> pull(PC1),
+    y = zoo_pca$sites_scores |> pull(PC1),
+    color = clusters$cluster
+  )) +
+  geom_path() +
+  geom_point() +
+  coord_fixed() +
+  labs(x = "Global environment PC1", y = "Zooplankton PC1") +
+  theme_bw()
 ```
 
 # Session info
