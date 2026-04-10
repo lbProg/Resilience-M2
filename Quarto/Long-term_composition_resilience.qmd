@@ -657,6 +657,58 @@ ggplot(mapping = aes(
   theme_bw()
 ```
 
+# PC1 and PC2 for all series with transitions
+
+```{r}
+PC_zoo <- plot_pca_axes(zoo_pca, zoo_deseasonalized, 2, TRUE) +
+  annotate(
+    "segment",
+    x = transition_dates$date,
+    xend = transition_dates$date,
+    y = -Inf,
+    yend = Inf,
+    color = "red"
+  ) +
+  labs(x = NULL, y = "Zooplankton")
+
+PC_phyto <- plot_pca_axes(phyto_pca, phyto_deseasonalized, 2, TRUE) +
+  annotate(
+    "segment",
+    x = transition_dates$date,
+    xend = transition_dates$date,
+    y = -Inf,
+    yend = Inf,
+    color = "red"
+  ) +
+  labs(x = NULL, y = "Phytoplankton")
+
+PC_env_local <- plot_pca_axes(env_pca_local, env_deseasonalized, 2, TRUE) +
+  annotate(
+    "segment",
+    x = transition_dates$date,
+    xend = transition_dates$date,
+    y = -Inf,
+    yend = Inf,
+    color = "red"
+  ) +
+  labs(x = NULL, y = "Local environment")
+
+PC_env_global <- plot_pca_axes(env_pca_global, env_deseasonalized, 2, TRUE) +
+  annotate(
+    "segment",
+    x = transition_dates$date,
+    xend = transition_dates$date,
+    y = -Inf,
+    yend = Inf,
+    color = "red"
+  ) +
+  labs(x = NULL, y = "Global environment")
+```
+
+```{r}
+ggarrange(PC_zoo, PC_phyto, PC_env_local, PC_env_global, ncol = 1)
+```
+
 # Session info
 
 ```{r}
