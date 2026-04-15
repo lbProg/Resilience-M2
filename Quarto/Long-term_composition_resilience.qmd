@@ -22,6 +22,7 @@ df-print: kable
 
 ```{r}
 library(adespatial)
+library(cluster)
 library(conflicted)
 library(dplyr)
 library(forcats)
@@ -32,6 +33,7 @@ library(ggrepel)
 library(here)
 library(hues)
 library(lubridate)
+library(MASS)
 library(pastecs)
 library(patchwork)
 library(RColorBrewer)
@@ -52,7 +54,8 @@ conflicted::conflicts_prefer(
   pastecs::extract(),
   dplyr::first(),
   dplyr::lag(),
-  dplyr::last()
+  dplyr::last(),
+  dplyr::select()
 )
 ```
 
@@ -99,7 +102,8 @@ zoo_commu <- gravelines_zoo |>
 ```
 
 ```{r}
-zoo_deseasonalized <- zoo_commu[-1] |>
+zoo_deseasonalized <- zoo_commu |>
+  select(-date) |>
   decostand("hellinger") |>
   mutate(date = zoo_commu$date, .before = everything()) |>
   regularize_monthly() |>
@@ -126,7 +130,7 @@ phyto_groups <- read.csv(here(
 gravelines_phyto <- gravelines_phyto |>
   clean_gravelines_data() |>
   join_group_data(phyto_groups) |>
-  filter_gravelines_data(max_zeros_percent = 95)
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cryptophyceae")
 ```
 
 ```{r}
@@ -190,7 +194,6 @@ env_deseasonalized_local <- gravelines_env |>
 # Zooplankton community trajectory
 
 ```{r}
-zoo_pca <- zoo_deseasonalized[-1] |> rda() |> extract_pca_data()
 links <- data.frame(
   origin = seq(1:nrow(zoo_deseasonalized)),
   target = lead(seq(1:nrow(zoo_deseasonalized)), 1)
@@ -198,7 +201,7 @@ links <- data.frame(
   na.omit()
 
 clustering <- constr.hclust(
-  dist(zoo_pca$sites_scores |> select(PC1, PC2)),
+  dist(zoo_deseasonalized[-1]),
   links = links
 )
 
@@ -259,99 +262,13 @@ zoo_deseasonalized[-1] |>
 # Resilience indicators
 
 ```{r}
+zoo_pca <- zoo_deseasonalized[-1] |>
+  rda() |>
+  extract_pca_data()
+```
+
+```{r}
 transition_dates <- transition_dates(clusters)
-```
-
-# Variance and autocorrelation
-
-```{r}
-zoo_pca$sites_scores |>
-  select(PC1, PC2) |>
-  mutate(
-    across(everything(), ~ roll_sd(., 24)),
-    date = zoo_deseasonalized$date
-  ) |>
-  pivot_longer(-date, names_to = "PC", values_to = "sd") |>
-  ggplot(aes(x = date, y = sd)) +
-  geom_line() +
-  annotate(
-    "segment",
-    x = transition_dates$date,
-    xend = transition_dates$date,
-    y = -Inf,
-    yend = Inf
-  ) +
-  facet_wrap(vars(PC)) +
-  theme_bw()
-```
-
-```{r}
-zoo_pca$sites_scores |>
-  select(PC1, PC2) |>
-  mutate(
-    across(everything(), ~ rolling_autocorrelation(., 60)),
-    date = zoo_deseasonalized$date
-  ) |>
-  pivot_longer(-date, names_to = "PC", values_to = "autocorrelation") |>
-  ggplot(aes(x = date, y = autocorrelation)) +
-  geom_line() +
-  annotate(
-    "segment",
-    x = transition_dates$date,
-    xend = transition_dates$date,
-    y = -Inf,
-    yend = Inf
-  ) +
-  facet_wrap(vars(PC)) +
-  theme_bw()
-```
-
-## Distance matrix
-
-```{r}
-plot_distance_matrix <- function(data, n_clusters) {
-  source(here("R/Computation/transition_dates.r"))
-
-  clustering <- chclust(vegdist(
-    data[-1],
-    method = "euclidean"
-  ))
-
-  clusters <- data.frame(
-    date = data$date,
-    cluster = as.character(cutree(clustering, n_clusters))
-  )
-
-  transitions <- transition_dates(clusters)
-
-  data |>
-    select(-date) |>
-    dist() |>
-    as.matrix() |>
-    as.data.frame() |>
-    mutate(A = data$date) |>
-    pivot_longer(-A, names_to = "B", values_to = "distance") |>
-    mutate(B = as.numeric(B)) |>
-    ggplot(aes(x = A, y = B, fill = distance, color = distance)) +
-    geom_tile() +
-    annotate(
-      "segment",
-      x = transitions$date,
-      xend = transitions$date,
-      y = -Inf,
-      yend = Inf
-    ) +
-    scale_x_date(expand = c(0, 0)) +
-    scale_y_continuous(expand = c(0, 0)) +
-    scale_fill_viridis_c(direction = -1) +
-    scale_color_viridis_c(direction = -1) +
-    theme_bw()
-}
-```
-
-```{r}
-zoo_deseasonalized |>
-  plot_distance_matrix(4)
 ```
 
 ## Distance to previous cluster mean
@@ -455,49 +372,62 @@ traj_dist <- ggarrange(
 traj_dist
 ```
 
-## Zoo dominance plot
+## Composition of the zooplankton clusters
 
 ```{r}
 zoo_deseasonalized |>
   group_by(cluster = clusters$cluster) |>
-  summarize(across(-date, sum)) |>
+  summarize(across(-date, mean)) |>
   pivot_longer(
     -cluster,
     names_to = "group",
-    values_to = "summed_hellinger_abundance"
+    values_to = "mean_abundance"
   ) |>
-  group_by(cluster) |>
-  mutate(
-    group_rank = rank(summed_hellinger_abundance),
-    group_label = ifelse(cluster == "4", group, "")
-  ) |>
-  ggplot(aes(x = cluster, y = group_rank, group = group, color = group)) +
-  geom_line() +
+  ggplot(aes(x = cluster, y = mean_abundance, fill = group)) +
+  geom_bar(stat = "identity", position = position_fill()) +
+  scale_fill_manual(values = iwanthue(ncol(zoo_commu) - 1)) +
+  theme_bw()
+```
+
+## Differences between clusters
+
+```{r}
+cluster_abundances <- zoo_deseasonalized |>
+  group_by(cluster = clusters$cluster) |>
+  summarize(across(-date, mean)) |>
+  pivot_longer(-cluster, names_to = "group", values_to = "abundance") |>
+  mutate(lag_abund = abundance - lag(abundance, length(unique(group)))) |>
+  na.omit()
+```
+
+```{r}
+ggplot(
+  cluster_abundances,
+  aes(
+    x = cluster,
+    y = group,
+    size = abs(lag_abund),
+    color = as.factor(sign(lag_abund))
+  )
+) +
   geom_point() +
-  geom_text(aes(x = 4.1, label = group_label), hjust = 0, size = 3) +
-  scale_y_continuous() +
-  scale_color_manual(values = iwanthue(34)) +
-  guides(color = "none") +
+  scale_y_discrete(limits = rev) +
+  scale_color_discrete() +
   theme_bw()
 ```
 
 # What drives the transitions in zooplankton composition ?
 
 ```{r}
-zoo_pca <- zoo_deseasonalized[-1] |>
-  rda() |>
-  extract_pca_data()
-```
-
-```{r}
-plot_pca_axes(zoo_pca, zoo_deseasonalized, 6, TRUE)
+plot_pca_axes(zoo_pca, zoo_deseasonalized, 3, TRUE)
 ```
 
 ## Phytoplankton community
 
 ```{r}
 phyto_pca <- phyto_deseasonalized[-1] |>
-  decostand("hellinger") |>
+  scale() |>
+  # decostand("hellinger") |>
   rda() |>
   extract_pca_data()
 ```
@@ -511,47 +441,20 @@ plot_pca_axes(phyto_pca, phyto_deseasonalized, 2, TRUE)
 ```
 
 ```{r}
-pcoa <- cmdscale(vegdist(phyto_deseasonalized[-1]), k = 6, eig = TRUE)
+lda <- lda(clusters$cluster ~ ., data = as.data.frame(phyto_deseasonalized[-1]))
 ```
 
 ```{r}
-pcoa$points |>
-  as.data.frame() |>
-  mutate(date = phyto_deseasonalized$date) |>
-  ggplot(aes(x = V1, y = V2)) +
-  geom_point() +
-  geom_path() +
-  theme_bw()
-```
-
-```{r}
-pcoa$points |>
-  as.data.frame() |>
-  mutate(date = phyto_deseasonalized$date) |>
-  pivot_longer(-date, names_to = "PCo", values_to = "value") |>
-  ggplot(aes(x = date, y = value)) +
-  geom_path() +
-  facet_wrap(vars(PCo)) +
-  theme_bw()
+plot_lda(
+  lda.out = lda,
+  groups = clusters$cluster,
+  plot.sites = 2,
+  plot.centroids = 1,
+  mul.coef = 2
+)
 ```
 
 ## Environmental data
-
-Everything
-
-```{r}
-env_pca <- env_deseasonalized[-1] |>
-  rda(scale = TRUE) |>
-  extract_pca_data()
-```
-
-```{r}
-plot_pca_trajectory(env_pca, clusters)
-```
-
-```{r}
-plot_pca_axes(env_pca, env_deseasonalized, 4, TRUE)
-```
 
 Local
 
@@ -585,76 +488,23 @@ plot_pca_trajectory(env_pca_global, clusters)
 plot_pca_axes(env_pca_global, env_deseasonalized_global, 4, TRUE)
 ```
 
-## Relationships between explanatory variables and zooplankton
+LDA with everything
 
 ```{r}
-all_PCs <- data.frame(
-  date = zoo_deseasonalized$date,
-  cluster = clusters$cluster,
-  zoo_PC1 = zoo_pca$sites_scores$PC1,
-  zoo_PC2 = zoo_pca$sites_scores$PC2,
-  phyto_PC1 = phyto_pca$sites_scores$PC1,
-  phyto_PC2 = phyto_pca$sites_scores$PC2,
-  env_local_PC1 = env_pca_local$sites_scores$PC1,
-  env_local_PC2 = env_pca_local$sites_scores$PC2,
-  env_global_PC1 = env_pca_global$sites_scores$PC1,
-  env_global_PC2 = env_pca_global$sites_scores$PC2
-) |>
-  pivot_longer(
-    -c(date, cluster, zoo_PC1, zoo_PC2),
-    names_to = "x_variable",
-    values_to = "x_value"
-  ) |>
-  pivot_longer(
-    c(zoo_PC1, zoo_PC2),
-    names_to = "y_variable",
-    values_to = "y_value"
-  )
+lda <- lda(
+  clusters$cluster ~ .,
+  data = as.data.frame(scale(env_deseasonalized[-1]))
+)
 ```
 
 ```{r}
-all_PCs |>
-  ggplot(aes(x = x_value, y = y_value, color = cluster)) +
-  geom_path() +
-  geom_point() +
-  facet_grid(vars(y_variable), vars(x_variable), scales = "free") +
-  theme_bw()
-```
-
-```{r}
-ggplot(mapping = aes(
-    x = phyto_pca$sites_scores |> pull(PC1),
-    y = zoo_pca$sites_scores |> pull(PC1),
-    color = clusters$cluster
-  )) +
-  geom_path() +
-  geom_point() +
-  labs(x = "Phytoplankton PC1", y = "Zooplankton PC1") +
-  theme_bw()
-```
-
-```{r}
-ggplot(mapping = aes(
-    x = env_pca_local$sites_scores |> pull(PC1),
-    y = zoo_pca$sites_scores |> pull(PC1),
-    color = clusters$cluster
-  )) +
-  geom_path() +
-  geom_point() +
-  labs(x = "Local environment PC1", y = "Zooplankton PC1") +
-  theme_bw()
-```
-
-```{r}
-ggplot(mapping = aes(
-    x = env_pca_global$sites_scores |> pull(PC1),
-    y = zoo_pca$sites_scores |> pull(PC1),
-    color = clusters$cluster
-  )) +
-  geom_path() +
-  geom_point() +
-  labs(x = "Global environment PC1", y = "Zooplankton PC1") +
-  theme_bw()
+plot_lda(
+  lda.out = lda,
+  groups = clusters$cluster,
+  plot.sites = 2,
+  plot.centroids = 1,
+  mul.coef = 2
+)
 ```
 
 # PC1 and PC2 for all series with transitions
