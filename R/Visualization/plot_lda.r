@@ -27,29 +27,33 @@
 # License: GPL-2
 # Authors: Daniel Borcard and Pierre Legendre
 
-plot_lda = function(lda.out,
-                    groups,
-                    colour.vec = NULL,
-                    plot.sites = 1,
-                    plot.centroids = 0,
-                    xax = 1,
-                    yax = 2,
-                    plot.env = TRUE,
-                    plot.ell = TRUE,
-                    title = "LDA predicted classes",
-                    mul.coef = 2,
-                    pos.names = NULL,
-                    col.env = "black",
-                    xlim = NULL,
-                    ylim = NULL) {
-  if (class(lda.out) != "lda")
+plot_lda = function(
+  lda.out,
+  groups,
+  colour.vec = NULL,
+  plot.sites = 1,
+  plot.centroids = 0,
+  xax = 1,
+  yax = 2,
+  plot.env = TRUE,
+  plot.ell = TRUE,
+  title = "LDA predicted classes",
+  mul.coef = 2,
+  pos.names = NULL,
+  col.env = "black",
+  xlim = NULL,
+  ylim = NULL
+) {
+  if (class(lda.out) != "lda") {
     stop("File lda.out was not produced by function lda of MASS")
-  if (min(summary(as.factor(groups))) < 2)
+  }
+  if (min(summary(as.factor(groups))) < 2) {
     stop("There is at least one group with less than 2 observations")
+  }
   library(ellipse)
-  coef <- lda.out$scaling   # Standardized discriminant function coefficients
-  k <- ncol(coef)  # Number of canonical axes
-  lev <- length(levels(as.factor(groups)))  # Number of groups
+  coef <- lda.out$scaling # Standardized discriminant function coefficients
+  k <- ncol(coef) # Number of canonical axes
+  lev <- length(levels(as.factor(groups))) # Number of groups
   # print(c(k,lev))
   gr <- groups
   Fp <- predict(lda.out)$x
@@ -62,10 +66,12 @@ plot_lda = function(lda.out,
   # print(centre)
   class.num <- as.numeric(predict(lda.out)$class) # Assignment of sites to classes
   # print(class.num)
-  if (xax > k)
+  if (xax > k) {
     stop("Their are not enough canonical axes; change the xax value")
-  if (yax > k)
+  }
+  if (yax > k) {
     stop("Their are not enough canonical axes; change the yax value")
+  }
   xlab <- paste("LDA axis", xax, " ")
   ylab <- paste("LDA axis", yax, " ")
   plot(
@@ -77,7 +83,8 @@ plot_lda = function(lda.out,
     ylab = ylab,
     xlim,
     ylim,
-    asp = 1)
+    asp = 1
+  )
   if (plot.sites == 1) {
     # Plot symbols for the sites
     if (is.null(colour.vec)) {
@@ -101,15 +108,12 @@ plot_lda = function(lda.out,
         centre[, yax],
         pch = 24,
         bg = (1:lev) + 1,
-        cex = 1.5)
+        cex = 1.5
+      )
     } else {
       colour.sel <- colour.vec[1:lev]
       # print(colour.sel)
-      points(centre[, xax],
-             centre[, yax],
-             pch = 24,
-             bg = colour.sel,
-             cex = 1.5)
+      points(centre[, xax], centre[, yax], pch = 24, bg = colour.sel, cex = 1.5)
     }
   }
   abline(v = 0, lty = "dotted")
@@ -120,7 +124,11 @@ plot_lda = function(lda.out,
       #		cov <- cov(Fp[groups==i,c(xax,yax)])
       cov <- cov(Fp[groups == levels(as.factor(gr))[i], c(xax, yax)])
       #		centre <- apply(Fp[groups==i,c(xax,yax)], 2, mean)
-      centre <- apply(Fp[groups == levels(as.factor(gr))[i], c(xax, yax)], 2, mean)
+      centre <- apply(
+        Fp[groups == levels(as.factor(gr))[i], c(xax, yax)],
+        2,
+        mean
+      )
       lines(ellipse(cov, centre = centre, level = 0.95))
     }
   }
@@ -134,7 +142,8 @@ plot_lda = function(lda.out,
       code = 2,
       lty = 1,
       length = 0.1,
-      lwd = 1)
+      lwd = 1
+    )
     if (!is.null(rownames(coef))) {
       text(
         x = coef[, xax] * mul.coef,
