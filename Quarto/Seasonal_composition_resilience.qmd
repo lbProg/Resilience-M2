@@ -30,7 +30,9 @@ library(ggplot2)
 library(ggrepel)
 library(here)
 library(hues)
+library(indicspecies)
 library(lubridate)
+library(MASS)
 library(pastecs)
 library(RColorBrewer)
 library(tibble)
@@ -45,7 +47,8 @@ conflicted::conflict_scout()
 ```{r}
 conflicted::conflicts_prefer(
   dplyr::filter(),
-  dplyr::lag()
+  dplyr::lag(),
+  dplyr::select()
 )
 ```
 
@@ -79,7 +82,11 @@ zoo_groups_traits <- read.csv(here(
 gravelines_zoo <- gravelines_zoo |>
   clean_gravelines_data() |>
   join_group_data(zoo_groups_traits) |>
-  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+  filter_gravelines_data(
+    max_zeros_percent = 95,
+    min_abund_contrib = 0.05,
+    remove_taxa = "Cyclopinoides"
+  )
 ```
 
 ```{r}
@@ -107,7 +114,7 @@ phyto_groups <- read.csv(here(
 gravelines_phyto <- gravelines_phyto |>
   clean_gravelines_data() |>
   join_group_data(phyto_groups) |>
-  filter_gravelines_data(max_zeros_percent = 95)
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cryptophyceae")
 ```
 
 ```{r}
@@ -135,7 +142,8 @@ gravelines_env <- gravelines_env |>
 # Seasonal time-constrained clustering
 
 ```{r}
-zoo_hell <- zoo_commu[-1] |>
+zoo_hell <- zoo_commu |>
+  select(-date) |>
   decostand("hellinger")
 ```
 
@@ -155,10 +163,15 @@ months_links <- zoo_commu |>
   select(origin, target)
 
 links <- rbind(dates_links, months_links)
+```
 
+```{r}
 clust <- constr.hclust(dist(zoo_hell), links = links)
 plot(clust)
-clustering <- cutree(clust, k = 5)
+```
+
+```{r}
+clustering <- cutree(clust, k = 4)
 ```
 
 ```{r}
@@ -178,120 +191,65 @@ ggplot(
   theme_bw()
 ```
 
-## Visualize seasonality for each period
+## Visualize each cluster
 
 ```{r}
 zoo_commu |>
-  mutate(seasonality_cluster = ifelse(year(date) <= 2001, "1", "2")) |>
-  group_by(seasonality_cluster, month = month(date)) |>
-  summarize(across(-date, mean)) |>
+  select(-date) |>
+  # mutate(across(everything(), log1p)) |>
+  decostand("hellinger") |>
+  mutate(date = zoo_commu$date, cluster = clustering) |>
   pivot_longer(
-    -c(seasonality_cluster, month),
+    -c(date, cluster),
     names_to = "group",
     values_to = "abundance"
   ) |>
-  ggplot(aes(x = month, y = abundance, fill = group)) +
+  group_by(cluster, group) |>
+  summarize(across(abundance, sum)) |>
+  ggplot(aes(x = cluster, y = abundance, fill = group)) +
   geom_bar(stat = "identity", position = position_fill()) +
-  facet_wrap(vars(seasonality_cluster), nrow = 2) +
-  scale_x_continuous(expand = c(0, 0)) +
-  scale_y_continuous(expand = c(0, 0)) +
   scale_fill_manual(values = iwanthue(ncol(zoo_commu) - 1)) +
   theme_bw()
 ```
 
-# Seasonality metrics
-
 ```{r}
-zoo_commu_daily <- zoo_commu |>
-  regularize_daily()
-```
-
-## Fulcrum
-
-```{r}
-extract_fulcrum <- function(vec) {
-  which(vec > 0.5)[1]
-}
+phi <- multipatt(zoo_commu[-1], clustering)
 ```
 
 ```{r}
-compute_month_diffs <- function(dates) {
-  lag((interval(dates, lead(dates, 1)) %/% months(1) - 12))
-}
+summary(phi, indvalcomp = TRUE)
+```
+
+## LDA ?
+
+```{r}
+lda <- lda(
+  clustering ~ .,
+  data = as.data.frame(zoo_commu[-1] |> decostand("hellinger") |> scale())
+)
 ```
 
 ```{r}
-usable_groups <- zoo_commu |>
-  group_by(year = year(date)) |>
-  summarise(across(
-    -date,
-    ~ mean(.x == 0, na.rm = TRUE)
-  )) |>
-  summarise(across(
-    everything(),
-    ~ any(.x > 0.8)
-  )) |>
-  select(where(~ !.x)) |>
-  names()
-```
-
-```{r}
-zoo_commu_fulcrum <- zoo_commu_daily |>
-  select(date, all_of(usable_groups)) |>
-  group_by(year = year(date)) |>
-  mutate(across(-date, ~ cumsum(. / sum(.)))) |>
-  summarize(across(-date, ~ yday(date[extract_fulcrum(.)]))) |>
-  select_if(~ !any(is.na(.)))
-```
-
-```{r}
-zoo_commu_fulcrum |>
-  pivot_longer(-year, names_to = "group", values_to = "value") |>
-  ggplot(aes(x = year, y = value)) +
-  geom_line() +
-  facet_wrap(vars(group)) +
-  theme_bw()
-```
-
-```{r}
-zoo_commu_fulcrum |>
-  select(-year) |>
-  rda() |>
-  extract_pca_data() |>
-  plot_pca("year", zoo_commu_fulcrum$year) +
-  scale_color_viridis_d()
+plot_lda(
+  lda.out = lda,
+  groups = clustering,
+  colour.vec = brewer.pal(7, "Dark2"),
+  plot.sites = 2,
+  plot.centroids = 1,
+  mul.coef = 6
+)
 ```
 
 # What drives the transition in zooplankton seasonality ?
 
 Run seasonal clustering on phytoplankton and environment.
 
-```{r}
-plot_silhouette <- function(clustering, dist_matrix) {
-  silhouettes <- data.frame(n_clusters = seq(1:20), silhouette = rep(0, 20))
-
-  for (i in silhouettes$n_clusters) {
-    s <- summary(silhouette(
-      cutree(clustering, k = i + 1),
-      dist_matrix
-    ))$avg.width
-    silhouettes$silhouette[i] <- s
-  }
-  silhouettes$n_clusters <- silhouettes$n_clusters + 1
-
-  print(silhouettes)
-
-  ggplot(silhouettes, aes(x = n_clusters, y = silhouette)) +
-    geom_bar(stat = "identity") +
-    theme_bw()
-}
-```
-
 ## Phytoplankton
 
 ```{r}
 phyto_hell <- phyto_commu |>
   select(-date) |>
+  mutate(across(everything(), log1p)) |>
   decostand("hellinger")
 ```
 
@@ -301,11 +259,12 @@ plot(clust_phyto)
 ```
 
 ```{r}
-plot_silhouette(clust_phyto, dist(phyto_hell))
+clustering_phyto <- cutree(clust_phyto, k = 4)
 ```
 
 ```{r}
-clustering_phyto <- cutree(clust_phyto, k = 5)
+group_dist <- daisy(as.data.frame(cutree(clust_phyto, k = 4)), "gower")
+cor(dist(phyto_hell), group_dist, method = "pearson")
 ```
 
 ```{r}
@@ -323,7 +282,7 @@ ggplot(
     breaks = unique(year(phyto_commu$date))
   ) +
   scale_y_discrete(expand = c(0, 0)) +
-  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
+  scale_fill_manual(values = brewer.pal(8, "Dark2")) +
   labs(x = "Year", y = "Month", fill = "Cluster") +
   theme_bw()
 ```
@@ -331,105 +290,18 @@ ggplot(
 ```{r}
 phyto_commu |>
   select(-date) |>
+  mutate(across(everything(), log1p)) |>
   decostand("hellinger") |>
-  mutate(date = phyto_commu$date) |>
-  mutate(
-    seasonality_cluster = case_when(
-      year(date) <= 2005 ~ "1",
-      year(date) > 2005 & year(date) < 2009 ~ "2",
-      year(date) >= 2009 & year(date) < 2013 ~ "3",
-      year(date) >= 2013 ~ "4"
-    )
-  ) |>
-  group_by(
-    seasonality_cluster,
-    month = month(date, label = TRUE, locale = "en_US")
-  ) |>
-  summarize(across(-date, mean)) |>
+  mutate(date = phyto_commu$date, cluster = clustering_phyto) |>
   pivot_longer(
-    -c(seasonality_cluster, month),
+    -c(date, cluster),
     names_to = "group",
     values_to = "abundance"
   ) |>
-  ggplot(aes(x = month, y = abundance, fill = group)) +
+  group_by(cluster, group) |>
+  summarize(across(abundance, mean)) |>
+  ggplot(aes(x = cluster, y = abundance, fill = group)) +
   geom_bar(stat = "identity", position = position_fill()) +
-  facet_wrap(vars(seasonality_cluster), ncol = 1) +
-  scale_x_discrete(expand = c(0, 0)) +
-  scale_y_continuous(expand = c(0, 0)) +
-  scale_fill_manual(values = iwanthue(ncol(zoo_commu) - 1)) +
-  theme_bw()
-```
-
-## Environment
-
-```{r}
-env_scaled <- scale(
-  gravelines_env |> select(Temperature, wind_speed, precipitations, Chla)
-)
-```
-
-```{r}
-env_dist <- dist(env_scaled)
-
-clust_env <- constr.hclust(env_dist, links = links)
-
-plot(clust_env)
-```
-
-```{r}
-plot_silhouette(clust_env, env_dist)
-```
-
-```{r}
-clustering_env <- cutree(clust_env, k = 2)
-```
-
-```{r}
-ggplot(
-  gravelines_env,
-  aes(
-    x = year(date),
-    y = month(date, label = TRUE, locale = "en_US"),
-    fill = as.factor(clustering_env)
-  )
-) +
-  geom_tile() +
-  scale_x_continuous(
-    expand = c(0, 0),
-    breaks = unique(year(gravelines_env$date))
-  ) +
-  scale_y_discrete(expand = c(0, 0)) +
-  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
-  labs(x = "Year", y = "Month", fill = "Cluster") +
-  theme_bw()
-```
-
-```{r}
-gravelines_env |>
-  select(date, Temperature, wind_speed, precipitations, Chla) |>
-  mutate(
-    seasonality_cluster = case_when(
-      year(date) <= 2012 ~ "1",
-      year(date) > 2012 ~ "2"
-    ),
-    month = month(date, label = TRUE, locale = "en_US")
-  ) |>
-  pivot_longer(
-    -c(seasonality_cluster, month, date),
-    names_to = "variable",
-    values_to = "value"
-  ) |>
-  ggplot(aes(x = month, y = value, fill = variable)) +
-  geom_boxplot() +
-  facet_grid2(
-    vars(seasonality_cluster),
-    vars(variable),
-    scales = "free",
-    independent = "all"
-  ) +
-  scale_x_discrete(expand = c(0, 0)) +
-  scale_y_continuous(expand = c(0, 0)) +
-  scale_fill_manual(values = iwanthue(ncol(zoo_commu) - 1)) +
   theme_bw()
 ```
 
