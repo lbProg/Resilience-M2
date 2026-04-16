@@ -7,13 +7,10 @@ plot_rda <- function(
   scaling = 1,
   min_goodness = 0,
   label_size = 3,
-  show_species = TRUE
+  show_species = TRUE,
+  centroids = FALSE
 ) {
-  rda_data <- extract_rda_data(
-    rda,
-    scaling = scaling,
-    select_spe = which(goodness(rda)[, 2] >= min_goodness)
-  )
+  rda_data <- rda
 
   ggplot() +
     geom_point(
@@ -24,36 +21,54 @@ plot_rda <- function(
         color = color
       )
     ) +
-    {if (show_species) geom_segment(
-      data = rda_data$species_scores,
-      aes(
-        x = 0,
-        y = 0,
-        xend = !!sym(ax_1),
-        yend = !!sym(ax_2)
-      ),
-      arrow = arrow(length = unit(.15, 'cm')),
-      color = "red",
-      lwd = 0.3,
-    )} +
-    geom_segment(
-      data = rda_data$env_scores,
-      aes(
-        x = 0,
-        y = 0,
-        xend = !!sym(ax_1),
-        yend = !!sym(ax_2)
-      ),
-      arrow = arrow(length = unit(.15, 'cm')),
-      color = "blue",
-      lwd = 0.3,
-    ) +
-    {if (show_species) geom_label_repel(
-      data = rda_data$species_scores,
-      aes(x = !!sym(ax_1), y = !!sym(ax_2), label = species),
-      color = "red",
-      size = label_size
-    )} +
+    {
+      if (show_species) {
+        geom_segment(
+          data = rda_data$species_scores,
+          aes(
+            x = 0,
+            y = 0,
+            xend = !!sym(ax_1),
+            yend = !!sym(ax_2)
+          ),
+          arrow = arrow(length = unit(.15, 'cm')),
+          color = "red",
+          lwd = 0.3,
+        )
+      }
+    } +
+    {
+      if (centroids) {
+        geom_point(
+          data = rda_data$centroids,
+          aes(x = RDA1, y = RDA2),
+          color = "blue"
+        )
+      } else {
+        geom_segment(
+          data = rda_data$env_scores,
+          aes(
+            x = 0,
+            y = 0,
+            xend = !!sym(ax_1),
+            yend = !!sym(ax_2)
+          ),
+          arrow = arrow(length = unit(.15, 'cm')),
+          color = "blue",
+          lwd = 0.3,
+        )
+      }
+    } +
+    {
+      if (show_species) {
+        geom_label_repel(
+          data = rda_data$species_scores,
+          aes(x = !!sym(ax_1), y = !!sym(ax_2), label = species),
+          color = "red",
+          size = label_size
+        )
+      }
+    } +
     geom_label_repel(
       data = rda_data$env_scores,
       aes(
