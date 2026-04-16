@@ -389,33 +389,6 @@ zoo_deseasonalized |>
   theme_bw()
 ```
 
-## Differences between clusters
-
-```{r}
-cluster_abundances <- zoo_deseasonalized |>
-  group_by(cluster = clusters$cluster) |>
-  summarize(across(-date, mean)) |>
-  pivot_longer(-cluster, names_to = "group", values_to = "abundance") |>
-  mutate(lag_abund = abundance - lag(abundance, length(unique(group)))) |>
-  na.omit()
-```
-
-```{r}
-ggplot(
-  cluster_abundances,
-  aes(
-    x = cluster,
-    y = group,
-    size = abs(lag_abund),
-    color = as.factor(sign(lag_abund))
-  )
-) +
-  geom_point() +
-  scale_y_discrete(limits = rev) +
-  scale_color_discrete() +
-  theme_bw()
-```
-
 # What drives the transitions in zooplankton composition ?
 
 ```{r}
@@ -426,8 +399,8 @@ plot_pca_axes(zoo_pca, zoo_deseasonalized, 3, TRUE)
 
 ```{r}
 phyto_pca <- phyto_deseasonalized[-1] |>
-  scale() |>
-  # decostand("hellinger") |>
+  # scale() |>
+  decostand("hellinger") |>
   rda() |>
   extract_pca_data()
 ```
@@ -441,17 +414,28 @@ plot_pca_axes(phyto_pca, phyto_deseasonalized, 2, TRUE)
 ```
 
 ```{r}
-lda <- lda(clusters$cluster ~ ., data = as.data.frame(phyto_deseasonalized[-1]))
+pcoa <- cmdscale(vegdist(phyto_deseasonalized[-1]), k = 6, eig = TRUE)
 ```
 
 ```{r}
-plot_lda(
-  lda.out = lda,
-  groups = clusters$cluster,
-  plot.sites = 2,
-  plot.centroids = 1,
-  mul.coef = 2
-)
+pcoa$points |>
+  as.data.frame() |>
+  mutate(date = phyto_deseasonalized$date) |>
+  ggplot(aes(x = V1, y = V2, color = clusters$cluster)) +
+  geom_point() +
+  geom_path() +
+  theme_bw()
+```
+
+```{r}
+pcoa$points |>
+  as.data.frame() |>
+  mutate(date = phyto_deseasonalized$date) |>
+  pivot_longer(-date, names_to = "PCo", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_path() +
+  facet_wrap(vars(PCo)) +
+  theme_bw()
 ```
 
 ## Environmental data
@@ -486,25 +470,6 @@ plot_pca_trajectory(env_pca_global, clusters)
 
 ```{r}
 plot_pca_axes(env_pca_global, env_deseasonalized_global, 4, TRUE)
-```
-
-LDA with everything
-
-```{r}
-lda <- lda(
-  clusters$cluster ~ .,
-  data = as.data.frame(scale(env_deseasonalized[-1]))
-)
-```
-
-```{r}
-plot_lda(
-  lda.out = lda,
-  groups = clusters$cluster,
-  plot.sites = 2,
-  plot.centroids = 1,
-  mul.coef = 2
-)
 ```
 
 # PC1 and PC2 for all series with transitions
