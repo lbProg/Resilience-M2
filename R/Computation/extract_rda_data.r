@@ -1,7 +1,7 @@
 extract_rda_data <- function(
   res_rda,
   scaling = 1,
-  select_spe = NULL,
+  min_goodness = 0,
   site_sc = "lc",
   mult_spe = 1,
   mult_arrow = 1,
@@ -38,6 +38,12 @@ extract_rda_data <- function(
   centroids <- NULL
   n_sp <- length(res_rda$colsum)
   k <- length(res_rda$CCA$eig)
+  
+  if (min_goodness > 0) {
+    select_spe = which(goodness(res_rda)[, 2] >= min_goodness)
+  } else {
+    select_spe = NULL
+  }
 
   if (is.null(select_spe)) {
     vec <- 1:n_sp
