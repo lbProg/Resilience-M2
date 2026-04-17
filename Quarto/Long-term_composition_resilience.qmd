@@ -527,46 +527,41 @@ ggarrange(PC_zoo, PC_phyto, PC_env_local, PC_env_global, ncol = 1)
 # RDA
 
 ```{r}
-stressors <- phyto_deseasonalized |>
-  left_join(env_deseasonalized) |>
-  left_join(phyto_deseasonalized[-1] |> decostand("hellinger"))
+env_rda <- env_deseasonalized |> select(-date)
+phyto_rda <- phyto_deseasonalized |> select(-date) |> decostand("hellinger")
 ```
 
 ```{r}
-zoo_deseasonalized |>
-  select(-date) |>
-  rda(stressors |> select(-date)) |>
-  extract_rda_data() |>
-  plot_rda(color = as.factor(clusters$cluster))
+stressors <- env_rda |>
+  bind_cols(phyto_rda)
 ```
 
 ```{r}
-rda_for_cluster <- function(cluster) {
-  zoo <- zoo_deseasonalized |>
-    filter(clusters$cluster == cluster) |>
-    select(-date)
-  
-  env <- stressors |>
-    filter(clusters$cluster == cluster) |>
-    select(-date) |>
-    select(where(~ !all(. == 0)))
+zoo <- zoo_deseasonalized |>
+  select(-date)
 
-  rda <- rda(zoo ~ ., env)
+rda <- rda(zoo ~ ., stressors)
 
-  rda_fwd <- forward.sel(
-    zoo,
-    env,
-    adjR2thresh = RsquareAdj(rda)$adj.r.squared
-  )
-  
-  rda(zoo ~ ., env[rda_fwd$order]) |>
-    extract_rda_data(min_goodness = 0.3) |>
-    plot_rda()
-}
+rda_fwd <- forward.sel(
+  zoo,
+  stressors,
+  adjR2thresh = RsquareAdj(rda)$adj.r.squared
+)
+
+rda(zoo ~ ., stressors[rda_fwd$order]) |>
+  extract_rda_data(min_goodness = 0.3) |>
+  plot_rda(color = clusters$cluster) +
+  coord_fixed()
 ```
 
 ```{r}
-rda_for_cluster(4)
+varpart <- varpart(
+  zoo,
+  phyto_rda |> select(any_of(rda_fwd$variables)),
+  env_rda |> select(any_of(rda_fwd$variables))
+)
+
+plot_venn_varpart(varpart)
 ```
 
 # Session info
