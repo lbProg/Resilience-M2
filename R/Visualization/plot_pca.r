@@ -1,7 +1,7 @@
 plot_pca <- function(
   pca,
-  grouping_str,
-  grouping,
+  grouping_str = NULL,
+  grouping = NULL,
   ax_1 = "PC1",
   ax_2 = "PC2"
 ) {
@@ -14,7 +14,7 @@ plot_pca <- function(
       aes(
         x = !!sym(ax_1),
         y = !!sym(ax_2),
-        color = as.factor(grouping)
+        color = grouping
       ),
       size = 2
     ) +
