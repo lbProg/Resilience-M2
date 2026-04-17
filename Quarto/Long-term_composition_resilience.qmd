@@ -524,6 +524,51 @@ PC_env_global <- plot_pca_axes(env_pca_global, env_deseasonalized, 2, TRUE) +
 ggarrange(PC_zoo, PC_phyto, PC_env_local, PC_env_global, ncol = 1)
 ```
 
+# RDA
+
+```{r}
+stressors <- phyto_deseasonalized |>
+  left_join(env_deseasonalized) |>
+  left_join(phyto_deseasonalized[-1] |> decostand("hellinger"))
+```
+
+```{r}
+zoo_deseasonalized |>
+  select(-date) |>
+  rda(stressors |> select(-date)) |>
+  extract_rda_data() |>
+  plot_rda(color = as.factor(clusters$cluster))
+```
+
+```{r}
+rda_for_cluster <- function(cluster) {
+  zoo <- zoo_deseasonalized |>
+    filter(clusters$cluster == cluster) |>
+    select(-date)
+  
+  env <- stressors |>
+    filter(clusters$cluster == cluster) |>
+    select(-date) |>
+    select(where(~ !all(. == 0)))
+
+  rda <- rda(zoo ~ ., env)
+
+  rda_fwd <- forward.sel(
+    zoo,
+    env,
+    adjR2thresh = RsquareAdj(rda)$adj.r.squared
+  )
+  
+  rda(zoo ~ ., env[rda_fwd$order]) |>
+    extract_rda_data(min_goodness = 0.3) |>
+    plot_rda()
+}
+```
+
+```{r}
+rda_for_cluster(4)
+```
+
 # Session info
 
 ```{r}
