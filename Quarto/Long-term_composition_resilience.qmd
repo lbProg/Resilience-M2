@@ -32,6 +32,7 @@ library(ggpubr)
 library(ggrepel)
 library(here)
 library(hues)
+library(indicspecies)
 library(lubridate)
 library(MASS)
 library(pastecs)
@@ -92,7 +93,8 @@ gravelines_zoo <- gravelines_zoo |>
   filter_gravelines_data(
     max_zeros_percent = 95,
     min_abund_contrib = 0.05,
-    remove_bad_quality = FALSE,
+    remove_bad_quality = TRUE,
+    bad_quality_threshold = 0.9,
     remove_taxa = "Cyclopinoides"
   )
 ```
@@ -118,11 +120,17 @@ zoo_metrics |>
   facet_wrap(vars(index), scales = "free", ncol = 1) +
   theme_bw()
 
-zoo_commu <- zoo_commu |>
+zoo_commu_regul <- zoo_commu |>
+  regularize_monthly()
+
+zoo_commu_deseasonalized <- zoo_commu_regul |>
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
+  
+zoo_commu <- zoo_commu_regul |>
   select(-date) |>
   decostand("hellinger") |>
-  mutate(date = zoo_commu$date, .before = everything()) |>
-  regularize_monthly()
+  mutate(date = zoo_commu_regul$date, .before = everything())
 ```
 
 ```{r}
@@ -171,6 +179,9 @@ phyto_commu <- gravelines_phyto |>
 
 ```{r}
 phyto_deseasonalized <- phyto_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  mutate(date = phyto_commu$date, .before = everything()) |>
   mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
   na.omit()
 ```
@@ -428,8 +439,6 @@ plot_pca_axes(zoo_pca, zoo_deseasonalized, 3, TRUE)
 
 ```{r}
 phyto_pca <- phyto_deseasonalized[-1] |>
-  # scale() |>
-  decostand("hellinger") |>
   rda() |>
   extract_pca_data()
 ```
@@ -557,7 +566,7 @@ ggarrange(PC_zoo, PC_phyto, PC_env_local, PC_env_global, ncol = 1)
 
 ```{r}
 env_rda <- env_deseasonalized |> select(-date)
-phyto_rda <- phyto_deseasonalized |> select(-date) |> decostand("hellinger")
+phyto_rda <- phyto_deseasonalized |> select(-date)
 ```
 
 ```{r}
@@ -642,6 +651,11 @@ ggplot(rda_for_clusters, aes(x = cluster, y = variable, color = F > 1.645, size 
   geom_point() +
   scale_color_viridis_c() +
   theme_bw()
+```
+
+```{r}
+indicator_species <- multipatt(zoo_commu_deseasonalized[-1], clusters$cluster)
+summary(indicator_species)
 ```
 
 # Session info
