@@ -83,6 +83,8 @@ gravelines_zoo <- gravelines_zoo |>
   clean_gravelines_data() |>
   join_group_data(zoo_groups_traits) |>
   filter_gravelines_data(
+    remove_bad_quality = TRUE,
+    bad_quality_threshold = 0.9,
     max_zeros_percent = 95,
     min_abund_contrib = 0.05,
     remove_taxa = "Cyclopinoides"
@@ -92,6 +94,7 @@ gravelines_zoo <- gravelines_zoo |>
 ```{r}
 zoo_commu <- gravelines_zoo |>
   make_community_table("superior_group") |>
+  mutate(across(-date, log1p)) |>
   regularize_monthly()
 ```
 
@@ -120,6 +123,7 @@ gravelines_phyto <- gravelines_phyto |>
 ```{r}
 phyto_commu <- gravelines_phyto |>
   make_community_table("superior_group") |>
+  mutate(across(-date, log1p)) |>
   regularize_monthly()
 ```
 
@@ -225,7 +229,7 @@ summary(phi, indvalcomp = TRUE)
 ```{r}
 lda <- lda(
   clustering ~ .,
-  data = as.data.frame(zoo_commu[-1] |> decostand("hellinger") |> scale())
+  data = as.data.frame(zoo_hell |> scale())
 )
 ```
 
@@ -236,8 +240,49 @@ plot_lda(
   colour.vec = brewer.pal(7, "Dark2"),
   plot.sites = 2,
   plot.centroids = 1,
-  mul.coef = 6
+  mul.coef = 5
 )
+```
+
+```{r}
+lda_centroids <- predict(lda)$x |>
+  as.data.frame() |>
+  mutate(cluster = as.factor(clustering)) |>
+  group_by(cluster) |>
+  summarize(across(everything(), mean))
+
+ggplot() +
+  geom_point(
+    data = predict(lda)$x,
+    aes(x = LD1, y = LD2, color = as.factor(clustering))
+  ) +
+  geom_point(
+    data = lda_centroids,
+    aes(x = LD1, y = LD2, fill = cluster),
+    shape = 24,
+    color = "black",
+    size = 4
+  ) +
+  stat_ellipse(
+    data = predict(lda)$x,
+    aes(x = LD1, y = LD2, color = as.factor(clustering))
+  ) +
+  geom_segment(
+    data = lda$scaling,
+    aes(x = 0, xend = LD1 * 6, y = 0, yend = LD2 * 6),
+    arrow = arrow(length = unit(.15, 'cm'))
+  ) +
+  geom_label_repel(
+    data = lda$scaling,
+    aes(x = LD1 * 6, y = LD2 * 6, label = rownames(lda$scaling)),
+    max.overlaps = 5
+  ) +
+  scale_color_manual(values = brewer.pal(7, "Dark2")) +
+  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
+  labs(color = "Cluster") +
+  coord_fixed() +
+  guides(fill = "none") +
+  theme_bw()
 ```
 
 # What drives the transition in zooplankton seasonality ?
@@ -249,7 +294,6 @@ Run seasonal clustering on phytoplankton and environment.
 ```{r}
 phyto_hell <- phyto_commu |>
   select(-date) |>
-  mutate(across(everything(), log1p)) |>
   decostand("hellinger")
 ```
 
@@ -259,7 +303,7 @@ plot(clust_phyto)
 ```
 
 ```{r}
-clustering_phyto <- cutree(clust_phyto, k = 4)
+clustering_phyto <- cutree(clust_phyto, k = 6)
 ```
 
 ```{r}
@@ -302,6 +346,54 @@ phyto_commu |>
   summarize(across(abundance, mean)) |>
   ggplot(aes(x = cluster, y = abundance, fill = group)) +
   geom_bar(stat = "identity", position = position_fill()) +
+  theme_bw()
+```
+
+```{r}
+lda <- lda(
+  clustering_phyto ~ .,
+  data = as.data.frame(phyto_hell |> scale())
+)
+```
+
+```{r}
+lda_centroids <- predict(lda)$x |>
+  as.data.frame() |>
+  mutate(cluster = as.factor(clustering_phyto)) |>
+  group_by(cluster) |>
+  summarize(across(everything(), mean))
+
+ggplot() +
+  geom_point(
+    data = predict(lda)$x,
+    aes(x = LD1, y = LD2, color = as.factor(clustering_phyto))
+  ) +
+  geom_point(
+    data = lda_centroids,
+    aes(x = LD1, y = LD2, fill = cluster),
+    shape = 24,
+    color = "black",
+    size = 4
+  ) +
+  stat_ellipse(
+    data = predict(lda)$x,
+    aes(x = LD1, y = LD2, color = as.factor(clustering_phyto))
+  ) +
+  geom_segment(
+    data = lda$scaling,
+    aes(x = 0, xend = LD1 * 6, y = 0, yend = LD2 * 6),
+    arrow = arrow(length = unit(.15, 'cm'))
+  ) +
+  geom_label_repel(
+    data = lda$scaling,
+    aes(x = LD1 * 6, y = LD2 * 6, label = rownames(lda$scaling)),
+    max.overlaps = 5
+  ) +
+  scale_color_manual(values = brewer.pal(7, "Dark2")) +
+  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
+  labs(color = "Cluster") +
+  coord_fixed() +
+  guides(fill = "none") +
   theme_bw()
 ```
 
