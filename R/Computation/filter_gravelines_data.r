@@ -2,6 +2,7 @@ filter_gravelines_data <- function(
   data,
   remove_fish_samples = TRUE,
   remove_bad_quality = TRUE,
+  bad_quality_threshold = 100,
   max_zeros_percent = 100,
   min_abund_contrib = 0,
   remove_taxa = c()
@@ -14,8 +15,12 @@ filter_gravelines_data <- function(
   }
 
   if (remove_bad_quality) {
+    # Remove samples with a certain proportion of S flags
     data <- data |>
-      filter(quality_flag == "A")
+      group_by(date) |>
+      filter((sum(quality_flag == "S") / n()) < bad_quality_threshold) |>
+      ungroup()
+      # filter(quality_flag == "A")
   }
 
   commu <- make_community_table(data, "superior_group")
