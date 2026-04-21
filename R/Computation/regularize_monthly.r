@@ -25,7 +25,7 @@ regularize_monthly <- function(community) {
       series = colnames(monthly_ts[-1])
     )) |>
     mutate(
-      date = as.Date("1998-01-01") + months(tot_month - 1),
+      date = min(floor_date(community$date, "month")) + months(tot_month - 1),
       .before = tot_month
     ) |>
     select(-tot_month)
