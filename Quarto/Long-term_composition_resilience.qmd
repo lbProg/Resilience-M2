@@ -92,6 +92,7 @@ gravelines_zoo <- gravelines_zoo |>
   filter_gravelines_data(
     max_zeros_percent = 95,
     min_abund_contrib = 0.05,
+    remove_bad_quality = FALSE,
     remove_taxa = "Cyclopinoides"
   )
 ```
@@ -99,6 +100,23 @@ gravelines_zoo <- gravelines_zoo |>
 ```{r}
 zoo_commu <- gravelines_zoo |>
   make_community_table("superior_group")
+
+zoo_metrics <- zoo_commu |>
+  regularize_monthly() |>
+  rowwise() |>
+  mutate(
+    spe_rich = sum(across(-date) > 0),
+    pielou = diversity(across(-date)),
+    abundance = sum(across(-date))
+  )
+
+zoo_metrics |>
+  select(date, spe_rich, pielou, abundance) |>
+  pivot_longer(-date, names_to = "index", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(index), scales = "free", ncol = 1) +
+  theme_bw()
 
 zoo_commu <- zoo_commu |>
   select(-date) |>
@@ -111,6 +129,15 @@ zoo_commu <- zoo_commu |>
 zoo_deseasonalized <- zoo_commu |>
   mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
   na.omit()
+```
+
+```{r}
+zoo_deseasonalized |>
+  select(-date) |>
+  webster_method(width = 12) |>
+  ggplot(aes(x = zoo_deseasonalized$date, y = dist)) +
+  geom_line() +
+  theme_bw()
 ```
 
 ### Phytoplankton
@@ -213,7 +240,7 @@ plot(clustering)
 ```{r}
 clusters <- data.frame(
   date = zoo_deseasonalized$date,
-  cluster = as.character(cutree(clustering, 4))
+  cluster = as.character(cutree(clustering, 3))
 )
 ```
 
