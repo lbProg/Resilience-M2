@@ -120,21 +120,17 @@ zoo_metrics |>
   facet_wrap(vars(index), scales = "free", ncol = 1) +
   theme_bw()
 
-zoo_commu_regul <- zoo_commu |>
+zoo_commu <- zoo_commu |>
   regularize_monthly()
-
-zoo_commu_deseasonalized <- zoo_commu_regul |>
-  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
-  na.omit()
   
-zoo_commu <- zoo_commu_regul |>
+zoo_commu_hell <- zoo_commu |>
   select(-date) |>
   decostand("hellinger") |>
-  mutate(date = zoo_commu_regul$date, .before = everything())
+  mutate(date = zoo_commu$date, .before = everything())
 ```
 
 ```{r}
-zoo_deseasonalized <- zoo_commu |>
+zoo_deseasonalized <- zoo_commu_hell |>
   mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
   na.omit()
 ```
@@ -656,6 +652,19 @@ ggplot(rda_for_clusters, aes(x = cluster, y = variable, color = F > 1.645, size 
 ```{r}
 indicator_species <- multipatt(zoo_commu_deseasonalized[-1], clusters$cluster)
 summary(indicator_species)
+```
+
+# Monthly anomalies
+
+```{r}
+gravelines_env |>
+  mutate(across(-date, ~ . - mean(.[1:12]))) |>
+  select(date, Temperature) |>
+  pivot_longer(-date, names_to = "group", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_bar(stat = "identity") +
+  facet_wrap(vars(group), scales = "free") +
+  theme_bw()
 ```
 
 # Session info
