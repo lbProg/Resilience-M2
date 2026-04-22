@@ -25,7 +25,10 @@ library(conflicted)
 library(dplyr)
 library(ggplot2)
 library(here)
+library(lubridate)
+library(pastecs)
 library(tidyr)
+library(vegan)
 ```
 
 ```{r}
@@ -38,16 +41,119 @@ conflicted::conflicts_prefer(
 )
 ```
 
+```{r}
+set.seed(1)
+```
+
 ## Functions
 
 ```{r}
+#| output: false
 
+sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
+sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 ```
 
 ## Data
 
-```{r}
+### Zooplankton
 
+```{r}
+gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
+```
+
+```{r}
+zoo_groups_traits <- read.csv(here(
+"Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |>
+  mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_zoo <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits) |>
+  filter_gravelines_data(
+    max_zeros_percent = 95,
+    min_abund_contrib = 0.05,
+    remove_bad_quality = TRUE,
+    bad_quality_threshold = 0.9,
+    remove_taxa = "Cyclopinoides"
+  )
+```
+
+```{r}
+zoo_commu <- gravelines_zoo |>
+  make_community_table("superior_group") |>
+  regularize_monthly()
+```
+
+```{r}
+zoo_deseasonalized <- zoo_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  mutate(date = zoo_commu$date, .before = everything()) |>
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
+```
+
+### Phytoplankton
+
+```{r}
+gravelines_phyto <- read.csv(here(
+  "Data/Processed/Gravelines/gravelines_phyto.csv"
+))
+```
+
+```{r}
+phyto_groups <- read.csv(here("Data/Processed/Gravelines/phyto_groups.csv")) |>
+  mutate(taxo_id = as.character(taxo_id))
+```
+
+```{r}
+gravelines_phyto <- gravelines_phyto |>
+  clean_gravelines_data() |>
+  join_group_data(phyto_groups) |>
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cryptophyceae")
+```
+
+```{r}
+phyto_commu <- gravelines_phyto |>
+  make_community_table("superior_group") |>
+  mutate(across(-date, log1p)) |>
+  regularize_monthly()
+```
+
+```{r}
+phyto_deseasonalized <- phyto_commu |>
+  select(-date) |>
+  decostand("hellinger") |>
+  mutate(date = phyto_commu$date, .before = everything()) |>
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
+```
+
+### Environmental data
+
+```{r}
+gravelines_env <- read.csv(here(
+  "Data/Processed/Environmental-data/gravelines_env.csv"
+))
+```
+
+```{r}
+gravelines_env <- gravelines_env |>
+  select(-unit) |>
+  mutate(date = as.Date(date)) |>
+  filter(!(measure == "NH4")) |>
+  pivot_wider(names_from = "measure", values_from = "value") |>
+  regularize_monthly()
+```
+
+```{r}
+env_deseasonalized <- gravelines_env |>
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit()
 ```
 
 # Exploratory data analysis
