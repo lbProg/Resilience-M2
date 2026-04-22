@@ -21,15 +21,18 @@ df-print: kable
 ## Libraries
 
 ```{r}
+library(adespatial)
 library(conflicted)
 library(dplyr)
 library(forcats)
 library(ggplot2)
 library(ggpubr)
+library(ggrepel)
 library(here)
 library(hues)
 library(lubridate)
 library(pastecs)
+library(tibble)
 library(tidyr)
 library(vegan)
 ```
@@ -442,6 +445,72 @@ gravelines_env |>
 ```
 
 # Long-term composition
+
+## Zooplankton community clustering
+
+```{r}
+links <- data.frame(
+  origin = seq(1:nrow(zoo_deseasonalized)),
+  target = lead(seq(1:nrow(zoo_deseasonalized)), 1)
+) |>
+  na.omit()
+
+clustering <- constr.hclust(
+  dist(zoo_deseasonalized[-1]),
+  links = links
+)
+
+plot(clustering)
+```
+
+```{r}
+clusters <- data.frame(
+  date = zoo_deseasonalized$date,
+  cluster = as.character(cutree(clustering, 3))
+)
+```
+
+## Zooplankton community trajectory
+
+```{r}
+zoo_pca <- zoo_deseasonalized |>
+  select(-date) |>
+  rda() |>
+  extract_pca_data()
+  
+ggplot() +
+  geom_segment(
+    data = zoo_pca$species_scores,
+    aes(
+      x = 0,
+      y = 0,
+      xend = PC1,
+      yend = PC2
+    ),
+    arrow = arrow(length = unit(.15, 'cm')),
+    color = "red",
+    lwd = 0.3,
+  ) +
+  geom_path(data = zoo_pca$sites_scores, aes(x = PC1, y = PC2)) +
+  geom_point(
+    data = zoo_pca$sites_scores,
+    aes(x = PC1, y = PC2, color = clusters$cluster),
+    size = 3
+  ) +
+  geom_label_repel(
+    data = zoo_pca$species_scores,
+    aes(x = PC1, y = PC2, label = species),
+    color = "red",
+    size = 3
+  ) +
+  scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
+  labs(
+    x = paste0("PC1 (", round(zoo_pca$percent_var[1], 2), "%)"),
+    y = paste0("PC2 (", round(zoo_pca$percent_var[2], 2), "%)")
+  ) +
+  coord_fixed() +
+  theme_bw()
+```
 
 # Seasonal composition
 
