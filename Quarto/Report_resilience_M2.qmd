@@ -427,6 +427,20 @@ phyto_monthly_composition |>
   theme_bw()
 ```
 
+## Environmental data
+
+```{r}
+#| fig-cap: evolution of the different environmental variables
+
+gravelines_env |>
+  pivot_longer(-date, names_to = "variable", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(variable), scales = "free_y", ncol = 2) +
+  labs(x = "Date", y = NULL) +
+  theme_bw()
+```
+
 # Long-term composition
 
 # Seasonal composition
