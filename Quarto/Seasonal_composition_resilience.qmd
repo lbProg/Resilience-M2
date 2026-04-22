@@ -227,48 +227,55 @@ summary(phi, indvalcomp = TRUE)
 ## LDA ?
 
 ```{r}
-lda <- lda(
-  clustering ~ .,
-  data = as.data.frame(zoo_hell |> scale())
-)
+groups <- paste0(c(rep("1", 6), clusters$cluster, rep("3", 5)), clustering)
 ```
 
 ```{r}
-plot_lda(
-  lda.out = lda,
-  groups = clustering,
-  colour.vec = brewer.pal(7, "Dark2"),
-  plot.sites = 2,
-  plot.centroids = 1,
-  mul.coef = 5
+lda <- lda(
+  groups ~ .,
+  data = as.data.frame(zoo_hell |> scale())
 )
 ```
 
 ```{r}
 lda_centroids <- predict(lda)$x |>
   as.data.frame() |>
-  mutate(cluster = as.factor(clustering)) |>
-  group_by(cluster) |>
+  mutate(
+    cluster_season = as.character(clustering),
+    cluster_longterm = c(rep("1", 6), clusters$cluster, rep("3", 5))
+  ) |>
+  group_by(cluster_season, cluster_longterm) |>
   summarize(across(everything(), mean))
 
 ggplot() +
   geom_point(
     data = predict(lda)$x,
-    aes(x = LD1, y = LD2, color = as.factor(clustering))
+    aes(x = LD1, y = LD2, color = as.character(clustering)),
+    alpha = 0.3
   ) +
   geom_point(
     data = lda_centroids,
-    aes(x = LD1, y = LD2, fill = cluster),
-    shape = 24,
-    color = "black",
+    aes(
+      x = LD1,
+      y = LD2,
+      fill = cluster_season,
+      shape = cluster_longterm
+    ),
     size = 4
   ) +
   stat_ellipse(
     data = predict(lda)$x,
-    aes(x = LD1, y = LD2, color = as.factor(clustering))
+    aes(
+      x = LD1,
+      y = LD2,
+      group = as.factor(groups),
+      color = as.character(clustering)
+    )
   ) +
   geom_segment(
-    data = lda$scaling,
+    data = lda$scaling |>
+      as.data.frame() |>
+      filter(sqrt(LD1**2 + LD2**2) > 0.2),
     aes(x = 0, xend = LD1 * 6, y = 0, yend = LD2 * 6),
     arrow = arrow(length = unit(.15, 'cm'))
   ) +
@@ -279,7 +286,8 @@ ggplot() +
   ) +
   scale_color_manual(values = brewer.pal(7, "Dark2")) +
   scale_fill_manual(values = brewer.pal(7, "Dark2")) +
-  labs(color = "Cluster") +
+  scale_shape_manual(values = c(21, 22, 24)) +
+  labs(color = "Seasonal cluster", shape = "Long-term cluster") +
   coord_fixed() +
   guides(fill = "none") +
   theme_bw()
