@@ -1,0 +1,63 @@
+---
+title: Stability and resilience of a zooplankton community at different temporal scales
+author: Lucien Bastin
+date: today
+format: html
+knitr:
+  opts_chunk:
+    message: FALSE
+    warning: FALSE
+fig-width: 16
+fig-height: 9
+embed-resources: TRUE
+lightbox: TRUE
+toc: TRUE
+toc-location: right-body
+df-print: kable
+---
+
+# Libraries, functions and data
+
+## Libraries
+
+```{r}
+library(conflicted)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(tidyr)
+```
+
+```{r}
+conflicted::conflict_scout()
+```
+
+```{r}
+conflicted::conflicts_prefer(
+  dplyr::filter()
+)
+```
+
+## Functions
+
+```{r}
+
+```
+
+## Data
+
+```{r}
+
+```
+
+# Exploratory data analysis
+
+# Long-term composition
+
+# Seasonal composition
+
+# Session info
+
+```{r}
+sessionInfo()
+```
