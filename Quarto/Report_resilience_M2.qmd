@@ -25,6 +25,7 @@ library(conflicted)
 library(dplyr)
 library(forcats)
 library(ggplot2)
+library(ggpubr)
 library(here)
 library(hues)
 library(lubridate)
@@ -122,7 +123,6 @@ gravelines_phyto <- gravelines_phyto |>
 ```{r}
 phyto_commu <- gravelines_phyto |>
   make_community_table("superior_group") |>
-  mutate(across(-date, log1p)) |>
   regularize_monthly()
 ```
 
@@ -215,6 +215,7 @@ zoo_yearly_composition <- zoo_commu |>
 
 ```{r}
 #| fig-cap: Mean relative abundances of the zooplankton groups for each year. The black bar represents the mean abundance for all months of the year. All abundances were log(X + 1) transformed before computation.
+
 zoo_yearly_composition |>
   ggplot(aes(x = year, y = abundance, fill = group)) +
   geom_bar(stat = "identity") +
@@ -252,7 +253,7 @@ zoo_monthly_composition <- zoo_commu |>
 ```
 
 ```{r}
-#| fig-cap: Mean relative abundances of the zooplankton groups for each year. The black bar represents the mean abundance for all months of the year. All abundances were log(X + 1) transformed before computation.
+#| fig-cap: Mean relative abundances of the zooplankton groups for each month. The black bar represents the mean abundance for all years.
 
 zoo_monthly_composition |>
   ggplot(aes(x = month, y = abundance, fill = group)) +
@@ -276,6 +277,155 @@ zoo_monthly_composition |>
 ```
 
 ## Phytoplankton
+
+```{r}
+#| fig-cap: Raw and yearly-smoothed total abundances of phytoplankton
+
+p1 <- phyto_commu |>
+  mutate(
+    total_abundance = (rowSums(across(-date))),
+    smoothed_total_abundance = asymmetric_moving_average(total_abundance, 6, 5)
+  ) |>
+  pivot_longer(
+    c(total_abundance, smoothed_total_abundance),
+    names_to = "line",
+    values_to = "value"
+  ) |>
+  ggplot(aes(x = date, y = value, color = line)) +
+  geom_line() +
+  scale_color_manual(
+    values = c("total_abundance" = "black", "smoothed_total_abundance" = "red")
+  ) +
+  labs(x = "Date", y = "Abundance", color = "Abundance") +
+  theme_bw() +
+  theme_timeseries()
+
+p2 <- phyto_commu |>
+  select(-Coccolithophyceae) |>
+  mutate(
+    total_abundance = (rowSums(across(-date))),
+    smoothed_total_abundance = asymmetric_moving_average(total_abundance, 6, 5)
+  ) |>
+  pivot_longer(
+    c(total_abundance, smoothed_total_abundance),
+    names_to = "line",
+    values_to = "value"
+  ) |>
+  ggplot(aes(x = date, y = value, color = line)) +
+  geom_line() +
+  scale_color_manual(
+    values = c("total_abundance" = "black", "smoothed_total_abundance" = "red")
+  ) +
+  labs(x = "Date", y = "Abundance", color = "Abundance") +
+  theme_bw() +
+  theme_timeseries()
+
+ggarrange(p1, p2, common.legend = TRUE)
+```
+
+```{r}
+#| fig-cap: Distribution of the log(X + 1) transformed abundances for each phytoplankton group
+
+phyto_commu |>
+  mutate(across(-date, log1p)) |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  group_by(group) |>
+  mutate(mean = mean(abundance)) |>
+  ggplot(aes(x = abundance, y = fct_reorder(group, mean))) +
+  geom_boxplot() +
+  theme_bw()
+```
+
+```{r}
+#| fig-cap: yearly smoothing of the log(X + 1) transformed abundances of the phytoplankton groups
+
+phyto_commu |>
+  mutate(across(-date, ~ asymmetric_moving_average(log1p(.), 6, 5))) |>
+  pivot_longer(-date, names_to = "group", values_to = "abundance") |>
+  ggplot(aes(x = date, y = abundance)) +
+  geom_line() +
+  facet_wrap(vars(group), scales = "free") +
+  theme_bw()
+```
+
+```{r}
+phyto_yearly_composition <- phyto_commu |>
+  mutate(
+    across(-date, log1p),
+    total_abundance = rowSums(across(-date)),
+    across(-c(date, total_abundance), ~ . / total_abundance),
+  ) |>
+  group_by(year = year(date)) |>
+  summarize(across(-date, mean)) |>
+  pivot_longer(
+    -c(year, total_abundance),
+    names_to = "group",
+    values_to = "abundance"
+  )
+```
+
+```{r}
+#| fig-cap: Mean relative abundances of the phytoplankton groups for each year. The black bar represents the mean abundance for all months of the year. All abundances were log(X + 1) transformed before computation.
+
+phyto_yearly_composition |>
+  ggplot(aes(x = year, y = abundance, fill = group)) +
+  geom_bar(stat = "identity") +
+  geom_line(aes(y = total_abundance / max(total_abundance), group = 1)) +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_continuous(
+    expand = c(0, 0),
+    sec.axis = sec_axis(
+      ~ . * max(phyto_yearly_composition$total_abundance),
+      name = "mean total abundance (ind.m-3)"
+    )
+  ) +
+  scale_fill_manual(values = iwanthue(ncol(zoo_commu) - 1)) +
+  labs(
+    x = "Year",
+    y = "mean relative abundance",
+    fill = "Zooplankton group"
+  ) +
+  theme_bw()
+```
+
+```{r}
+phyto_monthly_composition <- phyto_commu |>
+  mutate(
+    total_abundance = rowSums(across(-date)),
+    across(-c(date, total_abundance), ~ . / total_abundance)
+  ) |>
+  group_by(month = month(date, label = TRUE, locale = "en_US")) |>
+  summarize(across(-date, mean)) |>
+  pivot_longer(
+    -c(month, total_abundance),
+    names_to = "group",
+    values_to = "abundance"
+  )
+```
+
+```{r}
+#| fig-cap: Mean relative abundances of the phytoplankton groups for each month. The black bar represents the mean abundance for all years.
+
+phyto_monthly_composition |>
+  ggplot(aes(x = month, y = abundance, fill = group)) +
+  geom_bar(stat = "identity") +
+  geom_line(aes(y = total_abundance / max(total_abundance), group = 1)) +
+  scale_x_discrete(expand = c(0, 0)) +
+  scale_y_continuous(
+    expand = c(0, 0),
+    sec.axis = sec_axis(
+      ~ . * max(phyto_monthly_composition$total_abundance),
+      name = "mean total abundance (ind.m-3)"
+    )
+  ) +
+  scale_fill_manual(values = iwanthue(ncol(zoo_commu) - 1)) +
+  labs(
+    x = "Month",
+    y = "mean relative abundance",
+    fill = "Phytoplankton group"
+  ) +
+  theme_bw()
+```
 
 # Long-term composition
 
