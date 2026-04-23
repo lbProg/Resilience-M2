@@ -134,6 +134,13 @@ phyto_commu <- gravelines_phyto |>
 ```
 
 ```{r}
+phyto_commu_log <- gravelines_phyto |>
+  make_community_table("superior_group") |>
+  mutate(across(-date, log1p)) |>
+  regularize_monthly()
+```
+
+```{r}
 phyto_deseasonalized <- phyto_commu |>
   select(-date) |>
   decostand("hellinger") |>
@@ -818,6 +825,98 @@ ggplot() +
   scale_fill_manual(values = brewer.pal(7, "Dark2")) +
   scale_shape_manual(values = c(21, 22, 24)) +
   labs(color = "Seasonal cluster", shape = "Long-term cluster") +
+  coord_fixed() +
+  guides(fill = "none") +
+  theme_bw()
+```
+
+## Phytoplankton seasonality as a driver of zooplankton seasonality
+
+```{r}
+phyto_seasonalized <- phyto_commu_log |>
+  select(-date) |>
+  decostand("hellinger")
+```
+
+```{r}
+clust_phyto <- constr.hclust(dist(phyto_seasonalized), links = links)
+plot(clust_phyto)
+```
+
+```{r}
+clustering_phyto <- cutree(clust_phyto, k = 6)
+```
+
+```{r}
+ggplot(
+  phyto_commu,
+  aes(
+    x = year(date),
+    y = month(date, label = TRUE, locale = "en_US"),
+    fill = as.factor(clustering_phyto)
+  )
+) +
+  geom_tile() +
+  annotate(
+    "segment",
+    x = decimal_date(transition_dates$date),
+    xend = decimal_date(transition_dates$date),
+    y = -Inf,
+    yend = Inf
+  ) +
+  scale_x_continuous(
+    expand = c(0, 0),
+    breaks = unique(year(phyto_commu$date))
+  ) +
+  scale_y_discrete(expand = c(0, 0)) +
+  scale_fill_manual(values = brewer.pal(6, "Dark2")) +
+  labs(x = "Year", y = "Month", fill = "Cluster") +
+  theme_bw()
+```
+
+```{r}
+lda <- lda(
+  clustering_phyto ~ .,
+  data = as.data.frame(phyto_seasonalized |> scale())
+)
+```
+
+```{r}
+lda_centroids <- predict(lda)$x |>
+  as.data.frame() |>
+  mutate(cluster = as.factor(clustering_phyto)) |>
+  group_by(cluster) |>
+  summarize(across(everything(), mean))
+
+ggplot() +
+  geom_point(
+    data = predict(lda)$x,
+    aes(x = LD1, y = LD2, color = as.factor(clustering_phyto))
+  ) +
+  geom_point(
+    data = lda_centroids,
+    aes(x = LD1, y = LD2, fill = cluster),
+    shape = 24,
+    color = "black",
+    size = 4
+  ) +
+  stat_ellipse(
+    data = predict(lda)$x,
+    aes(x = LD1, y = LD2, color = as.factor(clustering_phyto))
+  ) +
+  geom_segment(
+    data = lda$scaling,
+    aes(x = 0, xend = LD1 * 6, y = 0, yend = LD2 * 6),
+    arrow = arrow(length = unit(.15, 'cm'))
+  ) +
+  geom_label_repel(
+    data = lda$scaling,
+    aes(x = LD1 * 6, y = LD2 * 6, label = rownames(lda$scaling)),
+    max.overlaps = 5
+  ) +
+  scale_color_manual(values = brewer.pal(7, "Dark2")) +
+  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
+  labs(color = "Cluster") +
   coord_fixed() +
   guides(fill = "none") +
   theme_bw()
