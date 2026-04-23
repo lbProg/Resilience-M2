@@ -117,14 +117,14 @@ phyto_groups <- read.csv(here(
 gravelines_phyto <- gravelines_phyto |>
   clean_gravelines_data() |>
   join_group_data(phyto_groups) |>
-  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cryptophyceae")
+  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = c("Cryptophyceae", "Coccolithophyceae"))
 ```
 
 ```{r}
 phyto_commu <- gravelines_phyto |>
   make_community_table("superior_group") |>
-  mutate(across(-date, log1p)) |>
-  regularize_monthly()
+  regularize_monthly() |>
+  mutate(across(-date, log1p))
 ```
 
 ### Environmental data
@@ -311,7 +311,7 @@ plot(clust_phyto)
 ```
 
 ```{r}
-clustering_phyto <- cutree(clust_phyto, k = 6)
+clustering_phyto <- cutree(clust_phyto, k = 4)
 ```
 
 ```{r}
