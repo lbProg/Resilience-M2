@@ -605,12 +605,14 @@ ggarrange(
 ## Phytoplankton and environment as drivers of zooplankton change
 
 ```{r}
-env_rda <- env_deseasonalized |> select(-date)
+env_local_rda <- env_deseasonalized |> select(-c(date, NAO, EAP))
+env_global_rda <- env_deseasonalized |> select(NAO, EAP)
 phyto_rda <- phyto_deseasonalized |> select(-date)
 ```
 
 ```{r}
-stressors <- env_rda |>
+stressors <- env_local_rda |>
+  bind_cols(env_global_rda) |>
   bind_cols(phyto_rda)
 ```
 
@@ -633,13 +635,80 @@ rda(zoo ~ ., stressors[rda_fwd$order]) |>
 ```
 
 ```{r}
-varpart <- varpart(
+varpart_zoo <- varpart(
   zoo,
   phyto_rda |> select(any_of(rda_fwd$variables)),
-  env_rda |> select(any_of(rda_fwd$variables))
+  env_local_rda |> select(any_of(rda_fwd$variables)),
+  env_global_rda |> select(any_of(rda_fwd$variables))
 )
 
-plot_venn_varpart(varpart)
+varpart_fractions <- as.data.frame(varpart_zoo$part$indfract)$Adj.R.square
+```
+
+```{r}
+venn_colors = c("lightgreen", "hotpink", "skyblue")
+
+radius <- 1
+txt_size <- 7
+
+parts <- round(pmax(0, varpart_fractions), 2)
+
+circles <- data.frame(
+  x = c(0, radius, radius / 2),
+  y = c(0, 0, radius * sqrt(3) / 2),
+  fill = c("A", "B", "C")
+)
+
+names <- data.frame(
+  x = c(-radius + 0.2, 2 * radius - 0.2, radius / 2),
+  y = c(-radius + 0.2, -radius + 0.2, 2 * radius),
+  label = c("Phyto", "Local", "Global"),
+  hjust = c(1, 0, 0.5)
+)
+
+values <- data.frame(
+  x = c(-3 / 8, 1 + 3 / 8, 0.5, 0.5, (1 + 0.5) * 3 / 4, -0.5 * 1 / 4, 0.5),
+  y = c(
+    -sqrt(3) / 8,
+    -sqrt(3) / 8,
+    radius * sqrt(3) / 2 + 0.433,
+    -sqrt(3) / 4,
+    sqrt(3) / 2 * 3 / 4,
+    sqrt(3) / 2 * 3 / 4,
+    sqrt(3) / 6
+  ),
+  label = parts[1:7]
+)
+```
+
+```{r}
+ggplot() +
+  geom_text(
+    data = names,
+    aes(x = x, y = y, label = label, hjust = hjust),
+    size = txt_size
+  ) +
+  geom_point(data = circles, aes(x = x, y = y)) +
+  geom_circle(
+    data = circles,
+    aes(x0 = x, y0 = y, r = 1, fill = fill),
+    alpha = 0.6
+  ) +
+  geom_circle(data = circles, aes(x0 = x, y0 = y, r = 1)) +
+  geom_text(data = values, aes(x = x, y = y, label = label), size = txt_size) +
+  annotate(
+    "text",
+    x = 2,
+    y = -1.2,
+    label = paste0("Residuals = ", parts[8]),
+    size = txt_size,
+    hjust = "right"
+  ) +
+  scale_x_continuous(expand = expansion(mult = 0.2)) +
+  scale_fill_manual(values = venn_colors) +
+  guides(fill = "none") +
+  coord_fixed() +
+  theme_void()
 ```
 
 # Seasonal composition
