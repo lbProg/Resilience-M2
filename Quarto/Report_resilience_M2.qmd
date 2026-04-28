@@ -99,6 +99,13 @@ zoo_commu <- gravelines_zoo |>
 ```
 
 ```{r}
+zoo_commu_log <- gravelines_zoo |>
+  make_community_table("superior_group") |>
+  mutate(across(-date, log1p)) |>
+  regularize_monthly()
+```
+
+```{r}
 zoo_deseasonalized <- zoo_commu |>
   select(-date) |>
   decostand("hellinger") |>
@@ -716,9 +723,8 @@ ggplot() +
 ## Seasonal time-constrained clustering
 
 ```{r}
-zoo_seasonalized <- zoo_commu |>
+zoo_seasonalized <- zoo_commu_log |>
   select(-date) |>
-  mutate(across(everything(), log1p)) |>
   decostand("hellinger")
 ```
 
