@@ -772,136 +772,197 @@ ggplot(
   theme_bw()
 ```
 
-## LDA on seasonal clustering
+## PCA on seasonal clustering
 
 ```{r}
-lda <- lda(
-  clustering ~ .,
-  data = as.data.frame(zoo_seasonalized |> scale())
-)
+project_points_on_PCA <- function(points, clusters, pca) {
+  newpoints_scaled <- points |>
+    mutate(across(
+      everything(),
+      ~ . - colMeans(clusters)[cur_column()]
+    ))
+
+  newpoints_projected <- as.data.frame(as.matrix(newpoints_scaled) %*% pca$CA$v)
+}
 ```
 
 ```{r}
-lda_centroids <- predict(lda)$x |>
-  as.data.frame() |>
-  mutate(cluster = as.character(clustering)) |>
-  group_by(cluster) |>
-  summarize(across(everything(), mean))
-
-lda_important_groups <- lda$scaling |>
-  as.data.frame() |>
-  filter(sqrt(LD1**2 + LD2**2) > 0.2)
-
-ggplot() +
-  geom_point(
-    data = predict(lda)$x,
-    aes(x = LD1, y = LD2, color = as.character(clustering)),
-    alpha = 0.3
-  ) +
-  geom_point(
-    data = lda_centroids,
-    aes(
-      x = LD1,
-      y = LD2,
-      fill = cluster
-    ),
-    color = "black",
-    shape = 24,
-    size = 4
-  ) +
-  stat_ellipse(
-    data = predict(lda)$x,
-    aes(
-      x = LD1,
-      y = LD2,
-      color = as.character(clustering)
-    )
-  ) +
-  geom_segment(
-    data = lda_important_groups,
-    aes(x = 0, xend = LD1 * 6, y = 0, yend = LD2 * 6),
-    arrow = arrow(length = unit(.15, 'cm'))
-  ) +
-  geom_label_repel(
-    data = lda_important_groups,
-    aes(x = LD1 * 6, y = LD2 * 6, label = rownames(lda_important_groups)),
-    max.overlaps = 5
-  ) +
-  scale_color_manual(values = brewer.pal(7, "Dark2")) +
-  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
-  scale_shape_manual(values = c(21, 22, 24)) +
-  labs(color = "Seasonal cluster") +
-  coord_fixed() +
-  guides(fill = "none") +
-  theme_bw()
+zoo_clusters <- zoo_seasonalized |>
+  group_by(cluster = clustering) |>
+  summarize(across(everything(), mean)) |>
+  select(-cluster)
 ```
 
-## LDA on the interaction between long-term and seasonal clustering
+```{r}
+zoo_seasonal_pca <- zoo_clusters |>
+  rda()
+```
+
+```{r}
+pca_data <- zoo_seasonal_pca |>
+  extract_pca_data()
+
+centroids <- pca_data$sites_scores
+```
+
+```{r}
+projected_points <- project_points_on_PCA(
+  zoo_seasonalized,
+  zoo_clusters,
+  zoo_seasonal_pca
+) |>
+  mutate(cluster = clustering)
+```
+
+```{r}
+plot_seasonal_PCA <- function(projected_points, centroids, pca_data) {
+  ggplot() +
+    geom_point(
+      data = projected_points,
+      aes(x = PC1, y = PC2, color = as.character(cluster)),
+      alpha = 0.3
+    ) +
+    geom_point(
+      data = centroids,
+      aes(
+        x = PC1,
+        y = PC2,
+        fill = sites
+      ),
+      color = "black",
+      shape = 24,
+      size = 4
+    ) +
+    stat_ellipse(
+      data = projected_points,
+      aes(
+        x = PC1,
+        y = PC2,
+        color = as.character(cluster)
+      )
+    ) +
+    geom_segment(
+      data = pca_data$species_scores,
+      aes(x = 0, xend = PC1 * 2, y = 0, yend = PC2 * 2),
+      arrow = arrow(length = unit(.15, 'cm'))
+    ) +
+    geom_label_repel(
+      data = pca_data$species_scores,
+      aes(x = PC1 * 2, y = PC2 * 2, label = species),
+      max.overlaps = 5
+    ) +
+    scale_color_manual(values = brewer.pal(7, "Dark2")) +
+    scale_fill_manual(values = brewer.pal(7, "Dark2")) +
+    scale_shape_manual(values = c(21, 22, 24)) +
+    labs(
+      x = paste0("PC1 (", pca_data$percent_var[1], " %)"),
+      y = paste0("PC2 (", pca_data$percent_var[2], " %)"),
+      color = "Seasonal cluster"
+    ) +
+    coord_fixed() +
+    guides(fill = "none") +
+    theme_bw()
+}
+```
+
+```{r}
+plot_seasonal_PCA(projected_points, centroids, pca_data)
+```
+
+## PCA on the interaction between long-term and seasonal clustering
 
 ```{r}
 groups <- paste0(c(rep("1", 6), clusters$cluster, rep("3", 5)), clustering)
 ```
 
 ```{r}
-lda <- lda(
-  groups ~ .,
-  data = as.data.frame(zoo_seasonalized |> scale())
-)
+zoo_interaction_clusters <- zoo_seasonalized |>
+  group_by(
+    seasonal_cluster = clustering,
+    longterm_cluster = c(rep("1", 6), clusters$cluster, rep("3", 5))
+  ) |>
+  summarize(across(everything(), mean))
 ```
 
 ```{r}
-lda_centroids <- predict(lda)$x |>
-  as.data.frame() |>
+zoo_interaction_pca <- zoo_interaction_clusters |>
+  ungroup() |>
+  select(-c(seasonal_cluster, longterm_cluster)) |>
+  rda()
+```
+
+```{r}
+pca_data <- zoo_interaction_pca |>
+  extract_pca_data()
+
+centroids <- pca_data$sites_scores |>
   mutate(
-    cluster_season = as.character(clustering),
-    cluster_longterm = c(rep("1", 6), clusters$cluster, rep("3", 5))
-  ) |>
-  group_by(cluster_season, cluster_longterm) |>
-  summarize(across(everything(), mean))
+    seasonal_cluster = zoo_interaction_clusters$seasonal_cluster,
+    longterm_cluster = zoo_interaction_clusters$longterm_cluster
+  )
+```
 
-lda_important_groups <- lda$scaling |>
-  as.data.frame() |>
-  filter(sqrt(LD1**2 + LD2**2) > 0.2)
+```{r}
+zoo_interaction_clusters <- zoo_interaction_clusters |>
+  ungroup() |>
+  select(-c(seasonal_cluster, longterm_cluster))
 
+projected_points <- project_points_on_PCA(
+  zoo_seasonalized,
+  zoo_interaction_clusters,
+  zoo_interaction_pca
+) |>
+  mutate(
+    seasonal_cluster = clustering,
+    longterm_cluster = c(rep("1", 6), clusters$cluster, rep("3", 5))
+  )
+```
+
+```{r}
 ggplot() +
   geom_point(
-    data = predict(lda)$x,
-    aes(x = LD1, y = LD2, color = as.character(clustering)),
+    data = projected_points,
+    aes(x = PC1, y = PC2, color = as.character(seasonal_cluster)),
     alpha = 0.3
   ) +
   geom_point(
-    data = lda_centroids,
+    data = centroids,
     aes(
-      x = LD1,
-      y = LD2,
-      fill = cluster_season,
-      shape = cluster_longterm
+      x = PC1,
+      y = PC2,
+      fill = as.character(seasonal_cluster),
+      shape = longterm_cluster
     ),
+    color = "black",
     size = 4
   ) +
   stat_ellipse(
-    data = predict(lda)$x,
+    data = projected_points,
     aes(
-      x = LD1,
-      y = LD2,
-      group = as.factor(groups),
-      color = as.character(clustering)
+      x = PC1,
+      y = PC2,
+      group = interaction(seasonal_cluster, longterm_cluster),
+      color = as.character(seasonal_cluster)
     )
   ) +
   geom_segment(
-    data = lda_important_groups,
-    aes(x = 0, xend = LD1 * 6, y = 0, yend = LD2 * 6),
+    data = pca_data$species_scores,
+    aes(x = 0, xend = PC1 * 2, y = 0, yend = PC2 * 2),
     arrow = arrow(length = unit(.15, 'cm'))
   ) +
   geom_label_repel(
-    data = lda_important_groups,
-    aes(x = LD1 * 6, y = LD2 * 6, label = rownames(lda_important_groups)),
+    data = pca_data$species_scores,
+    aes(x = PC1 * 2, y = PC2 * 2, label = species),
     max.overlaps = 5
   ) +
   scale_color_manual(values = brewer.pal(7, "Dark2")) +
   scale_fill_manual(values = brewer.pal(7, "Dark2")) +
   scale_shape_manual(values = c(21, 22, 24)) +
-  labs(color = "Seasonal cluster", shape = "Long-term cluster") +
+  labs(
+    x = paste0("PC1 (", pca_data$percent_var[1], " %)"),
+    y = paste0("PC2 (", pca_data$percent_var[2], " %)"),
+    color = "Seasonal cluster"
+  ) +
   coord_fixed() +
   guides(fill = "none") +
   theme_bw()
@@ -952,51 +1013,35 @@ ggplot(
 ```
 
 ```{r}
-lda <- lda(
-  clustering_phyto ~ .,
-  data = as.data.frame(phyto_seasonalized |> scale())
-)
+phyto_clusters <- phyto_seasonalized |>
+  group_by(cluster = clustering_phyto) |>
+  summarize(across(everything(), mean)) |>
+  select(-cluster)
 ```
 
 ```{r}
-lda_centroids <- predict(lda)$x |>
-  as.data.frame() |>
-  mutate(cluster = as.factor(clustering_phyto)) |>
-  group_by(cluster) |>
-  summarize(across(everything(), mean))
+phyto_seasonal_pca <- phyto_clusters |>
+  rda()
+```
 
-ggplot() +
-  geom_point(
-    data = predict(lda)$x,
-    aes(x = LD1, y = LD2, color = as.factor(clustering_phyto))
-  ) +
-  geom_point(
-    data = lda_centroids,
-    aes(x = LD1, y = LD2, fill = cluster),
-    shape = 24,
-    color = "black",
-    size = 4
-  ) +
-  stat_ellipse(
-    data = predict(lda)$x,
-    aes(x = LD1, y = LD2, color = as.factor(clustering_phyto))
-  ) +
-  geom_segment(
-    data = lda$scaling,
-    aes(x = 0, xend = LD1 * 6, y = 0, yend = LD2 * 6),
-    arrow = arrow(length = unit(.15, 'cm'))
-  ) +
-  geom_label_repel(
-    data = lda$scaling,
-    aes(x = LD1 * 6, y = LD2 * 6, label = rownames(lda$scaling)),
-    max.overlaps = 5
-  ) +
-  scale_color_manual(values = brewer.pal(7, "Dark2")) +
-  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
-  labs(color = "Cluster") +
-  coord_fixed() +
-  guides(fill = "none") +
-  theme_bw()
+```{r}
+pca_data <- phyto_seasonal_pca |>
+  extract_pca_data()
+
+centroids <- pca_data$sites_scores
+```
+
+```{r}
+projected_points <- project_points_on_PCA(
+  phyto_seasonalized,
+  phyto_clusters,
+  phyto_seasonal_pca
+) |>
+  mutate(cluster = clustering)
+```
+
+```{r}
+plot_seasonal_PCA(projected_points, centroids, pca_data)
 ```
 
 # Session info
