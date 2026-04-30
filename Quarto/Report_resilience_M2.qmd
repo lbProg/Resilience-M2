@@ -1037,7 +1037,7 @@ projected_points <- project_points_on_PCA(
   phyto_clusters,
   phyto_seasonal_pca
 ) |>
-  mutate(cluster = clustering)
+  mutate(cluster = clustering_phyto)
 ```
 
 ```{r}
