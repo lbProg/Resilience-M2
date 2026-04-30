@@ -26,6 +26,7 @@ library(conflicted)
 library(dplyr)
 library(forcats)
 library(ggforce)
+library(ggh4x)
 library(ggplot2)
 library(ggpubr)
 library(ggrepel)
@@ -80,7 +81,7 @@ zoo_groups_traits <- read.csv(here(
 ```
 
 ```{r}
-gravelines_zoo <- gravelines_zoo |>
+gravelines_zoo_clean <- gravelines_zoo |>
   clean_gravelines_data() |>
   join_group_data(zoo_groups_traits) |>
   filter_gravelines_data(
@@ -93,13 +94,13 @@ gravelines_zoo <- gravelines_zoo |>
 ```
 
 ```{r}
-zoo_commu <- gravelines_zoo |>
+zoo_commu <- gravelines_zoo_clean |>
   make_community_table("superior_group") |>
   regularize_monthly()
 ```
 
 ```{r}
-zoo_commu_log <- gravelines_zoo |>
+zoo_commu_log <- gravelines_zoo_clean |>
   make_community_table("superior_group") |>
   mutate(across(-date, log1p)) |>
   regularize_monthly()
@@ -177,6 +178,89 @@ gravelines_env <- gravelines_env |>
 env_deseasonalized <- gravelines_env |>
   mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
   na.omit()
+```
+
+# Taxa grouping
+
+```{r}
+zoo_grouping <- gravelines_zoo |>
+  clean_gravelines_data() |>
+  join_group_data(zoo_groups_traits, remove = FALSE) |>
+  ungroup() |>
+  rowwise() |>
+  mutate(
+    best_taxo = {
+      vals <- c_across(Kingdom:Species)
+      non_na_vals <- vals[!is.na(vals)]
+      if (length(non_na_vals) == 0) NA else tail(non_na_vals, 1)
+    }
+  ) |>
+  select(date, best_taxo, superior_group)
+```
+
+```{r}
+zoo_grouping <- zoo_grouping |>
+  mutate(
+    group = paste(
+      best_taxo,
+      superior_group,
+      sep = "-"
+    ),
+    presence = "1"
+  )
+
+complete_df <- expand.grid(
+  date = unique(zoo_grouping$date),
+  group = unique(zoo_grouping$group)
+)
+
+result <- complete_df |>
+  left_join(
+    zoo_grouping |> select(date, group, presence),
+    by = join_by("date", "group")
+  ) |>
+  separate_wider_delim(
+    group,
+    delim = "-",
+    names = c("best_taxo", "superior_group")
+  ) |>
+  mutate(presence = ifelse(is.na(presence), "0", presence))
+```
+
+```{r}
+all_superior_groups <- unique(zoo_grouping$superior_group)
+
+zoo_grouping_1 <- result |>
+  filter(superior_group %in% all_superior_groups[1:11])
+
+n_taxa_per_group <- zoo_grouping_1 |>
+  group_by(best_taxo, superior_group) |>
+  summarize() |>
+  arrange(superior_group) |>
+  group_by(superior_group) |>
+  count() |>
+  pull(n)
+
+zoo_grouping_1 |>
+  ggplot(aes(x = date, y = best_taxo)) +
+  geom_point(aes(alpha = presence, color = superior_group)) +
+  geom_line(aes(alpha = presence, color = superior_group), linewidth = 3) +
+  facet_wrap(
+    vars(superior_group),
+    scales = "free_y",
+    ncol = 1,
+    strip.position = 'right'
+  ) +
+  force_panelsizes(rows = n_taxa_per_group) +
+  scale_x_date(expand = c(0.01, 0)) +
+  scale_alpha_manual(values = c("1" = 1, "0" = 0)) +
+  guides(alpha = "none", color = "none") +
+  theme_bw() +
+  theme(
+    strip.background = element_blank(),
+    strip.text.y = element_text(angle = 0),
+    strip.placement = "outside"
+  )
 ```
 
 # Exploratory data analysis
