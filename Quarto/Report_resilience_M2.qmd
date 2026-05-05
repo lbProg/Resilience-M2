@@ -207,7 +207,8 @@ zoo_grouping <- zoo_grouping |>
       sep = "-"
     ),
     presence = "1"
-  )
+  ) |>
+  arrange(superior_group)
 
 complete_df <- expand.grid(
   date = unique(zoo_grouping$date),
@@ -224,43 +225,65 @@ result <- complete_df |>
     delim = "-",
     names = c("best_taxo", "superior_group")
   ) |>
-  mutate(presence = ifelse(is.na(presence), "0", presence))
+  mutate(presence = ifelse(is.na(presence), "0", presence)) |>
+  arrange(superior_group)
+```
+
+```{r}
+plot_zoo_grouping <- function(data, start, end) {
+  data <- data |>
+    filter(superior_group %in% all_superior_groups[start:end])
+
+  n_taxa_per_group <- data |>
+    group_by(best_taxo, superior_group) |>
+    summarize() |>
+    arrange(superior_group) |>
+    group_by(superior_group) |>
+    count() |>
+    pull(n)
+
+  data |>
+    ggplot(aes(x = date, y = best_taxo)) +
+    geom_point(aes(alpha = presence, color = superior_group)) +
+    geom_line(aes(alpha = presence, color = superior_group), linewidth = 3) +
+    facet_wrap(
+      vars(superior_group),
+      scales = "free_y",
+      ncol = 1,
+      strip.position = 'right'
+    ) +
+    force_panelsizes(rows = n_taxa_per_group) +
+    scale_x_date(expand = c(0.01, 0)) +
+    scale_alpha_manual(values = c("1" = 1, "0" = 0)) +
+    scale_color_manual(values = iwanthue(length(all_superior_groups))[start:end]) +
+    guides(alpha = "none", color = "none") +
+    theme_bw() +
+    theme(
+      strip.background = element_blank(),
+      strip.text.y = element_text(angle = 0),
+      strip.placement = "outside"
+    )
+}
 ```
 
 ```{r}
 all_superior_groups <- unique(zoo_grouping$superior_group)
+```
 
-zoo_grouping_1 <- result |>
-  filter(superior_group %in% all_superior_groups[1:11])
+```{r}
+plot_zoo_grouping(result, 1, 14)
+```
 
-n_taxa_per_group <- zoo_grouping_1 |>
-  group_by(best_taxo, superior_group) |>
-  summarize() |>
-  arrange(superior_group) |>
-  group_by(superior_group) |>
-  count() |>
-  pull(n)
+```{r}
+plot_zoo_grouping(result, 15, 23)
+```
 
-zoo_grouping_1 |>
-  ggplot(aes(x = date, y = best_taxo)) +
-  geom_point(aes(alpha = presence, color = superior_group)) +
-  geom_line(aes(alpha = presence, color = superior_group), linewidth = 3) +
-  facet_wrap(
-    vars(superior_group),
-    scales = "free_y",
-    ncol = 1,
-    strip.position = 'right'
-  ) +
-  force_panelsizes(rows = n_taxa_per_group) +
-  scale_x_date(expand = c(0.01, 0)) +
-  scale_alpha_manual(values = c("1" = 1, "0" = 0)) +
-  guides(alpha = "none", color = "none") +
-  theme_bw() +
-  theme(
-    strip.background = element_blank(),
-    strip.text.y = element_text(angle = 0),
-    strip.placement = "outside"
-  )
+```{r}
+plot_zoo_grouping(result, 24, 35)
+```
+
+```{r}
+plot_zoo_grouping(result, 36, 44)
 ```
 
 # Exploratory data analysis
@@ -685,12 +708,11 @@ zoo_trajectory_plot <- ggplot() +
 ```
 
 ```{r}
-ggarrange(
-  zoo_trajectory_plot,
-  cluster_dist_plot,
-  legend = "bottom",
-  common.legend = TRUE
-)
+zoo_pca_series <- plot_pca_axes(zoo_pca, zoo_deseasonalized, 2)
+```
+
+```{r}
+zoo_pca_series / (zoo_trajectory_plot | cluster_dist_plot) + plot_layout(heights = c(0.2, 0.8), guides = "collect") & theme(legend.position = "bottom")
 ```
 
 ## Phytoplankton and environment as drivers of zooplankton change
@@ -719,7 +741,7 @@ rda_fwd <- forward.sel(
   adjR2thresh = RsquareAdj(rda)$adj.r.squared
 )
 
-rda(zoo ~ ., stressors[rda_fwd$order]) |>
+rda_plot <- rda(zoo ~ ., stressors[rda_fwd$order]) |>
   extract_rda_data(min_goodness = 0.3) |>
   plot_rda(color = clusters$cluster) +
   coord_fixed()
@@ -740,7 +762,7 @@ varpart_fractions <- as.data.frame(varpart_zoo$part$indfract)$Adj.R.square
 venn_colors = c("lightgreen", "hotpink", "skyblue")
 
 radius <- 1
-txt_size <- 7
+txt_size <- 5
 
 parts <- round(pmax(0, varpart_fractions), 2)
 
@@ -773,16 +795,15 @@ values <- data.frame(
 ```
 
 ```{r}
-ggplot() +
+varpart_plot <- ggplot() +
   geom_text(
     data = names,
     aes(x = x, y = y, label = label, hjust = hjust),
     size = txt_size
   ) +
-  geom_point(data = circles, aes(x = x, y = y)) +
   geom_circle(
     data = circles,
-    aes(x0 = x, y0 = y, r = 1, fill = fill),
+    aes(x0 = x, y0 = y, r = 1),
     alpha = 0.6
   ) +
   geom_circle(data = circles, aes(x0 = x, y0 = y, r = 1)) +
@@ -796,10 +817,14 @@ ggplot() +
     hjust = "right"
   ) +
   scale_x_continuous(expand = expansion(mult = 0.2)) +
-  scale_fill_manual(values = venn_colors) +
+  # scale_fill_manual(values = venn_colors) +
   guides(fill = "none") +
   coord_fixed() +
   theme_void()
+```
+
+```{r}
+rda_plot + inset_element(varpart_plot, 0.01, 0.01, 0.35, 0.35, clip = FALSE)
 ```
 
 # Seasonal composition
@@ -840,7 +865,7 @@ clustering <- cutree(clust, k = 4)
 ```
 
 ```{r}
-ggplot(
+zoo_cluster_plot <- ggplot(
   zoo_commu,
   aes(
     x = year(date),
@@ -854,6 +879,10 @@ ggplot(
   scale_fill_manual(values = brewer.pal(7, "Dark2")) +
   labs(x = "Year", y = "Month", fill = "Cluster") +
   theme_bw()
+```
+
+```{r}
+zoo_cluster_plot
 ```
 
 ## PCA on seasonal clustering
@@ -933,7 +962,8 @@ plot_seasonal_PCA <- function(projected_points, centroids, pca_data) {
     geom_label_repel(
       data = pca_data$species_scores,
       aes(x = PC1 * 2, y = PC2 * 2, label = species),
-      max.overlaps = 5
+      max.overlaps = 10,
+      size = 3
     ) +
     scale_color_manual(values = brewer.pal(7, "Dark2")) +
     scale_fill_manual(values = brewer.pal(7, "Dark2")) +
@@ -950,7 +980,15 @@ plot_seasonal_PCA <- function(projected_points, centroids, pca_data) {
 ```
 
 ```{r}
-plot_seasonal_PCA(projected_points, centroids, pca_data)
+zoo_pca_season <- plot_seasonal_PCA(projected_points, centroids, pca_data)
+```
+
+```{r}
+zoo_pca_season
+```
+
+```{r}
+zoo_cluster_plot + zoo_pca_season + plot_layout(ncol = 1, heights = c(0.2, 0.8))
 ```
 
 ## PCA on the interaction between long-term and seasonal clustering
@@ -1070,7 +1108,7 @@ clustering_phyto <- cutree(clust_phyto, k = 6)
 ```
 
 ```{r}
-ggplot(
+phyto_cluster_plot <- ggplot(
   phyto_commu,
   aes(
     x = year(date),
@@ -1094,6 +1132,10 @@ ggplot(
   scale_fill_manual(values = brewer.pal(6, "Dark2")) +
   labs(x = "Year", y = "Month", fill = "Cluster") +
   theme_bw()
+```
+
+```{r}
+phyto_cluster_plot
 ```
 
 ```{r}
@@ -1125,7 +1167,15 @@ projected_points <- project_points_on_PCA(
 ```
 
 ```{r}
-plot_seasonal_PCA(projected_points, centroids, pca_data)
+phyto_pca_season <- plot_seasonal_PCA(projected_points, centroids, pca_data)
+```
+
+```{r}
+phyto_pca_season
+```
+
+```{r}
+phyto_cluster_plot + phyto_pca_season + plot_layout(ncol = 1, heights = c(0.2, 0.8))
 ```
 
 # Session info
