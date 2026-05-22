@@ -23,6 +23,7 @@ df-print: kable
 ```{r}
 library(adespatial)
 library(conflicted)
+library(dendextend)
 library(dplyr)
 library(forcats)
 library(ggforce)
@@ -264,7 +265,8 @@ plot_zoo_grouping <- function(data, start, end) {
     theme(
       strip.background = element_blank(),
       strip.text.y = element_text(angle = 0),
-      strip.placement = "outside"
+      strip.placement = "outside",
+      axis.title.y = element_blank()
     )
 }
 ```
@@ -274,19 +276,11 @@ all_superior_groups <- unique(zoo_grouping$superior_group)
 ```
 
 ```{r}
-plot_zoo_grouping(result, 1, 14)
+plot_zoo_grouping(result, 1, 14) + plot_zoo_grouping(result, 15, 23)
 ```
 
 ```{r}
-plot_zoo_grouping(result, 15, 23)
-```
-
-```{r}
-plot_zoo_grouping(result, 24, 35)
-```
-
-```{r}
-plot_zoo_grouping(result, 36, 44)
+plot_zoo_grouping(result, 24, 35) + plot_zoo_grouping(result, 36, 44)
 ```
 
 # Exploratory data analysis
@@ -765,8 +759,6 @@ varpart_fractions <- as.data.frame(varpart_zoo$part$indfract)$Adj.R.square
 ```
 
 ```{r}
-venn_colors = c("lightgreen", "hotpink", "skyblue")
-
 radius <- 1
 txt_size <- 5
 
@@ -823,7 +815,6 @@ varpart_plot <- ggplot() +
     hjust = "right"
   ) +
   scale_x_continuous(expand = expansion(mult = 0.2)) +
-  # scale_fill_manual(values = venn_colors) +
   guides(fill = "none") +
   coord_fixed() +
   theme_void()
@@ -868,14 +859,24 @@ plot(clust)
 
 ```{r}
 dend <- as.dendrogram(clust)
+zoo_dend_clusters <- cutree(clust, k = 4)[order.dendrogram(dend)]
 
-dend |>
+zoo_season_dendro <- dend |>
   color_branches(
-    clusters = cutree(clust, k = 5)[order.dendrogram(dend)],
-    col = brewer.pal(7, "Dark2")
+    clusters = zoo_dend_clusters,
+    col = brewer.pal(4, "Dark2")[unique(zoo_dend_clusters)]
   ) |>
   as.ggdend() |>
-  ggplot(labels = FALSE)
+  ggplot(labels = FALSE) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(y = "Height") +
+  theme_classic() +
+  theme(
+    axis.line.x = element_blank(),
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.title.x = element_blank()
+  )
 ```
 
 ```{r}
@@ -892,11 +893,15 @@ zoo_cluster_plot <- ggplot(
   )
 ) +
   geom_tile() +
-  scale_x_continuous(expand = c(0, 0), breaks = unique(year(zoo_commu$date))) +
+  scale_x_continuous(
+    expand = c(0, 0),
+    breaks = unique(year(zoo_commu$date))[c(TRUE, FALSE)]
+  ) +
   scale_y_discrete(expand = c(0, 0)) +
   scale_fill_manual(values = brewer.pal(7, "Dark2")) +
-  labs(x = "Year", y = "Month", fill = "Cluster") +
-  theme_bw()
+  labs(x = "Year", y = "Month", fill = "Seasonal cluster") +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 60, vjust = 0.5))
 ```
 
 ```{r}
@@ -992,7 +997,6 @@ plot_seasonal_PCA <- function(projected_points, centroids, pca_data) {
       color = "Seasonal cluster"
     ) +
     coord_fixed() +
-    guides(fill = "none") +
     theme_bw()
 }
 ```
@@ -1006,106 +1010,10 @@ zoo_pca_season
 ```
 
 ```{r}
-zoo_cluster_plot + zoo_pca_season + plot_layout(ncol = 1, heights = c(0.2, 0.8))
-```
-
-## PCA on the interaction between long-term and seasonal clustering
-
-```{r}
-groups <- paste0(c(rep("1", 6), clusters$cluster, rep("3", 5)), clustering)
-```
-
-```{r}
-zoo_interaction_clusters <- zoo_seasonalized |>
-  group_by(
-    seasonal_cluster = clustering,
-    longterm_cluster = c(rep("1", 6), clusters$cluster, rep("3", 5))
-  ) |>
-  summarize(across(everything(), mean))
-```
-
-```{r}
-zoo_interaction_pca <- zoo_interaction_clusters |>
-  ungroup() |>
-  select(-c(seasonal_cluster, longterm_cluster)) |>
-  rda()
-```
-
-```{r}
-pca_data <- zoo_interaction_pca |>
-  extract_pca_data()
-
-centroids <- pca_data$sites_scores |>
-  mutate(
-    seasonal_cluster = zoo_interaction_clusters$seasonal_cluster,
-    longterm_cluster = zoo_interaction_clusters$longterm_cluster
-  )
-```
-
-```{r}
-zoo_interaction_clusters <- zoo_interaction_clusters |>
-  ungroup() |>
-  select(-c(seasonal_cluster, longterm_cluster))
-
-projected_points <- project_points_on_PCA(
-  zoo_seasonalized,
-  zoo_interaction_clusters,
-  zoo_interaction_pca
-) |>
-  mutate(
-    seasonal_cluster = clustering,
-    longterm_cluster = c(rep("1", 6), clusters$cluster, rep("3", 5))
-  )
-```
-
-```{r}
-ggplot() +
-  geom_point(
-    data = projected_points,
-    aes(x = PC1, y = PC2, color = as.character(seasonal_cluster)),
-    alpha = 0.3
-  ) +
-  geom_point(
-    data = centroids,
-    aes(
-      x = PC1,
-      y = PC2,
-      fill = as.character(seasonal_cluster),
-      shape = longterm_cluster
-    ),
-    color = "black",
-    size = 4
-  ) +
-  stat_ellipse(
-    data = projected_points,
-    aes(
-      x = PC1,
-      y = PC2,
-      group = interaction(seasonal_cluster, longterm_cluster),
-      color = as.character(seasonal_cluster)
-    )
-  ) +
-  geom_segment(
-    data = pca_data$species_scores,
-    aes(x = 0, xend = PC1 * 2, y = 0, yend = PC2 * 2),
-    arrow = arrow(length = unit(.15, 'cm'))
-  ) +
-  geom_label_repel(
-    data = pca_data$species_scores,
-    aes(x = PC1 * 2, y = PC2 * 2, label = species),
-    max.overlaps = 5
-  ) +
-  scale_color_manual(values = brewer.pal(7, "Dark2")) +
-  scale_fill_manual(values = brewer.pal(7, "Dark2")) +
-  scale_shape_manual(values = c(21, 22, 24)) +
-  labs(
-    x = paste0("PC1 (", pca_data$percent_var[1], " %)"),
-    y = paste0("PC2 (", pca_data$percent_var[2], " %)"),
-    color = "Seasonal cluster"
-  ) +
-  coord_fixed() +
-  guides(fill = "none") +
-  theme_bw()
+(zoo_pca_season + guides(color = "none", fill = "none")) +
+  (zoo_season_dendro / zoo_cluster_plot) +
+  plot_layout(widths = c(0.6, 0.4), guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 ## Phytoplankton seasonality as a driver of zooplankton seasonality
