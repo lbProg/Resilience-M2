@@ -62,31 +62,32 @@ sapply(list.files(here("R/Visualization"), full.names = TRUE), source)
 ## Data
 
 ```{r}
-gravelines_phyto <- read.csv(here(
-  "Data/Processed/Gravelines/gravelines_phyto.csv"
-))
 gravelines_zoo <- read.csv(here("Data/Processed/Gravelines/gravelines_zoo.csv"))
 ```
 
 ```{r}
-phyto_groups <- read.csv(here(
-  "Data/Processed/Gravelines/phyto_groups.csv"
-)) |> mutate(taxo_id = as.character(taxo_id))
-
 zoo_groups_traits <- read.csv(here(
-  "Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
-)) |> mutate(taxo_id = as.character(taxo_id))
+"Data/Processed/Gravelines/zoo_groups_lifecycle.csv"
+)) |>
+  mutate(taxo_id = as.character(taxo_id))
 ```
 
 ```{r}
-gravelines_zoo <- gravelines_zoo |>
+gravelines_zoo_clean <- gravelines_zoo |>
   clean_gravelines_data() |>
   join_group_data(zoo_groups_traits) |>
-  filter_gravelines_data(max_zeros_percent = 95, remove_taxa = "Cyclopinoides")
+  filter_gravelines_data(
+    max_zeros_percent = 95,
+    min_abund_contrib = 0.05,
+    remove_bad_quality = TRUE,
+    bad_quality_threshold = 0.9,
+    remove_taxa = "Cyclopinoides"
+  )
 ```
 
 ```{r}
-zoo_commu <- make_community_table(gravelines_zoo, "superior_group")
+zoo_commu <- gravelines_zoo_clean |>
+  make_community_table("superior_group")
 ```
 
 # Sampling calendar
@@ -166,7 +167,7 @@ zoo_dbmem <- dbmem_full |>
 Because of this, there are now MEMs that are collinear. We need to remove those before moving on.
 
 ```{r}
-zoo_dbmem <- zoo_dbmem[, 1:330]
+zoo_dbmem <- zoo_dbmem[, 1:300]
 ```
 
 Test the full model for significance :
@@ -228,17 +229,73 @@ dbmem_fwd |>
 
 # Results
 
+## Temporal structure at medium scale
+
+```{r}
+#| output: false
+
+dbmem_medium <- zoo_dbmem[, c(1:40, 60:100, 120:300)]
+dbmem_rda <- rda(zoo_commu_hell ~ ., dbmem_medium)
+
+adj_r_sq <- RsquareAdj(dbmem_rda)$adj.r.squared
+
+dbmem_fwd_medium <- forward.sel(
+  zoo_commu_hell,
+  as.matrix(dbmem_medium),
+  adjR2thresh = adj_r_sq
+)
+
+zoo_dbmem_fwd <- rda(zoo_commu_hell ~ ., dbmem_medium[, c(sort(dbmem_fwd_medium[, 2]))])
+```
+
+## Temporal structure at fine scale
+
+```{r}
+#| output: false
+
+dbmem_fine <- zoo_dbmem[50:300]
+dbmem_rda <- rda(zoo_commu_hell ~ ., dbmem_fine)
+
+adj_r_sq <- RsquareAdj(dbmem_rda)$adj.r.squared
+
+dbmem_fwd_fine <- forward.sel(
+  zoo_commu_hell,
+  as.matrix(dbmem_fine),
+  adjR2thresh = adj_r_sq
+)
+
+zoo_dbmem_fwd <- rda(zoo_commu_hell ~ ., zoo_dbmem[, c(sort(dbmem_fwd[, 2]))])
+```
+
 ## RDA plot
+
+```{r}
+zoo_dbmem_fwd$CCA$u |>
+  as.data.frame() |>
+  select(1:4) |>
+  mutate(date = zoo_commu$date) |>
+  pivot_longer(-date, names_to = "axis", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(axis)) +
+  theme_bw()
+```
 
 ```{r}
 #| fig-cap: RDA of the Hellinger-transformed, daily-resolved zooplankton community. The explanatory variables are the forward-selected MEMs obtained after running a db-MEM on a regular daily sampling scheme and then removing the MEM values corresponding to unsampled days.
 
-plot_rda(
-  zoo_dbmem_fwd,
-  "month",
-  month(zoo_commu$date, label = TRUE, locale = "en_US")
-) +
-  scale_color_manual(values = rev(cmocean("phase")(12)))
+# plot_rda(
+#   zoo_dbmem_fwd,
+#   "month",
+#   month(zoo_commu$date, label = TRUE, locale = "en_US")
+# ) +
+#   scale_color_manual(values = rev(cmocean("phase")(12)))
+
+zoo_dbmem_fwd |>
+  extract_rda_data() |>
+  plot_rda(color = lubridate::year(zoo_commu$date)) +
+  scale_color_viridis() +
+  coord_fixed()
 ```
 
 ## First four RDA axes
@@ -261,7 +318,7 @@ plot_mem_rda_axis <- function(dbmem, commu, axis) {
 
   high_corr_mems <- mem_correlations |>
     select(MEM, !!sym(axis)) |>
-    filter(abs(!!sym(axis)) > 0.2) |>
+    filter(abs(!!sym(axis)) > 0.05) |>
     arrange(desc(abs(!!sym(axis))))
 
   ggplot() +
