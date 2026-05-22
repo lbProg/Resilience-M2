@@ -256,7 +256,9 @@ plot_zoo_grouping <- function(data, start, end) {
     force_panelsizes(rows = n_taxa_per_group) +
     scale_x_date(expand = c(0.01, 0)) +
     scale_alpha_manual(values = c("1" = 1, "0" = 0)) +
-    scale_color_manual(values = iwanthue(length(all_superior_groups))[start:end]) +
+    scale_color_manual(
+      values = iwanthue(length(all_superior_groups))[start:end]
+    ) +
     guides(alpha = "none", color = "none") +
     theme_bw() +
     theme(
@@ -713,7 +715,10 @@ zoo_pca_series <- plot_pca_axes(zoo_pca, zoo_deseasonalized, 2)
 ```
 
 ```{r}
-zoo_pca_series / (zoo_trajectory_plot | cluster_dist_plot) + plot_layout(heights = c(0.2, 0.8), guides = "collect") & theme(legend.position = "bottom")
+zoo_pca_series /
+  (zoo_trajectory_plot | cluster_dist_plot) +
+  plot_layout(heights = c(0.2, 0.8), guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 ## Phytoplankton and environment as drivers of zooplankton change
@@ -859,6 +864,18 @@ links <- rbind(dates_links, months_links)
 ```{r}
 clust <- constr.hclust(dist(zoo_seasonalized), links = links)
 plot(clust)
+```
+
+```{r}
+dend <- as.dendrogram(clust)
+
+dend |>
+  color_branches(
+    clusters = cutree(clust, k = 5)[order.dendrogram(dend)],
+    col = brewer.pal(7, "Dark2")
+  ) |>
+  as.ggdend() |>
+  ggplot(labels = FALSE)
 ```
 
 ```{r}
@@ -1176,7 +1193,9 @@ phyto_pca_season
 ```
 
 ```{r}
-phyto_cluster_plot + phyto_pca_season + plot_layout(ncol = 1, heights = c(0.2, 0.8))
+phyto_cluster_plot +
+  phyto_pca_season +
+  plot_layout(ncol = 1, heights = c(0.2, 0.8))
 ```
 
 # Session info
