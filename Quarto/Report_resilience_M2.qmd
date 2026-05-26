@@ -759,6 +759,7 @@ zoo_pca_series <- zoo_pca$sites_scores |>
 ```{r}
 zoo_pca_series /
   (zoo_trajectory_plot | cluster_dist_plot) +
+  plot_annotation(tag_levels = 'a') +
   plot_layout(heights = c(0.2, 0.8), guides = "collect") &
   theme(legend.position = "bottom")
 ```
@@ -984,6 +985,15 @@ phyto_abund_plot /
   env_series
 ```
 
+```{r}
+(phyto_abund_plot /
+  phyto_composition_plot +
+  plot_layout(heights = c(0.3, 0.7)) +
+  theme(legend.position = "bottom") |
+  env_series) +
+  plot_annotation(tag_levels = 'a')
+```
+
 # Seasonal composition
 
 ## Seasonal time-constrained clustering
@@ -1172,6 +1182,7 @@ zoo_pca_season
 ```{r}
 (zoo_pca_season + guides(color = "none", fill = "none")) +
   (zoo_season_dendro / zoo_cluster_plot) +
+  plot_annotation(tag_levels = 'a') +
   plot_layout(widths = c(0.6, 0.4), guides = "collect") &
   theme(legend.position = "bottom")
 ```
@@ -1290,6 +1301,7 @@ phyto_pca_season
 ```{r}
 (phyto_pca_season + guides(color = "none", fill = "none")) +
   (phyto_season_dendro / phyto_cluster_plot) +
+  plot_annotation(tag_levels = 'a') +
   plot_layout(widths = c(0.6, 0.4), guides = "collect") &
   theme(legend.position = "bottom")
 ```
