@@ -69,6 +69,12 @@ sapply(list.files(here("R/Computation"), full.names = TRUE), source)
 
 ## Data
 
+### Color palettes
+
+```{r}
+zooplankton_clusters_pal <- iwanthue(3)
+```
+
 ### Zooplankton
 
 ```{r}
@@ -508,7 +514,7 @@ phyto_yearly_composition |>
   labs(
     x = "Year",
     y = "mean relative abundance",
-    fill = "Zooplankton group"
+    fill = "Phytoplankton group"
   ) +
   theme_bw()
 ```
@@ -558,6 +564,18 @@ phyto_monthly_composition |>
 #| fig-cap: evolution of the different environmental variables
 
 gravelines_env |>
+  pivot_longer(-date, names_to = "variable", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(variable), scales = "free_y", ncol = 2) +
+  labs(x = "Date", y = NULL) +
+  theme_bw()
+```
+
+```{r}
+#| fig-cap: evolution of the deseasonalized environmental variables
+
+env_deseasonalized |>
   pivot_longer(-date, names_to = "variable", values_to = "value") |>
   ggplot(aes(x = date, y = value)) +
   geom_line() +
@@ -653,7 +671,7 @@ cluster_dist_plot <- cluster_mean_dists |>
     y = -Inf,
     yend = Inf
   ) +
-  scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))[1:3]) +
+  scale_color_manual(values = zooplankton_clusters_pal) +
   scale_alpha_discrete(range = c(0.9, 0.3)) +
   facet_wrap(vars(comparaison), ncol = 1) +
   labs(x = "Date", y = "Hellinger distance") +
@@ -695,17 +713,47 @@ zoo_trajectory_plot <- ggplot() +
     color = "red",
     size = 3
   ) +
-  scale_color_manual(values = iwanthue(length(unique(clusters$cluster)))) +
+  scale_color_manual(values = zooplankton_clusters_pal) +
   labs(
     x = paste0("PC1 (", round(zoo_pca$percent_var[1], 2), "%)"),
-    y = paste0("PC2 (", round(zoo_pca$percent_var[2], 2), "%)")
+    y = paste0("PC2 (", round(zoo_pca$percent_var[2], 2), "%)"),
+    color = "Zooplankton long-term cluster"
   ) +
   coord_fixed() +
   theme_bw()
 ```
 
 ```{r}
-zoo_pca_series <- plot_pca_axes(zoo_pca, zoo_deseasonalized, 2)
+colored_rects_zoo <- data.frame(
+  xmin = c(-Inf, transition_dates$date),
+  xmax = c(transition_dates$date, Inf),
+  cluster = c("1", "2", "3")
+)
+
+zoo_pca_series <- zoo_pca$sites_scores |>
+  select(PC1, PC2) |>
+  mutate(date = zoo_deseasonalized$date) |>
+  pivot_longer(-date, names_to = "PC", values_to = "val") |>
+  ggplot() +
+  geom_rect(
+    colored_rects_zoo,
+    mapping = aes(
+      xmin = xmin,
+      xmax = xmax,
+      ymin = -Inf,
+      ymax = Inf,
+      fill = cluster
+    ),
+    alpha = 0.7
+  ) +
+  geom_line(aes(x = date, y = val)) +
+  facet_wrap(vars(PC)) +
+  scale_x_date(expand = c(0, 0)) +
+  scale_fill_manual(values = zooplankton_clusters_pal) +
+  theme_bw() +
+  theme_timeseries() +
+  theme(axis.title = element_blank()) +
+  guides(fill = "none")
 ```
 
 ```{r}
@@ -716,6 +764,8 @@ zoo_pca_series /
 ```
 
 ## Phytoplankton and environment as drivers of zooplankton change
+
+### RDA
 
 ```{r}
 env_local_rda <- env_deseasonalized |> select(-c(date, NAO, EAP))
@@ -744,6 +794,8 @@ rda_fwd <- forward.sel(
 rda_plot <- rda(zoo ~ ., stressors[rda_fwd$order]) |>
   extract_rda_data(min_goodness = 0.3) |>
   plot_rda(color = clusters$cluster) +
+  scale_color_manual(values = zooplankton_clusters_pal) +
+  labs(color = "Zooplankton long-term cluster") +
   coord_fixed()
 ```
 
@@ -793,35 +845,143 @@ values <- data.frame(
 ```
 
 ```{r}
-varpart_plot <- ggplot() +
-  geom_text(
-    data = names,
-    aes(x = x, y = y, label = label, hjust = hjust),
-    size = txt_size
+rda_plot +
+  inset_element(
+    ggplot() +
+      geom_text(
+        data = names,
+        aes(x = x, y = y, label = label, hjust = hjust),
+        size = txt_size
+      ) +
+      geom_circle(
+        data = circles,
+        aes(x0 = x, y0 = y, r = 1)
+      ) +
+      geom_text(
+        data = values,
+        aes(x = x, y = y, label = label),
+        size = txt_size
+      ) +
+      annotate(
+        "text",
+        x = 2,
+        y = -1.2,
+        label = paste0("Residuals = ", parts[8]),
+        size = txt_size,
+        hjust = "right"
+      ) +
+      scale_x_continuous(expand = expansion(mult = 0.2)) +
+      coord_fixed() +
+      theme_void(),
+    0.01,
+    0.01,
+    0.35,
+    0.35,
+    clip = FALSE
   ) +
-  geom_circle(
-    data = circles,
-    aes(x0 = x, y0 = y, r = 1),
-    alpha = 0.6
-  ) +
-  geom_circle(data = circles, aes(x0 = x, y0 = y, r = 1)) +
-  geom_text(data = values, aes(x = x, y = y, label = label), size = txt_size) +
-  annotate(
-    "text",
-    x = 2,
-    y = -1.2,
-    label = paste0("Residuals = ", parts[8]),
-    size = txt_size,
-    hjust = "right"
-  ) +
-  scale_x_continuous(expand = expansion(mult = 0.2)) +
-  guides(fill = "none") +
-  coord_fixed() +
-  theme_void()
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+### Visualize phytoplankton
+
+```{r}
+phyto_deseasonalized_abundance_nococco <- phyto_commu |>
+  select(-Coccolithophyceae) |>
+  rowwise() |>
+  mutate(sum_abund = sum(across(-date))) |>
+  ungroup() |>
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit() |>
+  select(date, sum_abund)
+
+phyto_deseasonalized_abundance_all <- phyto_commu |>
+  rowwise() |>
+  mutate(sum_abund = sum(across(-date))) |>
+  ungroup() |>
+  mutate(across(-date, ~ asymmetric_moving_average(., 6, 5))) |>
+  na.omit() |>
+  select(date, sum_abund)
+
+phyto_deseasonalized_abundance <- data.frame(
+  date = phyto_deseasonalized$date,
+  all = phyto_deseasonalized_abundance_all$sum_abund,
+  no_cocco = phyto_deseasonalized_abundance_nococco$sum_abund
+) |>
+  pivot_longer(-date, names_to = "type", values_to = "value")
 ```
 
 ```{r}
-rda_plot + inset_element(varpart_plot, 0.01, 0.01, 0.35, 0.35, clip = FALSE)
+phyto_abund_plot <- ggplot() +
+  geom_line(
+    phyto_deseasonalized_abundance_all,
+    mapping = aes(x = date, y = sum_abund)
+  ) +
+  geom_line(
+    phyto_deseasonalized_abundance_nococco,
+    mapping = aes(x = date, y = sum_abund * 10),
+    color = "red"
+  ) +
+  labs(y = "Abundance") +
+  scale_x_date(expand = c(0, 0)) +
+  scale_y_continuous(
+    "With Coccolithophyceae",
+    expand = c(0, 0),
+    sec.axis = sec_axis(~ . / 10, name = "Without Coccolithophyceae")
+  ) +
+  theme_bw() +
+  theme(
+    axis.title.x = element_blank(),
+    axis.title.y.right = element_text(color = "red")
+  )
+
+phyto_composition_plot <- phyto_deseasonalized |>
+  pivot_longer(-date, names_to = "group", values_to = "val") |>
+  ggplot(aes(x = date)) +
+  geom_area(
+    aes(y = val, fill = group),
+    stat = "identity",
+    position = position_fill()
+  ) +
+  labs(x = "Date", y = "Relative abundance", fill = "Phytoplankton group") +
+  scale_x_date(date_breaks = "2 years", date_labels = "%Y", expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0)) +
+  scale_fill_manual(values = iwanthue(8)) +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 65, vjust = 0.5))
+```
+
+```{r}
+phyto_abund_plot +
+  phyto_composition_plot +
+  plot_layout(nrow = 2, heights = c(0.3, 0.7)) &
+  theme(legend.position = "bottom")
+```
+
+### Environment visualization
+
+```{r}
+env_series <- env_deseasonalized |>
+  select(date, Chla, Temperature, wind_speed) |>
+  pivot_longer(-date, names_to = "variable", values_to = "value") |>
+  ggplot(aes(x = date, y = value)) +
+  geom_line() +
+  facet_wrap(vars(variable), nrow = 3, scales = "free") +
+  labs(x = "Date") +
+  theme_bw() +
+  theme_timeseries() +
+  theme(axis.title.y = element_blank())
+
+env_series
+```
+
+### All stressors visualization
+
+```{r}
+phyto_abund_plot /
+  phyto_composition_plot +
+  plot_layout(heights = c(0.3, 0.7)) &
+  theme(legend.position = "bottom") |
+  env_series
 ```
 
 # Seasonal composition
@@ -1030,6 +1190,32 @@ plot(clust_phyto)
 ```
 
 ```{r}
+dend <- as.dendrogram(clust_phyto)
+phyto_dend_clusters <- cutree(clust_phyto, k = 6)[order.dendrogram(dend)]
+
+phyto_season_dendro <- dend |>
+  color_branches(
+    clusters = phyto_dend_clusters,
+    col = brewer.pal(6, "Dark2")[unique(phyto_dend_clusters)]
+  ) |>
+  as.ggdend() |>
+  ggplot(labels = FALSE) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(y = "Height") +
+  theme_classic() +
+  theme(
+    axis.line.x = element_blank(),
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.title.x = element_blank()
+  )
+```
+
+```{r}
+phyto_season_dendro
+```
+
+```{r}
 clustering_phyto <- cutree(clust_phyto, k = 6)
 ```
 
@@ -1057,7 +1243,8 @@ phyto_cluster_plot <- ggplot(
   scale_y_discrete(expand = c(0, 0)) +
   scale_fill_manual(values = brewer.pal(6, "Dark2")) +
   labs(x = "Year", y = "Month", fill = "Cluster") +
-  theme_bw()
+  theme_bw() +
+  guides(fill = guide_legend(nrow = 1))
 ```
 
 ```{r}
@@ -1101,9 +1288,10 @@ phyto_pca_season
 ```
 
 ```{r}
-phyto_cluster_plot +
-  phyto_pca_season +
-  plot_layout(ncol = 1, heights = c(0.2, 0.8))
+(phyto_pca_season + guides(color = "none", fill = "none")) +
+  (phyto_season_dendro / phyto_cluster_plot) +
+  plot_layout(widths = c(0.6, 0.4), guides = "collect") &
+  theme(legend.position = "bottom")
 ```
 
 # Session info
