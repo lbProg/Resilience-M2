@@ -978,14 +978,6 @@ env_series
 ### All stressors visualization
 
 ```{r}
-phyto_abund_plot /
-  phyto_composition_plot +
-  plot_layout(heights = c(0.3, 0.7)) &
-  theme(legend.position = "bottom") |
-  env_series
-```
-
-```{r}
 (phyto_abund_plot /
   phyto_composition_plot +
   plot_layout(heights = c(0.3, 0.7)) +
