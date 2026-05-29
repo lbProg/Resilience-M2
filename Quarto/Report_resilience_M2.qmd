@@ -157,7 +157,7 @@ phyto_commu_log <- gravelines_phyto |>
 ```
 
 ```{r}
-phyto_deseasonalized <- phyto_commu |>
+phyto_deseasonalized <- phyto_commu_log |>
   select(-date) |>
   decostand("hellinger") |>
   mutate(date = phyto_commu$date, .before = everything()) |>
@@ -677,6 +677,7 @@ cluster_dist_plot <- cluster_mean_dists |>
   labs(x = "Date", y = "Hellinger distance") +
   guides(alpha = "none", color = "none") +
   theme_bw() +
+  theme_timeseries(expand = c(0, 0)) +
   theme(strip.text = element_blank())
 ```
 
@@ -711,7 +712,7 @@ zoo_trajectory_plot <- ggplot() +
     data = zoo_pca$species_scores,
     aes(x = PC1, y = PC2, label = species),
     color = "red",
-    size = 3
+    size = 2.5
   ) +
   scale_color_manual(values = zooplankton_clusters_pal) +
   labs(
@@ -751,17 +752,39 @@ zoo_pca_series <- zoo_pca$sites_scores |>
   scale_x_date(expand = c(0, 0)) +
   scale_fill_manual(values = zooplankton_clusters_pal) +
   theme_bw() +
-  theme_timeseries() +
+  theme_timeseries(expand = c(0, 0)) +
   theme(axis.title = element_blank()) +
   guides(fill = "none")
 ```
 
 ```{r}
-zoo_pca_series /
+zoo_longterm_plot <- zoo_pca_series /
   (zoo_trajectory_plot | cluster_dist_plot) +
+  plot_layout(widths = c(1, 0.3)) +
   plot_annotation(tag_levels = 'a') +
-  plot_layout(heights = c(0.2, 0.8), guides = "collect") &
+  plot_layout(heights = c(0.2, 1), guides = "collect") &
   theme(legend.position = "bottom")
+```
+
+```{r}
+zoo_longterm_plot <- zoo_pca_series /
+  (zoo_trajectory_plot | cluster_dist_plot) +
+  plot_layout(heights = c(0.2, 1), guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+```{r}
+zoo_longterm_plot
+```
+
+```{r}
+ggsave(
+  here("Output/Figures/zoo_longterm_plot.svg"),
+  zoo_longterm_plot,
+  device = svg,
+  width = 13,
+  height = 9
+)
 ```
 
 ## Phytoplankton and environment as drivers of zooplankton change
@@ -932,7 +955,8 @@ phyto_abund_plot <- ggplot() +
   theme_bw() +
   theme(
     axis.title.x = element_blank(),
-    axis.title.y.right = element_text(color = "red")
+    axis.title.y.right = element_text(color = "red"),
+    axis.text.y.right = element_text(color = "red")
   )
 
 phyto_composition_plot <- phyto_deseasonalized |>
@@ -943,7 +967,7 @@ phyto_composition_plot <- phyto_deseasonalized |>
     stat = "identity",
     position = position_fill()
   ) +
-  labs(x = "Date", y = "Relative abundance", fill = "Phytoplankton group") +
+  labs(x = "Date", y = "Relative abundance", fill = "Phytoplankton\ngroup") +
   scale_x_date(date_breaks = "2 years", date_labels = "%Y", expand = c(0, 0)) +
   scale_y_continuous(expand = c(0, 0)) +
   scale_fill_manual(values = iwanthue(8)) +
@@ -955,7 +979,8 @@ phyto_composition_plot <- phyto_deseasonalized |>
 phyto_abund_plot +
   phyto_composition_plot +
   plot_layout(nrow = 2, heights = c(0.3, 0.7)) &
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom") &
+  guides(fill = guide_legend(nrow = 2, byrow = TRUE))
 ```
 
 ### Environment visualization
@@ -969,7 +994,7 @@ env_series <- env_deseasonalized |>
   facet_wrap(vars(variable), nrow = 3, scales = "free") +
   labs(x = "Date") +
   theme_bw() +
-  theme_timeseries() +
+  theme_timeseries(expand = c(0, 0)) +
   theme(axis.title.y = element_blank())
 
 env_series
@@ -978,12 +1003,26 @@ env_series
 ### All stressors visualization
 
 ```{r}
-(phyto_abund_plot /
+stressors_plot <- (phyto_abund_plot /
   phyto_composition_plot +
   plot_layout(heights = c(0.3, 0.7)) +
   theme(legend.position = "bottom") |
   env_series) +
   plot_annotation(tag_levels = 'a')
+```
+
+```{r}
+stressors_plot
+```
+
+```{r}
+ggsave(
+  here("Output/Figures/stressors_plot.svg"),
+  stressors_plot,
+  device = svg,
+  width = 12.5,
+  height = 8
+)
 ```
 
 # Seasonal composition
@@ -1113,7 +1152,12 @@ projected_points <- project_points_on_PCA(
 ```
 
 ```{r}
-plot_seasonal_PCA <- function(projected_points, centroids, pca_data) {
+plot_seasonal_PCA <- function(
+  projected_points,
+  centroids,
+  pca_data,
+  tresh = 0
+) {
   ggplot() +
     geom_point(
       data = projected_points,
@@ -1145,7 +1189,7 @@ plot_seasonal_PCA <- function(projected_points, centroids, pca_data) {
       arrow = arrow(length = unit(.15, 'cm'))
     ) +
     geom_label_repel(
-      data = pca_data$species_scores,
+      data = pca_data$species_scores |> filter(sqrt(PC1**2 + PC2**2) > tresh),
       aes(x = PC1 * 2, y = PC2 * 2, label = species),
       max.overlaps = 10,
       size = 3
@@ -1164,7 +1208,7 @@ plot_seasonal_PCA <- function(projected_points, centroids, pca_data) {
 ```
 
 ```{r}
-zoo_pca_season <- plot_seasonal_PCA(projected_points, centroids, pca_data)
+zoo_pca_season <- plot_seasonal_PCA(projected_points, centroids, pca_data, 0.07)
 ```
 
 ```{r}
@@ -1172,11 +1216,25 @@ zoo_pca_season
 ```
 
 ```{r}
-(zoo_pca_season + guides(color = "none", fill = "none")) +
+zoo_seasonal_plot <- (zoo_pca_season + guides(color = "none", fill = "none")) +
   (zoo_season_dendro / zoo_cluster_plot) +
   plot_annotation(tag_levels = 'a') +
   plot_layout(widths = c(0.6, 0.4), guides = "collect") &
   theme(legend.position = "bottom")
+```
+
+```{r}
+zoo_seasonal_plot
+```
+
+```{r}
+ggsave(
+  here("Output/Figures/zoo_seasonal_plot.svg"),
+  zoo_seasonal_plot,
+  device = svg,
+  width = 12,
+  height = 8
+)
 ```
 
 ## Phytoplankton seasonality as a driver of zooplankton seasonality
@@ -1241,12 +1299,13 @@ phyto_cluster_plot <- ggplot(
   ) +
   scale_x_continuous(
     expand = c(0, 0),
-    breaks = unique(year(phyto_commu$date))
+    breaks = unique(year(phyto_commu$date))[c(TRUE, FALSE)]
   ) +
   scale_y_discrete(expand = c(0, 0)) +
   scale_fill_manual(values = brewer.pal(6, "Dark2")) +
-  labs(x = "Year", y = "Month", fill = "Cluster") +
+  labs(x = "Year", y = "Month", fill = "Seasonal cluster") +
   theme_bw() +
+  theme(axis.text.x = element_text(angle = 60, vjust = 0.5)) +
   guides(fill = guide_legend(nrow = 1))
 ```
 
@@ -1291,11 +1350,25 @@ phyto_pca_season
 ```
 
 ```{r}
-(phyto_pca_season + guides(color = "none", fill = "none")) +
+phyto_seasonal_plot <- (phyto_pca_season + guides(color = "none", fill = "none")) +
   (phyto_season_dendro / phyto_cluster_plot) +
   plot_annotation(tag_levels = 'a') +
   plot_layout(widths = c(0.6, 0.4), guides = "collect") &
   theme(legend.position = "bottom")
+```
+
+```{r}
+phyto_seasonal_plot
+```
+
+```{r}
+ggsave(
+  here("Output/Figures/phyto_seasonal_plot.svg"),
+  phyto_seasonal_plot,
+  device = svg,
+  width = 12,
+  height = 8
+)
 ```
 
 # Session info
